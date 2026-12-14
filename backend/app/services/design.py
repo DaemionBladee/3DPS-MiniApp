@@ -32,15 +32,10 @@ from app.database.design_models import DesignProject, DesignReview, DesignScope,
 from app.database.intake_models import RequestItem, UploadedFile
 from app.database.models import User
 from app.intake.storage import PrivateStorage
-from app.services.auth import Principal
+from app.services.auth import Principal, require_owner
 from app.services.requests import locked_request, record_event
-from app.services.specifications import canonical_hash, refresh_spec
+from app.services.specifications import canonical_hash, design_spec, refresh_spec
 from app.services.transactions import execute_command
-
-
-def owner_only(user: User) -> None:
-    if user.role != "owner":
-        raise AuthError(403, "owner_required", "This action requires Owner access.")
 
 
 def customer_only(row: ServiceRequest, user: User) -> None:
@@ -219,8 +214,12 @@ async def changed(
     reason: str | None = None,
     metadata: dict[str, Any] | None = None,
 ) -> None:
-    row.version += 1
-    row.updated_at = datetime.now(UTC)
+    if action in {"design.brief", "design.remove-reference"}:
+        # A specification edit advances both revision and version exactly once.
+        await refresh_spec(db, row)
+    else:
+        row.version += 1
+        row.updated_at = datetime.now(UTC)
     await record_event(db, user, row, action, row.status, reason, metadata)
 
 
@@ -234,19 +233,21 @@ async def design_command(
     body: VersionCommand,
     storage: PrivateStorage,
 ) -> DesignDetail:
-    async def replay(db: AsyncSession, user: User) -> None:
-        project, row = await locked_design(db, user, identity)
+    async def authorized_design(
+        db: AsyncSession, user: User, version: int | None = None
+    ) -> tuple[DesignProject, ServiceRequest]:
+        project, row = await locked_design(db, user, identity, version)
         if action in {"scope", "fixture", "publish", "convert"}:
-            owner_only(user)
+            require_owner(user)
         else:
             customer_only(row, user)
+        return project, row
+
+    async def replay(db: AsyncSession, user: User) -> None:
+        await authorized_design(db, user)
 
     async def operation(db: AsyncSession, user: User) -> DesignDetail:
-        project, row = await locked_design(db, user, identity, body.expected_version)
-        if action in {"scope", "fixture", "publish", "convert"}:
-            owner_only(user)
-        else:
-            customer_only(row, user)
+        project, row = await authorized_design(db, user, body.expected_version)
         if row.status == "cancelled":
             raise AuthError(409, "design_cancelled", "This design request is cancelled.")
         metadata: dict[str, Any] = {"design_project_id": str(project.id)}
@@ -259,9 +260,6 @@ async def design_command(
             if project.brief == body.brief.model_dump():
                 return await detail(db, project, row, user)
             project.brief = body.brief.model_dump()
-            await refresh_spec(db, row)
-            # refresh_spec already advances version.
-            row.version -= 1
         elif action == "remove-reference":
             assert isinstance(body, RemoveReference)
             if row.status != "draft":
@@ -280,8 +278,6 @@ async def design_command(
                 file.lease_expires_at = datetime.now(UTC)
             file.validation_status = "removed"
             file.storage_state = "delete_pending"
-            await refresh_spec(db, row)
-            row.version -= 1
             metadata["file_id"] = str(file.id)
         elif action == "submit":
             if row.status != "draft":
@@ -314,7 +310,6 @@ async def design_command(
             ).all()
             for file in files:
                 await cleared_file(storage, file)
-            from app.services.specifications import design_spec
 
             row.submitted_spec = await design_spec(db, row, project)
             row.canonical_spec_sha256 = canonical_hash(row.submitted_spec)
@@ -639,9 +634,6 @@ async def initialize_design(
     key: str,
     body: VersionCommand,
 ) -> DesignDetail:
-    from app.database.models import User
-    from app.services.transactions import execute_command
-
     async def replay(db: AsyncSession, user: User) -> None:
         row = await locked_request(db, user, request_id, None)
         customer_only(row, user)

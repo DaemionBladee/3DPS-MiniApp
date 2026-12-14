@@ -21,21 +21,24 @@ type RequestOptions = Omit<RequestInit, 'credentials' | 'mode' | 'redirect'> & {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-export function apiUrl(path: ApiPath): string {
+function apiUrl(path: ApiPath): string {
   // Disallow origin overrides and traversal, including URL-normalized backslashes.
-  if (!/^\/[a-zA-Z0-9][a-zA-Z0-9/_?=&%.,:+-]*$/.test(path)
-    || /[\\#]/.test(path)
-    || /(?:^|\/)(?:\.|%2e){1,2}(?:\/|\?|$)/i.test(path)
-    || /%2f|%5c/i.test(path)) {
+  if (
+    !/^\/[a-zA-Z0-9][a-zA-Z0-9/_?=&%.,:+-]*$/.test(path) ||
+    /[\\#]/.test(path) ||
+    /(?:^|\/)(?:\.|%2e){1,2}(?:\/|\?|$)/i.test(path) ||
+    /%2f|%5c/i.test(path)
+  ) {
     throw new ApiError('Invalid API path', 0, 'invalid_path')
   }
 
   return `/api/v1${path}`
 }
 
-export function responseError(path: ApiPath, status: number, body: unknown): ApiError {
+function responseError(path: ApiPath, status: number, body: unknown): ApiError {
   const problem = isRecord(body) ? body : {}
-  if (status === 401 && path !== '/auth/me' && path !== '/auth/telegram') window.dispatchEvent(new Event('3dps:session-expired'))
+  if (status === 401 && path !== '/auth/me' && path !== '/auth/telegram')
+    window.dispatchEvent(new Event('3dps:session-expired'))
   const messages: Record<number, string> = {
     401: 'Your session has expired. Open the app again in Telegram.',
     403: 'You do not have access to this action.',
@@ -46,9 +49,12 @@ export function responseError(path: ApiPath, status: number, body: unknown): Api
     429: 'A rate or storage limit was reached. Wait or remove unused draft models.',
     422: 'Check the request fields or file, then try again.',
   }
-  return new ApiError(messages[status] ?? 'The service is unavailable. Please try again.', status,
+  return new ApiError(
+    messages[status] ?? 'The service is unavailable. Please try again.',
+    status,
     typeof problem['code'] === 'string' ? problem['code'] : 'http_error',
-    typeof problem['correlation_id'] === 'string' ? problem['correlation_id'] : undefined)
+    typeof problem['correlation_id'] === 'string' ? problem['correlation_id'] : undefined,
+  )
 }
 
 /** One same-origin transport and safe error policy for generated API contracts. */
@@ -91,30 +97,48 @@ export async function apiRequest<T = unknown>(path: ApiPath, options: RequestOpt
   }
   const contentType = response.headers.get('content-type') ?? ''
   let body: unknown
-  if (method !== 'HEAD' && (contentType.includes('application/json') || contentType.includes('application/problem+json'))) {
-    try { body = await response.json() } catch {
+  if (
+    method !== 'HEAD' &&
+    (contentType.includes('application/json') || contentType.includes('application/problem+json'))
+  ) {
+    try {
+      body = await response.json()
+    } catch (error) {
+      if (request.signal?.aborted) throw error
+      // An unreadable error body must not mask a 401 or suppress session expiry.
+      if (!response.ok) throw responseError(path, response.status, null)
       throw new ApiError('The service returned an invalid response.', response.status, 'invalid_response')
     }
   }
   if (!response.ok) {
     throw responseError(path, response.status, body)
   }
-  if (body === undefined) throw new ApiError('The service returned an invalid response.', response.status, 'invalid_response')
+  if (body === undefined)
+    throw new ApiError('The service returned an invalid response.', response.status, 'invalid_response')
   return body as T
 }
 
-
 /** Raw binary upload with actual browser upload progress; model bytes stay in memory. */
-export async function apiUpload<T>(path: ApiPath, file: File, options: {
-  csrfToken: string; idempotencyKey: string; maxBytes: number; signal: AbortSignal; onProgress: (percent: number) => void
-}): Promise<T> {
+export async function apiUpload<T>(
+  path: ApiPath,
+  file: File,
+  options: {
+    csrfToken: string
+    idempotencyKey: string
+    maxBytes: number
+    signal: AbortSignal
+    onProgress: (percent: number) => void
+  },
+): Promise<T> {
   const url = apiUrl(path)
-  if (!options.csrfToken) throw new ApiError('A session CSRF token is required for changes', 0, 'csrf_required')
+  if (!options.csrfToken)
+    throw new ApiError('A session CSRF token is required for changes', 0, 'csrf_required')
   if (options.signal.aborted) throw new DOMException('Upload cancelled', 'AbortError')
-  if (file.size < 1 || file.size > options.maxBytes) throw new ApiError('This file is too large or empty.', 413, 'file_too_large')
+  if (file.size < 1 || file.size > options.maxBytes)
+    throw new ApiError('This file is too large or empty.', 413, 'file_too_large')
   const bytes = await file.arrayBuffer()
   const digest = await crypto.subtle.digest('SHA-256', bytes)
-  const checksum = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('')
+  const checksum = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('')
   if (options.signal.aborted) throw new DOMException('Upload cancelled', 'AbortError')
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
@@ -130,30 +154,57 @@ export async function apiUpload<T>(path: ApiPath, file: File, options: {
     xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name))
     xhr.setRequestHeader('X-File-Size', String(file.size))
     xhr.setRequestHeader('X-Content-SHA256', checksum)
-    xhr.upload.onprogress = event => { if (event.lengthComputable) options.onProgress(Math.min(100, Math.round(event.loaded / event.total * 100))) }
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable)
+        options.onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+    }
     xhr.onload = () => {
       clear()
       if (xhr.responseURL && xhr.responseURL !== new URL(url, window.location.origin).href) {
-        reject(new ApiError('The upload endpoint redirected unexpectedly.', 0, 'unexpected_redirect')); return
+        reject(new ApiError('The upload endpoint redirected unexpectedly.', 0, 'unexpected_redirect'))
+        return
       }
       let body: unknown
-      try { body = JSON.parse(xhr.responseText) } catch { reject(new ApiError('The service returned an invalid response.', xhr.status, 'invalid_response')); return }
+      try {
+        body = JSON.parse(xhr.responseText)
+      } catch {
+        reject(
+          xhr.status >= 200 && xhr.status < 300
+            ? new ApiError('The service returned an invalid response.', xhr.status, 'invalid_response')
+            : responseError(path, xhr.status, null),
+        )
+        return
+      }
       if (xhr.status >= 200 && xhr.status < 300) resolve(body as T)
       else reject(responseError(path, xhr.status, body))
     }
-    xhr.onerror = () => { clear(); reject(new ApiError('Cannot reach the service. Please try again.', 0, 'network_error')) }
+    xhr.onerror = () => {
+      clear()
+      reject(new ApiError('Cannot reach the service. Please try again.', 0, 'network_error'))
+    }
     xhr.ontimeout = xhr.onerror
-    xhr.onabort = () => { clear(); reject(new DOMException('Upload cancelled', 'AbortError')) }
+    xhr.onabort = () => {
+      clear()
+      reject(new DOMException('Upload cancelled', 'AbortError'))
+    }
     options.signal.addEventListener('abort', abort, { once: true })
     xhr.send(file)
   })
 }
 
 export async function apiPrivateBlob(path: ApiPath): Promise<Blob> {
-  const response = await fetch(apiUrl(path), { credentials: 'same-origin', mode: 'same-origin', redirect: 'error' })
+  const response = await fetch(apiUrl(path), {
+    credentials: 'same-origin',
+    mode: 'same-origin',
+    redirect: 'error',
+  })
   if (!response.ok) {
     let body: unknown
-    try { body = await response.json() } catch { body = null }
+    try {
+      body = await response.json()
+    } catch {
+      body = null
+    }
     throw responseError(path, response.status, body)
   }
   return response.blob()
@@ -162,6 +213,8 @@ export async function apiPrivateBlob(path: ApiPath): Promise<Blob> {
 export async function apiDownload(path: ApiPath, name: string): Promise<void> {
   const url = URL.createObjectURL(await apiPrivateBlob(path))
   const anchor = document.createElement('a')
-  anchor.href = url; anchor.download = name; anchor.click()
+  anchor.href = url
+  anchor.download = name
+  anchor.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

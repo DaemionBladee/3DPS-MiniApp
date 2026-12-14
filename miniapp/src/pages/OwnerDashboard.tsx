@@ -8,32 +8,85 @@ import { RequestWorkspace } from '../features/requests/RequestWorkspace'
 import { Card } from '../components/ui/Card'
 
 const tools = [
-  { title: 'Submitted printing requests', Icon: Layers3, copy: 'Inspect specifications, files and special requirements.', view: <OwnerPrintingQueue /> },
-  { title: 'Design review workspace', Icon: FilePenLine, copy: 'Agree on scope, share proofs and review feedback.', view: <DesignQueue owner /> },
-  { title: 'Simulation processing queue', Icon: ScanLine, copy: 'Check model analysis and resolve failed tasks.', view: <ProcessingQueue /> },
-  { title: 'Customer drafts', Icon: ClipboardList, copy: 'Review saved requests and manage cancellations.', view: <Card><h2>Customer drafts</h2><RequestWorkspace owner /></Card> },
-  { title: 'Simulation pricing configuration', Icon: Settings2, copy: 'Set cost policies, materials and capacity for test estimates.', view: <OwnerPricingWorkspace /> },
+  {
+    title: 'Submitted printing requests',
+    Icon: Layers3,
+    copy: 'Inspect specifications, files and special requirements.',
+    view: <OwnerPrintingQueue />,
+  },
+  {
+    title: 'Design review workspace',
+    Icon: FilePenLine,
+    copy: 'Agree on scope, share proofs and review feedback.',
+    view: <DesignQueue owner />,
+  },
+  {
+    title: 'Simulation processing queue',
+    Icon: ScanLine,
+    copy: 'Check model analysis and resolve failed tasks.',
+    view: <ProcessingQueue />,
+  },
+  {
+    title: 'Customer drafts',
+    Icon: ClipboardList,
+    copy: 'Review saved requests and manage cancellations.',
+    view: (
+      <Card>
+        <h2>Customer drafts</h2>
+        <RequestWorkspace owner />
+      </Card>
+    ),
+  },
+  {
+    title: 'Simulation pricing configuration',
+    Icon: Settings2,
+    copy: 'Set cost policies, materials and capacity for test estimates.',
+    view: <OwnerPricingWorkspace />,
+  },
 ]
 
 export default function OwnerDashboard() {
   const { session } = useAuth()
-  return <div className="dashboard owner">
-    <section className="owner-intro" aria-labelledby="owner-title">
-      <div>
-        <p className="mode"><span />{session ? 'Simulation mode' : 'Owner preview'}</p>
-        <h1 id="owner-title">Your workshop, at a glance.</h1>
-        <p>{session ? 'Select a queue to review requests. Live operations are disabled.' : 'Sign in as an owner in Telegram to access private records.'}</p>
-      </div>
-      <img src="/studio/layers.webp" alt="" />
-    </section>
-    <section id="projects" tabIndex={-1} aria-label="Workshop tools">
-      <div className="section-heading"><h2>Work queues</h2><LockKeyhole size={17} /></div>
-      <div className="queue-grid">
-        {tools.map(({title, Icon, copy, view}) => <div className="queue" key={title}>
-          <span className="tile"><Icon /></span>
-          {session ? view : <Card><h2>{title}</h2><p>{copy}</p></Card>}
-        </div>)}
-      </div>
-    </section>
-  </div>
+  return (
+    <div className="dashboard owner">
+      <section className="owner-intro" aria-labelledby="owner-title">
+        <div>
+          <p className="mode">
+            <span />
+            {session ? 'Simulation mode' : 'Owner preview'}
+          </p>
+          <h1 id="owner-title">Your workshop, at a glance.</h1>
+          <p>
+            {session
+              ? 'Select a queue to review requests. Live operations are disabled.'
+              : 'Sign in as an owner in Telegram to access private records.'}
+          </p>
+        </div>
+        <img src="/studio/layers.webp" alt="" />
+      </section>
+      <section id="projects" tabIndex={-1} aria-label="Workshop tools">
+        <div className="section-heading">
+          <h2>Work queues</h2>
+          <LockKeyhole size={17} />
+        </div>
+        <div className="queue-grid">
+          {tools.map(({ title, Icon, copy, view }) => (
+            <div className="queue" key={title}>
+              <span className="tile">
+                <Icon />
+              </span>
+              {session ? (
+                view
+              ) : (
+                <Card>
+                  <h2>{title}</h2>
+                  <p>{copy}</p>
+                </Card>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
 }

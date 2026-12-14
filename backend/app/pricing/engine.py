@@ -18,11 +18,11 @@ def round_currency(value: Decimal, step: Decimal, mode: str, currency: str) -> D
     if (
         not value.is_finite()
         or value < 0
+        or not step.is_finite()
         or step <= 0
         or step != step.to_integral_value()
         or currency not in {"MMK", "XTR"}
-        or currency == "XTR"
-        and step != 1
+        or (currency == "XTR" and step != 1)
     ):
         raise ValueError("Invalid money or currency rounding rule")
     if mode not in {"HALF_UP", "CEILING"}:
@@ -76,7 +76,7 @@ def known_rate(
     *,
     core: bool = False,
 ) -> Decimal | None:
-    if value is None or value == 0 and (core or key not in policy.zero_cost_reasons):
+    if value is None or (value == 0 and (core or key not in policy.zero_cost_reasons)):
         result.unknown.add(("zero_" if value == 0 else "unknown_") + key)
         return None
     if value == 0:
@@ -154,10 +154,8 @@ def printing_cost(
             )
             if (
                 quantity <= 0
-                or grams is not None
-                and grams <= 0
-                or seconds is not None
-                and seconds <= 0
+                or (grams is not None and grams <= 0)
+                or (seconds is not None and seconds <= 0)
             ):
                 result.unknown.add("invalid_slicing_metrics")
                 grams = seconds = None

@@ -17,6 +17,7 @@ from app.services.auth import (
     Principal,
     csrf_token,
     establish_session,
+    require_owner,
     resolve_session,
     revoke_session,
 )
@@ -38,27 +39,49 @@ FactoryDependency = Annotated[async_sessionmaker[AsyncSession], Depends(get_fact
 
 
 def user_response(user: User) -> UserResponse:
-    return UserResponse(id=user.id, telegram_id=str(user.telegram_id), display_name=user.display_name, role=user.role)
+    return UserResponse(
+        id=user.id,
+        telegram_id=str(user.telegram_id),
+        display_name=user.display_name,
+        role=user.role,
+    )
 
 
 def auth_response(user: User, token: str, settings: Settings) -> AuthResponse:
-    capabilities = ["auth.read_self", "auth.logout", "requests.read_own", "requests.create", "requests.edit_own", "requests.cancel_own"]
+    capabilities = [
+        "auth.read_self",
+        "auth.logout",
+        "requests.read_own",
+        "requests.create",
+        "requests.edit_own",
+        "requests.cancel_own",
+    ]
     if user.role == "owner":
         capabilities.extend(["owner.auth_check", "requests.read_all", "requests.cancel_all"])
-    return AuthResponse(user=user_response(user), capabilities=capabilities, csrf_token=csrf_token(token, settings))
+    return AuthResponse(
+        user=user_response(user), capabilities=capabilities, csrf_token=csrf_token(token, settings)
+    )
 
 
-async def require_session(request: Request, settings: SettingsDependency, factory: FactoryDependency) -> Principal:
+async def require_session(
+    request: Request, settings: SettingsDependency, factory: FactoryDependency
+) -> Principal:
     return await resolve_session(factory, settings, request.cookies.get(settings.cookie_name))
 
 
 PrincipalDependency = Annotated[Principal, Depends(require_session)]
 
 
-async def require_csrf_session(request: Request, principal: PrincipalDependency, settings: SettingsDependency) -> Principal:
-    supplied = request.headers.get("x-csrf-token", "")
+async def require_csrf_session(
+    request: Request, principal: PrincipalDependency, settings: SettingsDependency
+) -> Principal:
+    supplied = request.headers.getlist("x-csrf-token")
     expected = csrf_token(principal.token, settings)
-    if len(supplied) != len(expected) or not supplied.isascii() or not hmac.compare_digest(supplied, expected):
+    if (
+        len(supplied) != 1
+        or not supplied[0].isascii()
+        or not hmac.compare_digest(supplied[0], expected)
+    ):
         raise AuthError(403, "csrf_invalid", "Refresh the Mini App before trying again.")
     return principal
 
@@ -68,7 +91,11 @@ WritePrincipalDependency = Annotated[Principal, Depends(require_csrf_session)]
 
 @router.post("/auth/telegram", response_model=AuthResponse)
 async def telegram_login(
-    body: TelegramLogin, request: Request, response: Response, settings: SettingsDependency, factory: FactoryDependency
+    body: TelegramLogin,
+    request: Request,
+    response: Response,
+    settings: SettingsDependency,
+    factory: FactoryDependency,
 ) -> AuthResponse:
     verified = verify_init_data(
         body.init_data,
@@ -94,7 +121,18 @@ async def telegram_login(
 
 
 @router.get("/auth/me", response_model=AuthResponse)
-async def me(principal: PrincipalDependency, settings: SettingsDependency) -> AuthResponse:
+async def me(
+    request: Request, principal: PrincipalDependency, settings: SettingsDependency
+) -> AuthResponse:
+    # A WebView can retain another account's cookie. This optional comparison
+    # can only reject restoration. A fresh login still requires verified initData.
+    launches = request.headers.getlist("x-launch-fingerprint")
+    if launches and (
+        len(launches) != 1
+        or not launches[0].isascii()
+        or not hmac.compare_digest(launches[0], principal.session.init_data_hash)
+    ):
+        raise AuthError(401, "launch_changed", "Sign in with your current Telegram launch.")
     return auth_response(principal.user, principal.token, settings)
 
 
@@ -105,25 +143,21 @@ async def get_csrf(principal: PrincipalDependency, settings: SettingsDependency)
 
 @router.post("/auth/logout", status_code=204)
 async def logout(
-    request: Request,
     response: Response,
-    principal: PrincipalDependency,
+    principal: WritePrincipalDependency,
     settings: SettingsDependency,
     factory: FactoryDependency,
 ) -> None:
-    supplied = request.headers.get("x-csrf-token", "")
-    expected = csrf_token(principal.token, settings)
-    if len(supplied) != len(expected) or not supplied.isascii() or not hmac.compare_digest(supplied, expected):
-        raise AuthError(403, "csrf_invalid", "Refresh the Mini App before trying again.")
     await revoke_session(factory, principal.session.id)
-    response.delete_cookie(settings.cookie_name, path="/", secure=True, httponly=True, samesite="lax")
+    response.delete_cookie(
+        settings.cookie_name, path="/", secure=True, httponly=True, samesite="lax"
+    )
     logger.info("auth.logout_succeeded user_id=%s", principal.user.id)
 
 
 @router.get("/owner/auth-check", response_model=StatusResponse)
 async def owner_auth_check(principal: PrincipalDependency) -> StatusResponse:
-    if principal.user.role != "owner":
-        raise AuthError(403, "owner_required", "This action requires Owner access.")
+    require_owner(principal.user)
     return StatusResponse()
 
 

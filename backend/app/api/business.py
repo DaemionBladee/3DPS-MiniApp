@@ -25,7 +25,7 @@ from app.core.errors import AuthError
 from app.database.business_models import ServiceProject, ServiceRequest
 from app.domain.types import RequestStatus, StageKind
 from app.intake.rate_limits import consume_rate
-from app.services.auth import Principal
+from app.services.auth import Principal, require_owner
 from app.services.requests import create_request, transition_request, update_draft
 
 router = APIRouter(prefix="/api/v1", tags=["business-foundation"])
@@ -44,11 +44,6 @@ async def require_business_write(
 
 
 BusinessPrincipalDependency = Annotated[Principal, Depends(require_business_write)]
-
-
-def require_owner(principal: PrincipalDependency) -> None:
-    if principal.user.role != "owner":
-        raise AuthError(403, "owner_required", "This action requires Owner access.")
 
 
 @router.post("/requests", response_model=ProjectRequestResponse, status_code=201)
@@ -94,7 +89,7 @@ async def owner_requests(
     status: RequestStatus | None = None,
     stage_kind: StageKind | None = None,
 ) -> RequestPage:
-    require_owner(principal)
+    require_owner(principal.user)
     statement = select(ServiceRequest)
     if status is not None:
         statement = statement.where(ServiceRequest.status == status)
@@ -185,7 +180,7 @@ async def project_detail(
 
 @router.get("/ready", response_model=StatusResponse)
 async def readiness(principal: PrincipalDependency, factory: FactoryDependency) -> StatusResponse:
-    require_owner(principal)
+    require_owner(principal.user)
     async with factory() as db:
         if (
             await db.scalar(text("SELECT version_num FROM alembic_version"))

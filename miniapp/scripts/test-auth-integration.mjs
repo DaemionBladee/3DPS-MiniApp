@@ -211,7 +211,6 @@ try {
   // browser contexts. Package installation and other TLS verification stay on.
   const customer = await browser.newContext({ ignoreHTTPSErrors: true })
   const customerProof = signedLaunch(222)
-  await installTelegramPresentation(customer, customerProof)
   // The HTTPS gateway must preserve Origin enforcement, including for an
   // otherwise valid unused proof. A rejected browser origin consumes no proof.
   for (const invalidOrigin of ['https://untrusted.example']) {
@@ -226,7 +225,8 @@ try {
   assert(crossSiteOpaque.status() === 403, 'Opaque Origin must never override hostile Fetch Metadata.')
   const missingOrigin = await customer.request.post(`${origin}/api/v1/auth/telegram`, { data: { init_data: customerProof } })
   assert(missingOrigin.status() === 403, 'HTTPS proxy must not permit login with missing Origin.')
-  const page = await customer.newPage()
+  let page = await customer.newPage()
+  await installTelegramPresentation(page, customerProof)
   page.setDefaultTimeout(10_000)
   let customerLogins = 0
   page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/v1/auth/telegram')) customerLogins += 1 })
@@ -277,7 +277,9 @@ try {
   console.log('PASS 2/10: production React creates and edits real simulation drafts; gateway CSRF and cross-customer isolation hold.')
 
   await page.goto(`${origin}/owner`)
-  await page.getByRole('heading', { name: 'Owner access required' }).waitFor()
+  await page.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
+  assert.equal(new URL(page.url()).pathname, '/app')
+  await expect(page.getByRole('link', { name: 'Queues' })).toHaveCount(0)
   const denied = await page.evaluate(async () => (await fetch('/api/v1/owner/auth-check')).status)
   assert(denied === 403, 'Authenticated Customer must be denied by the actual Owner API.')
   assert((await page.evaluate(async () => (await fetch('/api/v1/ready')).status)) === 403, 'Customer must not reach internal Owner readiness.')
@@ -305,11 +307,19 @@ try {
   const replay = await customer.request.get(`${origin}/api/v1/auth/me`, { headers: { Cookie: `${cookieName}=${sessionCookie.value}` } })
   assert(replay.status() === 401, 'Server-side revocation must reject the old cookie even when replayed.')
   assert(customerLogins === 1, 'Logout must not silently reuse the old Telegram launch proof.')
-  await page.evaluate(raw => { window.Telegram.WebApp.initData = raw }, signedLaunch(222))
+  const freshCustomerProof = signedLaunch(222)
+  await page.evaluate(raw => { window.Telegram.WebApp.initData = raw }, freshCustomerProof)
   await page.getByRole('button', { name: 'Check sign-in again' }).click()
   await page.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
   assert(customerLogins === 2, 'A fresh Telegram launch must recover after logout, using exactly one new login.')
   console.log('PASS 4/10: HTTPS proxy Origin/CSRF enforcement, logout/revocation, no proof replay and fresh-launch recovery.')
+
+  // Future page loads must present the new launch, not the revoked original.
+  await page.close()
+  page = await customer.newPage()
+  await installTelegramPresentation(page, freshCustomerProof)
+  page.setDefaultTimeout(10_000)
+  await page.setViewportSize({ width: 390, height: 844 })
 
   const owner = await browser.newContext({ ignoreHTTPSErrors: true })
   await installTelegramPresentation(owner, signedLaunch(111))
@@ -322,11 +332,12 @@ try {
   // /docs on the HTTPS gateway is a SPA fallback, so probe the private API
   // directly; only /api/* is forwarded by the public test gateway.
   if (useContainerApi) assert((await fetch(`http://127.0.0.1:${apiPort}/docs`)).status === 404, 'Production container must not expose interactive API docs.')
-  await ownerPage.getByRole('link', { name: 'Customer workspace', exact: true }).click()
-  await ownerPage.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
-  await ownerPage.getByRole('link', { name: 'Owner workspace', exact: true }).click()
+  await ownerPage.goto(`${origin}/app/requests/new`)
   await ownerPage.getByRole('heading', { name: 'Your workshop, at a glance.' }).waitFor()
-  console.log('PASS 5/10: trusted server-provisioned Owner signs in and navigates both production workspaces.')
+  assert.equal(new URL(ownerPage.url()).pathname, '/owner')
+  await expect(ownerPage.getByRole('link', { name: 'Customer workspace' })).toHaveCount(0)
+  await expect(ownerPage.getByRole('button', { name: 'Create printing draft' })).toHaveCount(0)
+  console.log('PASS 5/10: provisioned Owner stays in the workshop even through a customer deep link.')
   await ownerPage.getByRole('button', { name: 'Load customer drafts' }).click()
   const ownerRow = ownerPage.locator('.request-row').filter({ has: ownerPage.getByText(`${businessNotes} revised`, { exact: true }) })
   await ownerRow.getByText('Cancel this draft', { exact: true }).click()
@@ -441,9 +452,23 @@ try {
   await forgedPage.getByRole('heading', { name: 'Your workshop, at a glance.' }).waitFor()
   assert((await forgedPage.evaluate(async () => (await fetch('/api/v1/owner/auth-check')).status)) === 200, 'A fresh valid proof must recover from an earlier rejected login.')
   console.log('PASS 7/10: forged launch rejected; fresh valid launch recovers through the real backend.')
+  // One WebView, one cookie jar, fresh signed launches in both directions.
+  for (const [id, home, heading, status] of [
+    [226, '/app', 'Your next idea, made real.', 403],
+    [111, '/owner', 'Your workshop, at a glance.', 200],
+  ]) {
+    await forgedPage.evaluate(raw => {
+      window.Telegram.WebApp.initData = raw
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, signedLaunch(id))
+    await forgedPage.getByRole('heading', { name: heading }).waitFor()
+    assert.equal(new URL(forgedPage.url()).pathname, home)
+    assert.equal((await forged.request.get(`${origin}/api/v1/owner/auth-check`)).status(), status)
+  }
+  console.log('PASS shared WebView: verified account changes replace the previous workspace in both directions.')
   await forged.close()
   await runOpaqueOriginIntegration({ browser, origin, installTelegramPresentation, signedLaunch, observed: opaqueRequests })
-  console.log(`M02–M07 real-stack integration: ${process.env.M06_TEST_WORKER_IMAGE && !useContainerApi ? 19 : 18} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
+  console.log(`M02–M07 real-stack integration: ${process.env.M06_TEST_WORKER_IMAGE && !useContainerApi ? 20 : 19} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
   if (useContainerApi) console.log('Container API mode PASS: packaged application used; caller owns container cleanup.')
 } catch (error) {
   // Assertion/selector diagnostics contain no signed proofs or credential values.

@@ -54,7 +54,7 @@ h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.045em; }
 h2 { font-size: clamp(21px, 2.2vw, 26px); letter-spacing: -.04em; }
 h3 { font-size: 17px; letter-spacing: -.025em; }
 p { font-size: 15px; color: var(--app-muted); line-height: 1.55; }
-.button, .icon-button, .swap, .print-back, .preview-projects button {
+.button, .icon-button, .print-back, .preview-projects button {
   display: inline-flex; justify-content: center; align-items: center; gap: 8px;
   min-height: 46px; padding: 11px 19px; font-weight: 750; font-size: 14px;
   line-height: 1.4; border-radius: 12px; text-align: center;
@@ -64,7 +64,7 @@ p { font-size: 15px; color: var(--app-muted); line-height: 1.55; }
 .button--secondary { color: var(--app-accent); background: var(--app-accent-soft); }
 .button--ghost { color: var(--app-muted); }
 .icon-button { border: 1px solid var(--app-line); width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
-.icon-button svg, .primary-nav svg, .print-back svg, .swap svg, .preview-projects svg { width: 19px; height: 19px; }
+.icon-button svg, .primary-nav svg, .print-back svg, .preview-projects svg { width: 19px; height: 19px; }
 .badge, .mode { display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; font-size: 12px; font-weight: 750; padding: 6px 11px; line-height: 1.35; background: var(--app-panel-soft); }
 .badge--accent, .tile { color: var(--app-accent); background: var(--app-accent-soft); }
 .mode { color: var(--app-accent); background: color-mix(in srgb,var(--app-panel) 78%,transparent); }
@@ -84,7 +84,7 @@ p { font-size: 15px; color: var(--app-muted); line-height: 1.55; }
 .skip-link:not(:focus) { clip-path: inset(100%); }
 .skip-link:focus { transform: none; }
 .masthead { background: var(--app-panel); border-bottom: 1px solid var(--app-line); padding-top: var(--safe-top); }
-.top-row, .brand, .preview-controls, .role-switch, .account, .primary-nav, .primary-nav > * { display: flex; align-items: center; }
+.top-row, .brand, .preview-controls, .account, .primary-nav, .primary-nav > * { display: flex; align-items: center; }
 .top-row { min-height: 80px; gap: clamp(20px, 5vw, 74px); }
 .brand { gap: 9px; font-size: 25px; font-weight: 800; letter-spacing: -.06em; }
 .primary-nav { gap: 6px; }
@@ -92,11 +92,7 @@ p { font-size: 15px; color: var(--app-muted); line-height: 1.55; }
 .primary-nav [aria-current] { color: var(--app-accent); background: var(--app-accent-soft); }
 .preview-controls, .account { margin-left: auto; gap: 16px; min-width: 0; }
 .account-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 140px; font-size: 14px; font-weight: 700; }
-.swap, .print-back, .preview-projects button { color: var(--app-accent); padding-inline: 0; }
-.role-switch { background: var(--app-panel-soft); border-radius: 30px; padding-inline: 4px; }
-.role-switch button { min-height: 44px; font-size: 13px; font-weight: 700; padding: 0 17px; position: relative; color: var(--app-muted); isolation: isolate; }
-.role-switch [aria-pressed=true] { color: var(--app-text); }
-.role-switch [aria-pressed=true]::before { content: ''; position: absolute; z-index: -1; inset: 4px 0; border-radius: 22px; background: var(--app-panel); box-shadow: 0 1px 5px #16254520; }
+.print-back, .preview-projects button { color: var(--app-accent); padding-inline: 0; }
 
 /* Studio */
 #main-content { margin-top: clamp(20px, 2.5vw, 36px); }
@@ -276,10 +272,8 @@ input::file-selector-button { border-radius: 10px; background: var(--app-panel);
   .top-row, .preview-controls, .account { gap: 9px; }
   .brand { font-size: 20px; gap: 6px; }
   .brand img { width: 28px; }
-  .role-switch button { font-size: 12px; padding-inline: 11px; }
   .icon-button { border: 0; width: 44px; }
   .account-name { font-size: 12px; }
-  .account .swap { font-size: 12px; gap: 4px; }
   #main-content { margin-top: 16px; }
   .hero, .owner-intro { padding: 22px; border-radius: 20px; }
   .hero h1 { font-size: clamp(29px, 7.8vw, 40px); margin: 14px 0 10px; }
@@ -319,7 +313,6 @@ input::file-selector-button { border-radius: 10px; background: var(--app-panel);
   .print-form select { text-overflow: ellipsis; }
 }
 @media (max-width: 365px) {
-  .role-switch button { padding-inline: 8px; }
   .brand { font-size: 18px; }
   .service { padding: 12px; gap: 10px; }
   .service img { width: 46px; }

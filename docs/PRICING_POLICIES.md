@@ -103,6 +103,11 @@ publishes stock/capacity fixture JSON, separately from the pricing policy. No
 commercial policy is activated automatically. Large policy editors are a technical
 Owner tool for this milestone; there is no customer-facing configuration JSON.
 
+The editor publishes against the version displayed when the owner reviewed the
+configuration. If another tab publishes first, reload and review the latest
+configuration before submitting again. An exact retry preserves the original
+version and command key. The selected stage must match the policy JSON.
+
 - `GET /api/v1/owner/pricing/configuration`
 - `GET /api/v1/owner/pricing/hypothetical-policy?stage_kind=printing|design`
 - `POST /api/v1/owner/pricing/policies`

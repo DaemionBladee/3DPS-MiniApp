@@ -83,6 +83,8 @@ def test_currency_specific_rounding(value, step, mode, currency, expected):
     [
         ("-1", "1", "HALF_UP", "MMK"),
         ("1", "0", "HALF_UP", "MMK"),
+        ("1", "NaN", "HALF_UP", "MMK"),
+        ("1", "Infinity", "CEILING", "MMK"),
         ("1", "0.5", "CEILING", "XTR"),
         ("1", "2", "CEILING", "XTR"),
         ("1", "1", "HALF_UP", "USD"),

@@ -1,65 +1,125 @@
-import { CircleHelp, FolderClosed, House, LogOut, Moon, Sun, X, ArrowLeftRight } from 'lucide-react'
+import { CircleHelp, FolderClosed, House, LogOut, Moon, Sun, X } from 'lucide-react'
 import { useRef } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useTelegram } from '../../integrations/telegram/TelegramProvider'
 import { useAuth } from '../../features/auth/context'
 
-export function AppShell() {
+export function AppShell({ owner }: { owner: boolean }) {
   const telegram = useTelegram()
   const auth = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
-  const owner = location.pathname === '/owner' || location.pathname.startsWith('/owner/')
   const home = owner ? '/owner' : '/app'
   const guide = useRef<HTMLDialogElement>(null)
   const projects = location.hash === '#projects'
-  function switchWorkspace(role: 'customer' | 'owner') {
-    telegram.setMockRole(role)
-    void navigate(role === 'owner' ? '/owner' : '/app')
-  }
-
-  return <div className="app-frame">
-    <a className="skip-link" href="#main-content">Skip to content</a>
-    <header className="masthead">
-      <div className="wrap top-row">
-        <Link className="brand" to={home} aria-label="3DPS home"><img src="/studio/mark.svg" width="35" height="36" alt="" />3DPS</Link>
-        <nav className="primary-nav" aria-label="Main navigation">
-          <Link to={home} aria-current={!projects && location.pathname === home ? 'page' : undefined}><House />{owner ? 'Workshop' : 'Home'}</Link>
-          <Link to={home + '#projects'} aria-current={projects ? 'location' : undefined}><FolderClosed />{owner ? 'Queues' : 'My projects'}</Link>
-          <button onClick={() => guide.current?.showModal()}><CircleHelp />How it works</button>
-        </nav>
-        {telegram.source === 'mock' && <div className="preview-controls">
-          <div className="role-switch" role="group" aria-label="Preview workspace">
-            <button type="button" aria-pressed={!owner} onClick={() => switchWorkspace('customer')}>Customer</button>
-            <button type="button" aria-pressed={owner} onClick={() => switchWorkspace('owner')}>Owner</button>
-          </div>
-          <button className="icon-button" onClick={telegram.toggleMockTheme} aria-label={`Switch to ${telegram.colorScheme === 'light' ? 'dark' : 'light'} theme`}>
-            {telegram.colorScheme === 'light' ? <Moon /> : <Sun />}
+  return (
+    <div className="app-frame">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <header className="masthead">
+        <div className="wrap top-row">
+          <Link className="brand" to={home} aria-label="3DPS home">
+            <img src="/studio/mark.svg" width="35" height="36" alt="" />
+            3DPS
+          </Link>
+          <nav className="primary-nav" aria-label="Main navigation">
+            <Link to={home} aria-current={!projects && location.pathname === home ? 'page' : undefined}>
+              <House />
+              {owner ? 'Workshop' : 'Home'}
+            </Link>
+            <Link to={home + '#projects'} aria-current={projects ? 'location' : undefined}>
+              <FolderClosed />
+              {owner ? 'Queues' : 'My projects'}
+            </Link>
+            <button onClick={() => guide.current?.showModal()}>
+              <CircleHelp />
+              How it works
+            </button>
+          </nav>
+          {telegram.source === 'mock' && (
+            <div className="preview-controls">
+              <button
+                className="icon-button"
+                onClick={telegram.toggleMockTheme}
+                aria-label={`Switch to ${telegram.colorScheme === 'light' ? 'dark' : 'light'} theme`}
+              >
+                {telegram.colorScheme === 'light' ? <Moon /> : <Sun />}
+              </button>
+            </div>
+          )}
+          {auth.session && (
+            <div className="account">
+              <span className="account-name">{auth.session.user.display_name}</span>
+              <button
+                className="icon-button"
+                aria-label="Sign out"
+                title="Sign out"
+                disabled={auth.isLoggingOut}
+                onClick={() => {
+                  void auth.logout()
+                }}
+              >
+                <LogOut />
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+      {auth.status === 'authenticated' && auth.error && (
+        <p className="wrap" role="alert">
+          {auth.error}
+        </p>
+      )}
+      <main id="main-content" className="wrap" tabIndex={-1}>
+        <Outlet />
+      </main>
+      <dialog className="sheet" ref={guide} aria-labelledby="guide-title">
+        <div className="section-heading">
+          <h2 id="guide-title">How it works</h2>
+          <button className="icon-button" aria-label="Close guide" onClick={() => guide.current?.close()}>
+            <X />
           </button>
-        </div>}
-        {auth.session && <div className="account">
-          {auth.session.user.role === 'owner' && <Link className="swap" to={owner ? '/app' : '/owner'} aria-label={owner ? 'Customer workspace' : 'Owner workspace'}><ArrowLeftRight />{owner ? 'Customer' : 'Owner'}</Link>}
-          <span className="account-name">{auth.session.user.display_name}</span>
-          <button className="icon-button" aria-label="Sign out" title="Sign out" disabled={auth.isLoggingOut} onClick={() => { void auth.logout() }}><LogOut /></button>
-        </div>}
-      </div>
-    </header>
-    {auth.status === 'authenticated' && auth.error && <p className="wrap" role="alert">{auth.error}</p>}
-    <main id="main-content" className="wrap" tabIndex={-1}><Outlet /></main>
-    <dialog className="sheet" ref={guide} aria-labelledby="guide-title">
-      <div className="section-heading"><h2 id="guide-title">How it works</h2><button className="icon-button" aria-label="Close guide" onClick={() => guide.current?.close()}><X /></button></div>
-      <ol className="guide">
-        {(owner ? [
-          ['Review requests', 'Open a queue to check submitted files or discuss the scope of a design.'],
-          ['Check analysis', 'Review model checks and resolve failed tasks before estimating.'],
-          ['Review estimates', 'Use simulation policies to check costs. Estimates cannot be accepted or paid.'],
-        ] : [
-          ['Choose a service', 'Start with a 3D file for printing, or describe what you need in a design brief.'],
-          ['Prepare your project', 'Add private files and preferences. For design and print, approve the design before choosing print settings.'],
-          ['Review and submit', 'Check the details, then submit for review. Find your progress and feedback in My projects.'],
-        ]).map(([title, body]) => <li key={title}><h3>{title}</h3><p>{body}</p></li>)}
-      </ol>
-      <p className="info">{auth.session ? 'Simulation only. No live orders, payments or production.' : 'Preview only. Open in Telegram to save a simulation project.'}</p>
-    </dialog>
-  </div>
+        </div>
+        <ol className="guide">
+          {(owner
+            ? [
+                [
+                  'Review requests',
+                  'Open a queue to check submitted files or discuss the scope of a design.',
+                ],
+                ['Check analysis', 'Review model checks and resolve failed tasks before estimating.'],
+                [
+                  'Review estimates',
+                  'Use simulation policies to check costs. Estimates cannot be accepted or paid.',
+                ],
+              ]
+            : [
+                [
+                  'Choose a service',
+                  'Start with a 3D file for printing, or describe what you need in a design brief.',
+                ],
+                [
+                  'Prepare your project',
+                  'Add private files and preferences. For design and print, approve the design before choosing print settings.',
+                ],
+                [
+                  'Review and submit',
+                  'Check the details, then submit for review. Find your progress and feedback in My projects.',
+                ],
+              ]
+          ).map(([title, body]) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="info">
+          {auth.session
+            ? 'Simulation only. No live orders, payments or production.'
+            : 'Preview only. Open in Telegram to save a simulation project.'}
+        </p>
+      </dialog>
+    </div>
+  )
 }

@@ -22,16 +22,11 @@ from app.database.analysis_models import ModelAnalysis, SlicerProfile, SlicingRu
 from app.database.business_models import ServiceRequest
 from app.database.intake_models import ProcessingTask, RequestItem, UploadedFile
 from app.database.models import User
-from app.services.auth import Principal
+from app.services.auth import Principal, require_owner
 from app.services.intake import authorized_request
 from app.services.requests import record_event
 from app.services.specifications import item_specification
 from app.services.transactions import execute_command
-
-
-def owner(user: User) -> None:
-    if user.role != "owner":
-        raise AuthError(403, "owner_required", "This action requires Owner access.")
 
 
 async def results(
@@ -178,7 +173,7 @@ async def retry(
     body: RetryTask,
 ) -> RetryResponse:
     async def replay(db: AsyncSession, user: User) -> None:
-        owner(user)
+        require_owner(user)
         task = await db.get(ProcessingTask, task_id)
         if task is None:
             raise AuthError(404, "task_not_found", "This processing task could not be found.")
@@ -187,7 +182,7 @@ async def retry(
     async def operation(db: AsyncSession, user: User) -> RetryResponse:
         from app.analysis.tasks import current, locked
 
-        owner(user)
+        require_owner(user)
         # Avoid revealing a missing task as an internal worker exception.
         await replay(db, user)
         row, task = await locked(db, task_id)

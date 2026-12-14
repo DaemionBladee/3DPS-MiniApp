@@ -14,12 +14,11 @@ from app.database.design_models import DesignProject, DesignVersion
 from app.database.intake_models import UploadedFile
 from app.database.models import User
 from app.intake.storage import PrivateStorage
-from app.services.auth import Principal
+from app.services.auth import Principal, require_owner
 from app.services.design import (
     approved_manufacturing,
     customer_only,
     ensure_no_print,
-    owner_only,
     project_for_request,
 )
 from app.services.requests import locked_request
@@ -60,7 +59,7 @@ async def upload_request(
         if not replay and row.status != "draft":
             raise AuthError(409, "draft_required", "Submitted design references are frozen.")
     elif purpose in {"design_proof", "design_manufacturing"}:
-        owner_only(user)
+        require_owner(user)
         if not replay:
             await ensure_no_print(db, project)
             if (
@@ -146,7 +145,7 @@ async def attach_approved_model(
 
     # The Owner explicitly attaches an approved manufacturing model. Bytes pass
     # through the same reserved/checksummed M04 upload workflow; no source release.
-    owner_only(principal.user)
+    require_owner(principal.user)
     async with factory() as db:
         project, row = await locked_design(db, principal.user, identity)
         _, file = await approved_manufacturing(db, project)

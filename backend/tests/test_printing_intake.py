@@ -1,5 +1,4 @@
 import hashlib
-from urllib.parse import quote
 from uuid import UUID, uuid4
 
 import pytest
@@ -9,57 +8,10 @@ from sqlalchemy import func, select
 
 from app.database.business_models import AuditLog, NotificationOutbox, ServiceRequest
 from app.database.intake_models import ProcessingTask, UploadedFile
+from tests.api_helpers import command, headers
 from tests.model_fixtures import ASCII_STL, BINARY_STL, COMPLETE_SPEC, OBJ, three_mf
+from tests.printing_helpers import draft, item, upload
 from tests.signing import CUSTOMER_ID, OWNER_ID
-from tests.test_business_foundation import headers
-
-
-def command(auth: dict[str, str]) -> dict[str, str]:
-    return {**auth, "Idempotency-Key": uuid4().hex}
-
-
-async def draft(client: AsyncClient, auth: dict[str, str]) -> dict:
-    response = await client.post(
-        "/api/v1/requests", headers=command(auth), json={"service_type": "printing"}
-    )
-    assert response.status_code == 201, response.text
-    return response.json()["request"]
-
-
-async def item(
-    client: AsyncClient, auth: dict[str, str], row: dict, spec: dict | None = None
-) -> dict:
-    response = await client.post(
-        f"/api/v1/requests/{row['id']}/items",
-        headers=command(auth),
-        json={"expected_version": row["version"], "specification": spec or COMPLETE_SPEC},
-    )
-    assert response.status_code == 201, response.text
-    return response.json()
-
-
-async def upload(
-    client: AsyncClient,
-    auth: dict[str, str],
-    details: dict,
-    data: bytes = BINARY_STL,
-    name: str = "triangle.stl",
-    key: str | None = None,
-):
-    row = details["request"]
-    item_id = details["items"][-1]["id"]
-    return await client.post(
-        f"/api/v1/requests/{row['id']}/files?item_id={item_id}&expected_version={row['version']}",
-        content=data,
-        headers={
-            **command(auth),
-            "Idempotency-Key": key or uuid4().hex,
-            "Content-Type": "application/octet-stream",
-            "X-File-Name": quote(name, safe=""),
-            "X-File-Size": str(len(data) or 1),
-            "X-Content-SHA256": hashlib.sha256(data).hexdigest(),
-        },
-    )
 
 
 @pytest.mark.parametrize(

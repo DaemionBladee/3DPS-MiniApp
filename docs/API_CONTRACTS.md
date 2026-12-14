@@ -31,7 +31,7 @@ The future design, quotation, payment and production routes below remain plans.
 | Method | Endpoint | Purpose | Access |
 |---|---|---|---|
 | POST | `/api/v1/auth/telegram` | Verify raw initData, create session | Telegram context |
-| GET | `/api/v1/auth/me` | Current user role, permissions, runtime mode | Authenticated |
+| GET | `/api/v1/auth/me` | Current user role, permissions, runtime mode. Optional [launch fingerprint](AUTHENTICATION.md) must match the session when supplied. | Authenticated |
 | GET | `/api/v1/auth/csrf` | Obtain/refresh CSRF token for current cookie session if using synchronizer token approach | Authenticated |
 | POST | `/api/v1/auth/logout` | Revoke session | Authenticated |
 | GET | `/api/v1/catalog/materials` | Available materials/colors/quality presets | Authenticated |

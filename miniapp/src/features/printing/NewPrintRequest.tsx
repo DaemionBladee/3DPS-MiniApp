@@ -14,30 +14,68 @@ export function NewPrintRequest() {
   const queryClient = useQueryClient()
   const [notes, setNotes] = useState('')
   const key = useRef<string | null>(null)
-  const create = useMutation({ mutationFn: () => {
-    if (!session) throw new Error('Authentication required')
-    key.current ??= crypto.randomUUID()
-    return apiRequest<components['schemas']['ProjectRequestResponse']>('/requests', { method: 'POST', csrfToken: session.csrf_token, idempotencyKey: key.current, body: JSON.stringify({ service_type: 'printing', customer_notes: notes }) })
-  }, onSuccess: data => { void queryClient.invalidateQueries({ queryKey: ['requests', session?.user.id] }); void navigate(`/app/requests/${data.request.id}`) } })
+  const create = useMutation({
+    mutationFn: () => {
+      if (!session) throw new Error('Authentication required')
+      key.current ??= crypto.randomUUID()
+      return apiRequest<components['schemas']['ProjectRequestResponse']>('/requests', {
+        method: 'POST',
+        csrfToken: session.csrf_token,
+        idempotencyKey: key.current,
+        body: JSON.stringify({ service_type: 'printing', customer_notes: notes }),
+      })
+    },
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ['requests', session?.user.id] })
+      void navigate(`/app/requests/${data.request.id}`)
+    },
+  })
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (session) create.mutate()
   }
-  return <div className="dashboard printing-page start-page">
-    <Link className="print-back" to="/app"><ArrowLeft />Back to studio</Link>
-    <Card>
-      <img src="/studio/gear.webp" alt="" />
-      <p className="eyebrow">3D printing</p>
-      <h1>Start a printing request</h1>
-      <p>Save a private draft first. Next, upload your STL, 3MF or OBJ files and choose print settings.</p>
-      <form className="print-form" onSubmit={submit}>
-        <label htmlFor="print-start-notes">Project notes (optional)</label>
-        <textarea id="print-start-notes" placeholder="What are you making? Include any special requirements." maxLength={2000} value={notes} disabled={create.isPending || create.isError} onChange={event => setNotes(event.target.value)} />
-        <p className="info">{session ? 'Simulation only. No live orders or payments.' : 'Preview only. Sign in through Telegram to save your draft.'}</p>
-        <Button type="submit" disabled={!session || create.isPending}>{create.isPending ? 'Creating draft…' : create.isError ? 'Retry creating draft' : 'Create printing draft'}<ArrowRight size={18} /></Button>
-      </form>
-      {create.isError && <p role="alert">We couldn’t confirm the draft. Retry or check My projects before starting again.</p>}
-    </Card>
-    <Link className="print-back" to="/app/requests/design">Need a 3D model? Start a design brief <ArrowRight /></Link>
-  </div>
+  return (
+    <div className="dashboard printing-page start-page">
+      <Link className="print-back" to="/app">
+        <ArrowLeft />
+        Back to studio
+      </Link>
+      <Card>
+        <img src="/studio/gear.webp" alt="" />
+        <p className="eyebrow">3D printing</p>
+        <h1>Start a printing request</h1>
+        <p>Save a private draft first. Next, upload your STL, 3MF or OBJ files and choose print settings.</p>
+        <form className="print-form" onSubmit={submit}>
+          <label htmlFor="print-start-notes">Project notes (optional)</label>
+          <textarea
+            id="print-start-notes"
+            placeholder="What are you making? Include any special requirements."
+            maxLength={2000}
+            value={notes}
+            disabled={create.isPending || create.isError}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+          <p className="info">
+            {session
+              ? 'Simulation only. No live orders or payments.'
+              : 'Preview only. Sign in through Telegram to save your draft.'}
+          </p>
+          <Button type="submit" disabled={!session || create.isPending}>
+            {create.isPending
+              ? 'Creating draft…'
+              : create.isError
+                ? 'Retry creating draft'
+                : 'Create printing draft'}
+            <ArrowRight size={18} />
+          </Button>
+        </form>
+        {create.isError && (
+          <p role="alert">We couldn’t confirm the draft. Retry or check My projects before starting again.</p>
+        )}
+      </Card>
+      <Link className="print-back" to="/app/requests/design">
+        Need a 3D model? Start a design brief <ArrowRight />
+      </Link>
+    </div>
+  )
 }

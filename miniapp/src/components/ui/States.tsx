@@ -10,7 +10,9 @@ type EmptyStateProps = {
 export function EmptyState({ title, description, icon: Icon = Inbox }: EmptyStateProps) {
   return (
     <div className="empty-state">
-      <span className="empty-state__icon"><Icon size={25} aria-hidden="true" /></span>
+      <span className="empty-state__icon">
+        <Icon size={25} aria-hidden="true" />
+      </span>
       <h3>{title}</h3>
       <p>{description}</p>
     </div>
@@ -26,7 +28,11 @@ export function LoadingState({ label = 'Loading your workspace…' }: { label?: 
   )
 }
 
-export function ErrorState({ title = 'Something went wrong', description = 'Please try again in a moment.', onRetry }: {
+export function ErrorState({
+  title = 'Something went wrong',
+  description = 'Please try again in a moment.',
+  onRetry,
+}: {
   title?: string
   description?: string
   onRetry?: () => void
@@ -36,7 +42,11 @@ export function ErrorState({ title = 'Something went wrong', description = 'Plea
       <AlertCircle size={24} aria-hidden="true" />
       <h2>{title}</h2>
       <p>{description}</p>
-      {onRetry && <Button variant="secondary" onClick={onRetry}>Try again</Button>}
+      {onRetry && (
+        <Button variant="secondary" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
     </div>
   )
 }

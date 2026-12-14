@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.intake_schemas import ItemSpecification
 from app.database.business_models import ServiceRequest
+from app.database.design_models import DesignProject
 from app.database.intake_models import ProcessingTask, RequestItem, UploadedFile
 from app.domain.requests import specification_hash
 
@@ -110,8 +111,6 @@ async def refresh_spec(
         )
         row.canonical_spec_sha256 = canonical_hash(await canonical_spec(database, row))
     elif row.stage_kind == "design":
-        from app.database.design_models import DesignProject
-
         project = await database.scalar(
             select(DesignProject).where(DesignProject.request_id == row.id)
         )
@@ -137,7 +136,9 @@ async def refresh_spec(
     )
 
 
-async def design_spec(database: AsyncSession, row: ServiceRequest, project: Any) -> dict[str, Any]:
+async def design_spec(
+    database: AsyncSession, row: ServiceRequest, project: DesignProject
+) -> dict[str, Any]:
     await database.flush()
     files = (
         await database.scalars(

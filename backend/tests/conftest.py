@@ -1,5 +1,6 @@
 """Fail-closed database fixtures: no SQLite substitute and no production targets."""
 
+import json
 import os
 import subprocess
 import sys
@@ -14,6 +15,8 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from app.analysis.registry import seed_profiles
+from app.analysis.sandbox import DockerSandbox, command, container_arguments
 from app.core.config import Settings
 from app.main import create_app
 from tests.signing import BOT_TOKEN, ORIGIN, OWNER_ID, SESSION_SECRET
@@ -103,3 +106,33 @@ async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
         headers={"Origin": ORIGIN},
     ) as http:
         yield http
+
+
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def worker_identity() -> tuple[str, str]:
+    """Only the immutable image identity is shared. Jobs and databases are isolated."""
+    image = os.environ.get("M06_TEST_WORKER_IMAGE")
+    if not image:
+        # SQL-only registry fixtures. Native tests still require an actual image.
+        return "sha256:" + "a" * 64, "b" * 64
+    assert image.startswith("sha256:"), "Tests require immutable image ID"
+    probe = json.loads(
+        await command("run", "--rm", *container_arguments(image), "--probe=base", timeout=60)
+    )
+    return image, probe["executable_sha256"]
+
+
+@pytest_asyncio.fixture
+async def registry(app: FastAPI, worker_identity: tuple[str, str]) -> str:
+    image, executable = worker_identity
+    async with app.state.session_factory() as db, db.begin():
+        await seed_profiles(db, image, executable, 1)
+        await db.execute(text("UPDATE slicer_profiles SET active=true"))
+    return image
+
+
+@pytest.fixture
+def sandbox(registry: str, tmp_path: Path) -> DockerSandbox:
+    if not os.environ.get("M06_TEST_WORKER_IMAGE"):
+        pytest.skip("Real sandbox requires explicitly built M06_TEST_WORKER_IMAGE")
+    return DockerSandbox(tmp_path / "jobs")

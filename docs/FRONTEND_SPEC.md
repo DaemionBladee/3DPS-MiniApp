@@ -2,6 +2,11 @@
 
 ## Current studio navigation
 
+The bot opens one Mini App. After sign-in, the server's verified role selects
+one set of routes and navigation. Owners land at `/owner` and customers at
+`/app`. Links to the other workspace return the user to their own home without
+mounting the requested page. Neither workspace has a role switcher.
+
 - At `/app`, select **Start a project** or choose a service directly. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
 - **My projects** jumps to the draft and design lists. Open a list to retrieve private records. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
 - At `/owner`, **Queues** leads to submitted prints, design reviews, processing, customer drafts and simulation pricing. **How it works** gives role-specific guidance. Future operational modules stay off the dashboard until available.

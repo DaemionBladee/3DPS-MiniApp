@@ -30,6 +30,16 @@ No mock-auth endpoint exists, including in development. A development frontend
 mock is a presentation-only preview with **no server user, cookie or privilege**.
 Production excludes that adapter even if its frontend flag was accidentally on.
 
+When Telegram provides launch data, the Mini App sends `X-Launch-Fingerprint`
+on `GET /api/v1/auth/me`. This is the SHA-256 digest of the canonical UTF-8
+data-check-string followed by the 32 signature bytes from `hash`. The server
+compares it to the proof digest stored with the session. A mismatch or duplicate
+header returns 401 so the app can authenticate the current launch before
+mounting either workspace. This prevents a previous account's session from
+selecting the UI in a reused WebView. The header cannot grant access. Clients
+without the header retain cookie-only restoration. Roll out the API before or
+alongside the frontend to enable this check.
+
 Sessions use 32 random bytes, with only SHA-256 token hashes persisted. The
 `__Host-3dps_session` cookie is always Secure, HttpOnly, SameSite=Lax, Path=/,
 without Domain. CSRF tokens are HMAC-derived per session and returned only to
@@ -200,8 +210,8 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:auth-integrat
 ```
 
 This builds production React, starts actual FastAPI and an ephemeral loopback
-HTTPS gateway, and verifies five Customer/Owner/cookie/CSRF/logout/forgery flows
-against PostgreSQL. It needs free local ports 18002/18443 and OpenSSL. It creates
+HTTPS gateway, and verifies workspace isolation, account changes in a shared WebView,
+cookie restoration, CSRF, logout and forgery handling against PostgreSQL. It needs free local ports 18002/18443 and OpenSSL. It creates
 synthetic credentials internally, intercepts only Telegram's presentation SDK,
 and tears down processes/certificate files. Its self-signed certificate is
 accepted only in its ephemeral test browser contexts; no package verification

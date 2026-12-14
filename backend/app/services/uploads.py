@@ -96,10 +96,11 @@ async def cleanup_uploads(
                 .with_for_update(skip_locked=True)
             )
             if row is None or not (
-                row.storage_state == "delete_pending"
-                and row.lease_expires_at <= datetime.now(UTC)
-                or row.storage_state == "receiving"
-                and row.lease_expires_at <= datetime.now(UTC)
+                (
+                    row.storage_state == "delete_pending"
+                    and row.lease_expires_at <= datetime.now(UTC)
+                )
+                or (row.storage_state == "receiving" and row.lease_expires_at <= datetime.now(UTC))
             ):
                 continue
             if row.storage_state == "receiving":

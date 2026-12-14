@@ -1,18 +1,13 @@
 export type ColorScheme = 'light' | 'dark'
-export type MockRole = 'customer' | 'owner'
 
-export interface SafeAreaInset {
+interface SafeAreaInset {
   top?: number
   bottom?: number
   left?: number
   right?: number
 }
 
-export type TelegramEvent =
-  | 'themeChanged'
-  | 'viewportChanged'
-  | 'safeAreaChanged'
-  | 'contentSafeAreaChanged'
+export type TelegramEvent = 'themeChanged' | 'viewportChanged' | 'safeAreaChanged' | 'contentSafeAreaChanged'
 
 /** Only the presentation API used by M01; this is not a verified identity. */
 export interface TelegramWebApp {

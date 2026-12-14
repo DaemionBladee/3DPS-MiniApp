@@ -25,7 +25,7 @@ from app.database.pricing_models import PricingEstimate, PricingPolicy
 from app.pricing.configuration import hypothetical_policy, publish_availability, publish_policy
 from app.pricing.policies import PricingPolicyDefinition
 from app.pricing.sources import latest_availability
-from app.services.analysis import owner
+from app.services.auth import require_owner
 from app.services.pricing import evaluate_request, project_estimate
 from app.services.requests import locked_request
 
@@ -36,7 +36,7 @@ router = APIRouter(prefix="/api/v1", tags=["simulation-pricing"])
 async def configuration(
     principal: PrincipalDependency, factory: FactoryDependency
 ) -> PricingConfiguration:
-    owner(principal.user)
+    require_owner(principal.user)
     async with factory() as db:
         policies: list[PricingPolicy] = []
         for stage in ("printing", "design"):
@@ -65,7 +65,7 @@ async def template(
     factory: FactoryDependency,
     stage_kind: Literal["printing", "design"],
 ) -> PricingPolicyDefinition:
-    owner(principal.user)
+    require_owner(principal.user)
     async with factory() as db:
         ids = (
             await db.scalars(
@@ -153,7 +153,7 @@ async def customer_view(
 async def owner_view(
     request_id: UUID, principal: PrincipalDependency, factory: FactoryDependency
 ) -> OwnerPricingView:
-    owner(principal.user)
+    require_owner(principal.user)
     async with factory() as db:
         row = await locked_request(db, principal.user, request_id, None)
         estimate = await db.scalar(
@@ -173,7 +173,7 @@ async def owner_view(
 async def history(
     request_id: UUID, estimate_id: UUID, principal: PrincipalDependency, factory: FactoryDependency
 ) -> OwnerEstimate:
-    owner(principal.user)
+    require_owner(principal.user)
     async with factory() as db:
         row = await locked_request(db, principal.user, request_id, None)
         estimate = await db.get(PricingEstimate, estimate_id)

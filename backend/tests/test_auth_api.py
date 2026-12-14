@@ -13,16 +13,9 @@ from sqlalchemy import select, update
 
 from app.database.models import Session, User
 from app.main import create_app
+from tests.api_helpers import login
 from tests.conftest import make_settings
 from tests.signing import CUSTOMER_ID, ORIGIN, OWNER_ID, fields_for, sign_fields, signed_data
-
-
-async def login(client: AsyncClient, user_id: int = CUSTOMER_ID) -> dict[str, object]:
-    response = await client.post("/api/v1/auth/telegram", json={"init_data": signed_data(user_id)})
-    assert response.status_code == 200
-    result = response.json()
-    assert isinstance(result, dict)
-    return result
 
 
 @pytest.mark.asyncio
@@ -318,3 +311,34 @@ async def test_validation_errors_and_auth_logs_do_not_echo_signed_launch(client:
     assert response.status_code == 422
     assert marker not in response.text
     assert marker not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_cookie_restoration_is_scoped_to_the_current_telegram_launch(client: AsyncClient) -> None:
+    proof = signed_data(OWNER_ID)
+    fields = dict(parse_qsl(proof, keep_blank_values=True))
+    signature = bytes.fromhex(fields.pop("hash"))
+    canonical = "\n".join(f"{key}={fields[key]}" for key in sorted(fields))
+    fingerprint = hashlib.sha256(canonical.encode() + signature).hexdigest()
+    header = "X-Launch-Fingerprint"
+    me = "/api/v1/auth/me"
+    assert (await client.get(me, headers={header: fingerprint})).status_code == 401
+    login_response = await client.post("/api/v1/auth/telegram", json={"init_data": proof})
+    assert login_response.status_code == 200
+    for headers in [[(header, "0" * 64)], [(header, fingerprint)] * 2, [(header, "invalid")]]:
+        denied = await client.get(me, headers=headers)
+        assert denied.status_code == 401
+        assert "csrf_token" not in denied.json()
+    restored = await client.get(me, headers={header: fingerprint})
+    assert restored.json()["user"]["role"] == "owner"
+    assert (await login(client))["user"]["role"] == "customer"
+    assert (await client.get(me, headers={header: fingerprint})).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_logout_rejects_ambiguous_csrf_headers(client: AsyncClient) -> None:
+    session = await login(client)
+    headers = [("X-CSRF-Token", session["csrf_token"])] * 2
+    response = await client.post("/api/v1/auth/logout", headers=headers)
+    assert response.status_code == 403
+    assert (await client.get("/api/v1/auth/me")).status_code == 200

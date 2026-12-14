@@ -2,68 +2,130 @@ import { DesignPage } from '../features/design/DesignPage'
 import { NewDesignRequest } from '../features/design/NewDesignRequest'
 import { NewPrintRequest } from '../features/printing/NewPrintRequest'
 import { PrintRequestPage } from '../features/printing/PrintRequestPage'
-import { Component, useCallback, useEffect, type PropsWithChildren } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, type PropsWithChildren } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/layout/AppShell'
-import CustomerDashboard from '../pages/CustomerDashboard'
-import OwnerDashboard from '../pages/OwnerDashboard'
+import { useAuth } from '../features/auth/context'
+import { LoadingState } from '../components/ui/States'
 import NotFound from '../pages/NotFound'
-import { useTelegramBackButton } from '../integrations/telegram/TelegramProvider'
+import { useTelegram, useTelegramBackButton } from '../integrations/telegram/TelegramProvider'
 import { PresentationGate } from './PresentationGate'
 import { ServiceConnection } from './ServiceConnection'
 
+const CustomerDashboard = lazy(() => import('../pages/CustomerDashboard'))
+const OwnerDashboard = lazy(() => import('../pages/OwnerDashboard'))
+
 class AppErrorBoundary extends Component<PropsWithChildren, { failed: boolean }> {
   override state = { failed: false }
-  static getDerivedStateFromError() { return { failed: true } }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
   // Do not log Telegram context, customer content or arbitrary error details.
-  override componentDidCatch() { /* M01 has no telemetry sink. */ }
+  override componentDidCatch() {
+    /* M01 has no telemetry sink. */
+  }
   override render() {
-    if (this.state.failed) return <main className="entry-gate"><div className="entry-card" role="alert">
-      <h1>Something went wrong.</h1><p>Reload the app to try again.</p>
-      <button className="button button--primary" onClick={() => window.location.reload()}>Reload app</button>
-    </div></main>
+    if (this.state.failed)
+      return (
+        <main className="entry-gate">
+          <div className="entry-card" role="alert">
+            <h1>Something went wrong.</h1>
+            <p>Reload the app to try again.</p>
+            <button className="button button--primary" onClick={() => window.location.reload()}>
+              Reload app
+            </button>
+          </div>
+        </main>
+      )
     return this.props.children
   }
+}
+
+// Run after the selected dashboard has loaded, including direct links to a queue.
+function Dashboard({ owner }: { owner: boolean }) {
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (hash !== '#projects') return
+    const target = document.getElementById('projects')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.()
+  }, [hash, key])
+  return owner ? <OwnerDashboard /> : <CustomerDashboard />
 }
 
 function RoutePresentation() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { session } = useAuth()
+  const { source } = useTelegram()
+  // Only the disconnected development preview chooses a layout by path.
+  const previewOwner =
+    import.meta.env.DEV &&
+    !import.meta.env.PROD &&
+    source === 'mock' &&
+    /^\/owner(?:\/|$)/i.test(location.pathname)
+  const owner = session ? session.user.role === 'owner' : previewOwner
+  const home = owner ? '/owner' : '/app'
   const goBack = useCallback(() => {
     const sheet = document.querySelector<HTMLDialogElement>('dialog[open]')
     if (sheet) return sheet.close()
-    const inWorkshop = location.pathname.startsWith('/owner/') || (location.pathname === '/owner' && location.hash)
-    void navigate(inWorkshop ? '/owner' : '/app')
-  }, [navigate, location.pathname, location.hash])
-  useTelegramBackButton(!!location.hash || (location.pathname !== '/' && location.pathname !== '/app'), goBack)
+    void navigate(home)
+  }, [navigate, home])
+  useTelegramBackButton(!!location.hash || location.pathname !== home, goBack)
   useEffect(() => {
-    document.title = location.pathname === '/owner' ? 'Owner workspace · 3DPS' : 'Your making space · 3DPS'
-    const anchor = ['#projects', '#scope', '#proofs', '#printing'].includes(location.hash)
+    document.title = owner ? 'Owner workshop · 3DPS' : 'Customer studio · 3DPS'
+    if (location.hash === '#projects') return
+    const anchor = ['#scope', '#proofs', '#printing'].includes(location.hash)
     const target = document.getElementById(anchor ? location.hash.slice(1) : 'main-content')
     target?.focus({ preventScroll: true })
     if (anchor) target?.scrollIntoView?.()
     else document.documentElement.scrollTop = 0
-  }, [location.pathname, location.key, location.hash])
+  }, [location.pathname, location.key, location.hash, owner])
 
-  return <PresentationGate><Routes>
-    <Route element={<AppShell />}>
-      <Route index element={<Navigate to="/app" replace />} />
-      <Route path="app" element={<><CustomerDashboard /><ServiceConnection /></>} />
-      <Route path="app/requests/new" element={<NewPrintRequest />} />
-      <Route path="app/requests/design" element={<NewDesignRequest />} />
-      <Route path="app/design-projects/:designId" element={<DesignPage />} />
-      <Route path="app/design-requests/:requestId" element={<DesignPage />} />
-      <Route path="owner/designs/:designId" element={<DesignPage owner />} />
-      <Route path="owner/design-requests/:requestId" element={<DesignPage owner />} />
-      <Route path="app/requests/print" element={<NewPrintRequest />} />
-      <Route path="app/requests/:requestId" element={<PrintRequestPage />} />
-      <Route path="owner/requests/:requestId" element={<PrintRequestPage owner />} />
-      <Route path="owner" element={<><OwnerDashboard /><ServiceConnection /></>} />
-      <Route path="*" element={<NotFound />} />
-    </Route>
-  </Routes></PresentationGate>
+  return (
+    <Routes>
+      <Route index element={<Navigate to={home} replace />} />
+      <Route path={owner ? 'app/*' : 'owner/*'} element={<Navigate to={home} replace />} />
+      <Route element={<AppShell key={home} owner={owner} />}>
+        <Route
+          path={home}
+          element={
+            <>
+              <Suspense fallback={<LoadingState />}>
+                <Dashboard owner={owner} />
+              </Suspense>
+              <ServiceConnection />
+            </>
+          }
+        />
+        {owner ? (
+          <>
+            <Route path="owner/designs/:designId" element={<DesignPage owner />} />
+            <Route path="owner/design-requests/:requestId" element={<DesignPage owner />} />
+            <Route path="owner/requests/:requestId" element={<PrintRequestPage owner />} />
+          </>
+        ) : (
+          <>
+            <Route path="app/requests/new" element={<NewPrintRequest />} />
+            <Route path="app/requests/print" element={<NewPrintRequest />} />
+            <Route path="app/requests/design" element={<NewDesignRequest />} />
+            <Route path="app/design-projects/:designId" element={<DesignPage />} />
+            <Route path="app/design-requests/:requestId" element={<DesignPage />} />
+            <Route path="app/requests/:requestId" element={<PrintRequestPage />} />
+          </>
+        )}
+        <Route path="*" element={<NotFound home={home} />} />
+      </Route>
+    </Routes>
+  )
 }
 
 export function App() {
-  return <AppErrorBoundary><RoutePresentation /></AppErrorBoundary>
+  return (
+    <AppErrorBoundary>
+      <PresentationGate>
+        <RoutePresentation />
+      </PresentationGate>
+    </AppErrorBoundary>
+  )
 }

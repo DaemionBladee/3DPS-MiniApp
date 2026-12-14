@@ -7,21 +7,31 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react'
-import type { ColorScheme, MockRole, TelegramEvent, TelegramWebApp } from './types'
+import type { ColorScheme, TelegramEvent, TelegramWebApp } from './types'
 
 interface TelegramContextValue {
   source: 'browser' | 'telegram' | 'mock'
-  mockRole: MockRole | null
   colorScheme: ColorScheme
   isInitializing: boolean
-  setMockRole: (role: MockRole) => void
   toggleMockTheme: () => void
 }
 
 const TelegramContext = createContext<TelegramContextValue | null>(null)
-const colorKeys = ['bg_color', 'text_color', 'hint_color', 'button_color', 'button_text_color', 'secondary_bg_color'] as const
+const colorKeys = [
+  'bg_color',
+  'text_color',
+  'hint_color',
+  'button_color',
+  'button_text_color',
+  'secondary_bg_color',
+] as const
 const edges = ['top', 'right', 'bottom', 'left'] as const
-const appearanceEvents: TelegramEvent[] = ['themeChanged', 'viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged']
+const appearanceEvents: TelegramEvent[] = [
+  'themeChanged',
+  'viewportChanged',
+  'safeAreaChanged',
+  'contentSafeAreaChanged',
+]
 
 function getTelegramApp(): TelegramWebApp | undefined {
   const app = window.Telegram?.WebApp
@@ -50,7 +60,10 @@ function applyAppearance(app: TelegramWebApp | undefined, scheme: ColorScheme): 
   }
   for (const edge of edges) {
     root.style.setProperty(`--tg-safe-area-inset-${edge}`, safePixels(app?.safeAreaInset?.[edge]))
-    root.style.setProperty(`--tg-content-safe-area-inset-${edge}`, safePixels(app?.contentSafeAreaInset?.[edge]))
+    root.style.setProperty(
+      `--tg-content-safe-area-inset-${edge}`,
+      safePixels(app?.contentSafeAreaInset?.[edge]),
+    )
   }
   const height = app?.viewportStableHeight
   if (typeof height === 'number' && Number.isFinite(height) && height > 0) {
@@ -60,27 +73,39 @@ function applyAppearance(app: TelegramWebApp | undefined, scheme: ColorScheme): 
 
 export function TelegramProvider({ children }: PropsWithChildren) {
   const [app] = useState(getTelegramApp)
-  const [mockRole, updateMockRole] = useState<MockRole | null>(null)
-  const [colorScheme, setColorScheme] = useState<ColorScheme>(() => app?.colorScheme === 'dark' ? 'dark' : app ? 'light' : systemColorScheme())
-  const [isInitializing, setIsInitializing] = useState(
-    () => import.meta.env.DEV && !import.meta.env.PROD && import.meta.env.VITE_TELEGRAM_MOCK === 'true' && !app,
+  const [preview, setPreview] = useState(false)
+  const [colorScheme, setColorScheme] = useState<ColorScheme>(() =>
+    app?.colorScheme === 'dark' ? 'dark' : app ? 'light' : systemColorScheme(),
   )
-  const source: TelegramContextValue['source'] = app ? 'telegram' : mockRole ? 'mock' : 'browser'
+  const [isInitializing, setIsInitializing] = useState(
+    () =>
+      import.meta.env.DEV && !import.meta.env.PROD && import.meta.env.VITE_TELEGRAM_MOCK === 'true' && !app,
+  )
+  const source: TelegramContextValue['source'] = app ? 'telegram' : preview ? 'mock' : 'browser'
 
   useEffect(() => {
     // The compile-time guard removes this import from every production bundle,
     // including a production build mistakenly given VITE_TELEGRAM_MOCK=true.
-    if (import.meta.env.DEV && !import.meta.env.PROD && import.meta.env.VITE_TELEGRAM_MOCK === 'true' && !app) {
+    if (
+      import.meta.env.DEV &&
+      !import.meta.env.PROD &&
+      import.meta.env.VITE_TELEGRAM_MOCK === 'true' &&
+      !app
+    ) {
       let mounted = true
-      void import('./mock').then(({ createMockAdapter }) => {
-        if (!mounted) return
-        updateMockRole(createMockAdapter().role)
-        setIsInitializing(false)
-      }).catch(() => {
-        // A missing development chunk fails closed to the ordinary browser gate.
-        if (mounted) setIsInitializing(false)
-      })
-      return () => { mounted = false }
+      void import('./mock')
+        .then(({ createMockAdapter }) => {
+          if (!mounted) return
+          setPreview(createMockAdapter().enabled)
+          setIsInitializing(false)
+        })
+        .catch(() => {
+          // A missing development chunk fails closed to the ordinary browser gate.
+          if (mounted) setIsInitializing(false)
+        })
+      return () => {
+        mounted = false
+      }
     }
   }, [app])
 
@@ -89,11 +114,11 @@ export function TelegramProvider({ children }: PropsWithChildren) {
     const previousTheme = root.dataset.theme
     const previousColorScheme = root.style.colorScheme
     const properties = [
-      ...colorKeys.map(key => `--tg-theme-${key.replaceAll('_', '-')}`),
-      ...edges.flatMap(edge => [`--tg-safe-area-inset-${edge}`, `--tg-content-safe-area-inset-${edge}`]),
+      ...colorKeys.map((key) => `--tg-theme-${key.replaceAll('_', '-')}`),
+      ...edges.flatMap((edge) => [`--tg-safe-area-inset-${edge}`, `--tg-content-safe-area-inset-${edge}`]),
       '--tg-viewport-stable-height',
     ]
-    const previousValues = properties.map(name => [name, root.style.getPropertyValue(name)] as const)
+    const previousValues = properties.map((name) => [name, root.style.getPropertyValue(name)] as const)
     applyAppearance(app, colorScheme)
 
     return () => {
@@ -123,23 +148,23 @@ export function TelegramProvider({ children }: PropsWithChildren) {
   }, [app])
 
   useEffect(() => {
-    if (app || mockRole) return
+    if (app || preview) return
     const query = window.matchMedia?.('(prefers-color-scheme: dark)')
     const update = () => setColorScheme(query?.matches ? 'dark' : 'light')
     query?.addEventListener('change', update)
     return () => query?.removeEventListener('change', update)
-  }, [app, mockRole])
+  }, [app, preview])
 
-  const setMockRole = useCallback((role: MockRole) => {
-    if (import.meta.env.DEV && !import.meta.env.PROD && source === 'mock') updateMockRole(role)
-  }, [source])
   const toggleMockTheme = useCallback(() => {
     if (import.meta.env.DEV && !import.meta.env.PROD && source === 'mock') {
-      setColorScheme(previous => previous === 'dark' ? 'light' : 'dark')
+      setColorScheme((previous) => (previous === 'dark' ? 'light' : 'dark'))
     }
   }, [source])
 
-  const value = useMemo<TelegramContextValue>(() => ({ source, mockRole, colorScheme, isInitializing, setMockRole, toggleMockTheme }), [source, mockRole, colorScheme, isInitializing, setMockRole, toggleMockTheme])
+  const value = useMemo<TelegramContextValue>(
+    () => ({ source, colorScheme, isInitializing, toggleMockTheme }),
+    [source, colorScheme, isInitializing, toggleMockTheme],
+  )
   return <TelegramContext.Provider value={value}>{children}</TelegramContext.Provider>
 }
 

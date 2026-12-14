@@ -1,0 +1,5 @@
+src/lib/api/schema.d.ts
+dist
+.production-check
+test-results
+playwright-report

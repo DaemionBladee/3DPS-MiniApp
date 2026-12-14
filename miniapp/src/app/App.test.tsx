@@ -8,9 +8,17 @@ import { createQueryClient } from './query-client'
 import { AuthProvider } from '../features/auth/AuthProvider'
 
 function renderApp(path = '/') {
-  return render(<QueryClientProvider client={createQueryClient()}><TelegramProvider>
-    <AuthProvider><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></AuthProvider>
-  </TelegramProvider></QueryClientProvider>)
+  return render(
+    <QueryClientProvider client={createQueryClient()}>
+      <TelegramProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <App />
+          </MemoryRouter>
+        </AuthProvider>
+      </TelegramProvider>
+    </QueryClientProvider>,
+  )
 }
 
 beforeEach(() => {
@@ -32,22 +40,32 @@ describe('M01 workspaces', () => {
     expect(fetcher).not.toHaveBeenCalled()
   })
 
-  it('navigates between exactly two preview workspaces and changes appearance', async () => {
-    renderApp('/app')
-    fireEvent.click(await screen.findByRole('button', { name: 'Owner' }))
+  it('previews each workspace separately and changes appearance', async () => {
+    const view = renderApp('/owner#projects')
     expect(await screen.findByRole('heading', { name: 'Your workshop, at a glance.' })).toBeInTheDocument()
-    for (const name of ['Submitted printing requests', 'Design review workspace', 'Simulation processing queue', 'Customer drafts', 'Simulation pricing configuration']) {
+    expect(screen.getByRole('region', { name: 'Workshop tools' })).toHaveFocus()
+    for (const name of [
+      'Submitted printing requests',
+      'Design review workspace',
+      'Simulation processing queue',
+      'Customer drafts',
+      'Simulation pricing configuration',
+    ]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
     }
     fireEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
-    fireEvent.click(screen.getByRole('button', { name: 'Customer' }))
+    expect(screen.queryByRole('group', { name: 'Preview workspace' })).not.toBeInTheDocument()
+    view.unmount()
+    renderApp('/app')
     expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /operator/i })).not.toBeInTheDocument()
   })
 
   it('shows an honest missing-backend error and allows retry using Query', async () => {
-    const fetcher = vi.fn().mockRejectedValueOnce(new TypeError('offline'))
+    const fetcher = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('offline'))
       .mockResolvedValueOnce(Response.json({ status: 'ok' }))
     vi.stubGlobal('fetch', fetcher)
     renderApp('/app')
@@ -60,7 +78,15 @@ describe('M01 workspaces', () => {
   })
 
   it('announces loading while a connection check is still pending', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => { /* Await a server response. */ })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>(() => {
+            /* Await a server response. */
+          }),
+      ),
+    )
     renderApp('/app')
     fireEvent.click(await screen.findByRole('button', { name: 'Check connection' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Checking service connection…')
@@ -69,7 +95,10 @@ describe('M01 workspaces', () => {
 
   it('shows browser guidance unless mock opt-in is explicit; URL hints grant nothing', async () => {
     vi.stubEnv('VITE_TELEGRAM_MOCK', 'false')
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'unauthenticated' }, { status: 401 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ code: 'unauthenticated' }, { status: 401 })),
+    )
     renderApp('/owner?role=owner&mock=true')
     expect(await screen.findByRole('heading', { name: 'Open in Telegram' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Preview workspace' })).not.toBeInTheDocument()
@@ -77,11 +106,25 @@ describe('M01 workspaces', () => {
   })
 
   it('does not grant a role to unverified Telegram launch data', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(Response.json({ code: 'unauthenticated' }, { status: 401 }))))
-    window.Telegram = { WebApp: {
-      initData: 'unverified-presentation-only', colorScheme: 'light', themeParams: {},
-      ready: vi.fn(), expand: vi.fn(), onEvent: vi.fn(), offEvent: vi.fn(),
-    } }
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementation(() =>
+          Promise.resolve(Response.json({ code: 'unauthenticated' }, { status: 401 })),
+        ),
+    )
+    window.Telegram = {
+      WebApp: {
+        initData: 'unverified-presentation-only',
+        colorScheme: 'light',
+        themeParams: {},
+        ready: vi.fn(),
+        expand: vi.fn(),
+        onEvent: vi.fn(),
+        offEvent: vi.fn(),
+      },
+    }
     renderApp('/owner')
     expect(await screen.findByRole('heading', { name: 'Sign-in required' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Preview workspace' })).not.toBeInTheDocument()
@@ -90,7 +133,10 @@ describe('M01 workspaces', () => {
   it('does not enable a production role override even if the mock flag is set', async () => {
     vi.stubEnv('DEV', false)
     vi.stubEnv('PROD', true)
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'unauthenticated' }, { status: 401 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ code: 'unauthenticated' }, { status: 401 })),
+    )
     renderApp('/owner?role=owner')
     expect(await screen.findByRole('heading', { name: 'Open in Telegram' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Owner' })).not.toBeInTheDocument()

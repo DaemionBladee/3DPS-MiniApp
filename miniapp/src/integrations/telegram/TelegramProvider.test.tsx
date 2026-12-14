@@ -4,15 +4,15 @@ import { TelegramProvider, useTelegram, useTelegramBackButton } from './Telegram
 import type { TelegramEvent, TelegramWebApp } from './types'
 
 function PresentationProbe() {
-  const { source, mockRole, colorScheme, isInitializing, setMockRole, toggleMockTheme } = useTelegram()
-  return <>
-    <output aria-label="source">{source}</output>
-    <output aria-label="role">{mockRole ?? 'none'}</output>
-    <output aria-label="theme">{colorScheme}</output>
-    <output aria-label="initializing">{String(isInitializing)}</output>
-    <button onClick={() => setMockRole('owner')}>Select owner presentation</button>
-    <button onClick={toggleMockTheme}>Toggle mock theme</button>
-  </>
+  const { source, colorScheme, isInitializing, toggleMockTheme } = useTelegram()
+  return (
+    <>
+      <output aria-label="source">{source}</output>
+      <output aria-label="theme">{colorScheme}</output>
+      <output aria-label="initializing">{String(isInitializing)}</output>
+      <button onClick={toggleMockTheme}>Toggle mock theme</button>
+    </>
+  )
 }
 
 function makeApp() {
@@ -26,8 +26,12 @@ function makeApp() {
     viewportStableHeight: 700,
     ready: vi.fn(),
     expand: vi.fn(),
-    onEvent: vi.fn((event, listener) => { listeners.set(event, listener) }),
-    offEvent: vi.fn((event) => { listeners.delete(event) }),
+    onEvent: vi.fn((event, listener) => {
+      listeners.set(event, listener)
+    }),
+    offEvent: vi.fn((event) => {
+      listeners.delete(event)
+    }),
     BackButton: { show: vi.fn(), hide: vi.fn(), onClick: vi.fn(), offClick: vi.fn() },
   }
   return { app, listeners }
@@ -50,23 +54,26 @@ afterEach(() => {
 describe('Telegram presentation context', () => {
   it('does not enable a browser role implicitly or accept a browser role hint', () => {
     window.history.replaceState(null, '', '/owner?role=owner&mock=true')
-    render(<TelegramProvider><PresentationProbe /></TelegramProvider>)
-    fireEvent.click(screen.getByRole('button', { name: 'Select owner presentation' }))
+    render(
+      <TelegramProvider>
+        <PresentationProbe />
+      </TelegramProvider>,
+    )
     expect(screen.getByLabelText('source')).toHaveTextContent('browser')
-    expect(screen.getByLabelText('role')).toHaveTextContent('none')
     expect(screen.getByLabelText('initializing')).toHaveTextContent('false')
     window.history.replaceState(null, '', '/')
   })
 
   it('loads an explicit development UI mock and can change its presentation only', async () => {
     vi.stubEnv('VITE_TELEGRAM_MOCK', 'true')
-    render(<TelegramProvider><PresentationProbe /></TelegramProvider>)
+    render(
+      <TelegramProvider>
+        <PresentationProbe />
+      </TelegramProvider>,
+    )
     expect(await screen.findByText('mock', { selector: 'output' })).toBeInTheDocument()
-    expect(screen.getByLabelText('role')).toHaveTextContent('customer')
     const initialTheme = screen.getByLabelText('theme').textContent
-    fireEvent.click(screen.getByRole('button', { name: 'Select owner presentation' }))
     fireEvent.click(screen.getByRole('button', { name: 'Toggle mock theme' }))
-    expect(screen.getByLabelText('role')).toHaveTextContent('owner')
     expect(screen.getByLabelText('theme').textContent).not.toBe(initialTheme)
     expect(screen.getByLabelText('initializing')).toHaveTextContent('false')
   })
@@ -75,10 +82,12 @@ describe('Telegram presentation context', () => {
     vi.stubEnv('DEV', false)
     vi.stubEnv('PROD', true)
     vi.stubEnv('VITE_TELEGRAM_MOCK', 'true')
-    render(<TelegramProvider><PresentationProbe /></TelegramProvider>)
-    fireEvent.click(screen.getByRole('button', { name: 'Select owner presentation' }))
+    render(
+      <TelegramProvider>
+        <PresentationProbe />
+      </TelegramProvider>,
+    )
     expect(screen.getByLabelText('source')).toHaveTextContent('browser')
-    expect(screen.getByLabelText('role')).toHaveTextContent('none')
     expect(screen.getByLabelText('initializing')).toHaveTextContent('false')
   })
 
@@ -86,10 +95,12 @@ describe('Telegram presentation context', () => {
     const { app, listeners } = makeApp()
     window.Telegram = { WebApp: app }
     vi.stubEnv('VITE_TELEGRAM_MOCK', 'true')
-    const { unmount } = render(<TelegramProvider><PresentationProbe /></TelegramProvider>)
+    const { unmount } = render(
+      <TelegramProvider>
+        <PresentationProbe />
+      </TelegramProvider>,
+    )
     expect(screen.getByLabelText('source')).toHaveTextContent('telegram')
-    fireEvent.click(screen.getByRole('button', { name: 'Select owner presentation' }))
-    expect(screen.getByLabelText('role')).toHaveTextContent('none')
     expect(app.ready).toHaveBeenCalledOnce()
     expect(app.expand).toHaveBeenCalledOnce()
     const root = document.documentElement
@@ -125,7 +136,11 @@ describe('Telegram presentation context', () => {
     const { app } = makeApp()
     app.initData = ''
     window.Telegram = { WebApp: app }
-    render(<TelegramProvider><PresentationProbe /></TelegramProvider>)
+    render(
+      <TelegramProvider>
+        <PresentationProbe />
+      </TelegramProvider>,
+    )
     expect(screen.getByLabelText('source')).toHaveTextContent('browser')
     expect(app.ready).not.toHaveBeenCalled()
   })
@@ -134,11 +149,17 @@ describe('Telegram presentation context', () => {
     let listener: (() => void) | undefined
     const mediaQuery = {
       matches: false,
-      addEventListener: vi.fn((_event: string, callback: () => void) => { listener = callback }),
+      addEventListener: vi.fn((_event: string, callback: () => void) => {
+        listener = callback
+      }),
       removeEventListener: vi.fn(),
     }
     vi.spyOn(window, 'matchMedia').mockReturnValue(mediaQuery as unknown as MediaQueryList)
-    const { unmount } = render(<TelegramProvider><PresentationProbe /></TelegramProvider>)
+    const { unmount } = render(
+      <TelegramProvider>
+        <PresentationProbe />
+      </TelegramProvider>,
+    )
     expect(screen.getByLabelText('theme')).toHaveTextContent('light')
     act(() => {
       mediaQuery.matches = true
@@ -160,10 +181,18 @@ describe('Telegram native back button', () => {
       useTelegramBackButton(canGoBack, onBack)
       return null
     }
-    const { rerender, unmount } = render(<TelegramProvider><NavigationProbe canGoBack /></TelegramProvider>)
+    const { rerender, unmount } = render(
+      <TelegramProvider>
+        <NavigationProbe canGoBack />
+      </TelegramProvider>,
+    )
     expect(app.BackButton?.show).toHaveBeenCalledOnce()
     expect(app.BackButton?.onClick).toHaveBeenCalledWith(onBack)
-    rerender(<TelegramProvider><NavigationProbe canGoBack={false} /></TelegramProvider>)
+    rerender(
+      <TelegramProvider>
+        <NavigationProbe canGoBack={false} />
+      </TelegramProvider>,
+    )
     expect(app.BackButton?.offClick).toHaveBeenCalledWith(onBack)
     expect(app.BackButton?.hide).toHaveBeenCalled()
     unmount()

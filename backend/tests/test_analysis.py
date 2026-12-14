@@ -12,60 +12,17 @@ from sqlalchemy import event, func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.analysis.orchestrator import process_one
-from app.analysis.registry import seed_profiles
-from app.analysis.sandbox import DockerSandbox, SandboxFailure, command, container_arguments
+from app.analysis.sandbox import DockerSandbox, SandboxFailure
 from app.analysis.tasks import LeaseLost, claim, failed, publish, recover, started
 from app.database.analysis_models import ModelAnalysis, SlicingRun
 from app.database.business_models import AuditLog, NotificationOutbox, ServiceRequest
 from app.database.intake_models import ProcessingTask
 from tests.analysis_fixtures import FACES, cube
+from tests.api_helpers import command as cmd
+from tests.api_helpers import headers
 from tests.model_fixtures import COMPLETE_SPEC
+from tests.printing_helpers import submitted
 from tests.signing import CUSTOMER_ID, ORIGIN, OWNER_ID
-from tests.test_business_foundation import headers
-from tests.test_printing_intake import command as cmd
-from tests.test_printing_intake import draft, item, upload
-
-
-@pytest.fixture
-async def registry(app):
-    image = os.environ.get("M06_TEST_WORKER_IMAGE", "")
-    if image:
-        assert image.startswith("sha256:"), "Tests require immutable image ID"
-        probe = json.loads(
-            await command("run", "--rm", *container_arguments(image), "--probe=base", timeout=60)
-        )
-        executable = probe["executable_sha256"]
-    else:
-        image, executable = "sha256:" + "a" * 64, "b" * 64
-    async with app.state.session_factory() as db, db.begin():
-        await seed_profiles(db, image, executable, 1)
-        await db.execute(text("UPDATE slicer_profiles SET active=true"))
-    return image
-
-
-@pytest.fixture
-async def sandbox(registry, tmp_path):
-    if not os.environ.get("M06_TEST_WORKER_IMAGE"):
-        pytest.skip(
-            "Real sandbox requires explicitly built M06_TEST_WORKER_IMAGE; never substitute a mock"
-        )
-    return DockerSandbox(tmp_path / "jobs")
-
-
-async def submitted(client, auth, kind="stl", spec=None, data=None):
-    details = await item(client, auth, await draft(client, auth), spec)
-    response = await upload(
-        client, auth, details, cube(kind) if data is None else data, "cube." + kind
-    )
-    assert response.status_code == 201, response.text
-    row = response.json()["request"]
-    response = await client.post(
-        f"/api/v1/requests/{row['id']}/submit",
-        headers=cmd(auth),
-        json={"expected_version": row["version"]},
-    )
-    assert response.status_code == 200, response.text
-    return response.json()
 
 
 async def counts(app):
@@ -443,7 +400,6 @@ async def test_owner_retry_budget_and_cached_authorization_are_current(client, a
 
 
 async def test_orphan_recovery_removes_only_old_task_owned_staging(sandbox):
-    import os
     import time
 
     from app.analysis.sandbox import cleanup_orphans
@@ -473,3 +429,20 @@ async def test_public_profile_configuration_preserves_its_checksum(client, regis
     for profile in response.json():
         assert canonical_hash(profile["configuration"]) == profile["config_sha256"]
         assert profile["simulation_only"] and not profile["calibrated"]
+
+
+async def test_excessively_nested_worker_response_fails_job_without_stopping_loop(
+    client, app, registry
+):
+    class InvalidResponse:
+        async def execute(self, job, storage, on_started):
+            await on_started()
+            return b"[" * 12000 + b"]" * 12000
+
+    data = await submitted(client, await headers(client))
+    assert await process_one(
+        app.state.session_factory, app.state.storage, InvalidResponse(), "invalid-response"
+    )
+    status = (await client.get(f"/api/v1/requests/{data['request']['id']}/analysis")).json()
+    assert status["tasks"][0]["error_code"] == "output_verification_failed"
+    assert (await counts(app))[:2] == [0, 0]

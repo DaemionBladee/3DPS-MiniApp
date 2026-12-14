@@ -18,8 +18,7 @@ from app.database.business_models import AuditLog, NotificationOutbox
 from app.database.models import User
 from app.database.pricing_models import PricingAvailabilityFixture, PricingPolicy
 from app.pricing.policies import PricingPolicyDefinition, checksum
-from app.services.analysis import owner
-from app.services.auth import Principal
+from app.services.auth import Principal, require_owner
 from app.services.transactions import execute_command
 
 PRICING_LOCK = 7007001
@@ -67,6 +66,10 @@ async def config_event(
     await db.flush()
 
 
+async def authorize_publication_replay(_db: AsyncSession, user: User) -> None:
+    require_owner(user)
+
+
 async def publish_policy(
     factory: async_sessionmaker[AsyncSession],
     settings: Settings,
@@ -74,11 +77,8 @@ async def publish_policy(
     key: str,
     body: PublishPolicy,
 ) -> PolicyResponse:
-    async def authorize(db: AsyncSession, user: User) -> None:
-        owner(user)
-
     async def operation(db: AsyncSession, user: User) -> PolicyResponse:
-        owner(user)
+        require_owner(user)
         await configuration_lock(db)
         stage = body.configuration.stage_kind
         version = (
@@ -122,7 +122,7 @@ async def publish_policy(
         body.model_dump(mode="json"),
         PolicyResponse,
         operation,
-        authorize,
+        authorize_publication_replay,
     )
 
 
@@ -133,11 +133,8 @@ async def publish_availability(
     key: str,
     body: PublishAvailability,
 ) -> AvailabilityResponse:
-    async def authorize(db: AsyncSession, user: User) -> None:
-        owner(user)
-
     async def operation(db: AsyncSession, user: User) -> AvailabilityResponse:
-        owner(user)
+        require_owner(user)
         await configuration_lock(db)
         version = await db.scalar(select(func.max(PricingAvailabilityFixture.version))) or 0
         if body.expected_version != version:
@@ -177,7 +174,7 @@ async def publish_availability(
         body.model_dump(mode="json"),
         AvailabilityResponse,
         operation,
-        authorize,
+        authorize_publication_replay,
     )
 
 

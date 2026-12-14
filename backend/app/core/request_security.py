@@ -52,7 +52,7 @@ def check_browser_headers(headers: Headers, expected: str, *, unsafe: bool) -> b
         if len(headers.getlist(name)) > 1:
             raise AuthError(403, "browser_headers_invalid", "Open this action from the Mini App.")
     site = headers.get("sec-fetch-site")
-    if site is not None and not (site == "same-origin" or site == "none" and not unsafe):
+    if site is not None and not (site == "same-origin" or (site == "none" and not unsafe)):
         raise AuthError(403, "fetch_metadata_invalid", "Open this action from the Mini App.")
     if unsafe:
         mode, destination = headers.get("sec-fetch-mode"), headers.get("sec-fetch-dest")

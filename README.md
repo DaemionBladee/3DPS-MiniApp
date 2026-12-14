@@ -29,8 +29,9 @@ npm ci
 VITE_TELEGRAM_MOCK=true npm run dev
 ```
 
-Vite listens on loopback port 5173. Open `/app` for the Customer shell and use
-the preview toolbar to switch to `/owner`, or switch between light/dark themes.
+Vite listens on loopback port 5173. Open `/app` for the Customer studio and
+`/owner` in another tab for the Owner workshop. Each preview has its own
+navigation and a theme button. There is no role switcher.
 The explicit mock flag enables **UI presentation only**. It creates no session,
 sends no role headers and grants no API permissions. No secrets or bot IDs are
 needed. Use only disposable test data.
@@ -69,9 +70,15 @@ connection failure is expected if the API is not running. No fake API is supplie
 
 ## Checks
 
-Run from `miniapp/`:
+See the [maintenance review](docs/MAINTENANCE_REVIEW.md) for the defects covered
+by regression tests, the shared test fixtures and the verification boundaries.
+
+Run these checks from `miniapp/`. Use `npm run format` to apply the pinned
+Prettier style to frontend TypeScript and TSX. Regenerate the API types with
+`npm run generate:api` after schema changes. The formatter excludes them.
 
 ```sh
+npm run format:check       # Check formatting without writing files
 npm run typecheck          # Strict application, tests and tool configurations
 npm run lint               # ESLint, React Hooks and Fast Refresh checks
 npm run test               # Vitest + React Testing Library, one complete run

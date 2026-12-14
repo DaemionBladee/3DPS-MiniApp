@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from typing import Protocol
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -28,7 +29,11 @@ async def process_one(
         output = await sandbox.execute(job, storage, lambda: started(factory, job))
         if len(output) > 32768:
             raise SandboxFailure("worker_output_limit")
-        decoded = json.loads(output)
+        try:
+            decoded = json.loads(output)
+        except RecursionError:
+            # Deeply nested JSON can exceed the decoder stack within the byte limit.
+            raise SandboxFailure("output_verification_failed") from None
         if isinstance(decoded, dict) and set(decoded) == {"error", "retryable"}:
             # The orchestrator owns retry classification; ignore untrusted retry advice.
             await failed(factory, job, str(decoded["error"]))
@@ -37,21 +42,14 @@ async def process_one(
     except LeaseLost:
         return True  # Expired/duplicate results are deliberately discarded.
     except SandboxFailure as error:
-        try:
+        with suppress(LeaseLost):
             await failed(factory, job, error.code)
-        except LeaseLost:
-            pass
     except (ValueError, TypeError):
-        try:
+        with suppress(LeaseLost):
             await failed(factory, job, "output_verification_failed")
-        except LeaseLost:
-            pass
     except SQLAlchemyError:
-        # Publication transaction rolled back, including audit/outbox. Retry only
-        # if DB recovers and this lease is still current; otherwise expiry recovers it.
-        try:
+        # Preserve the original publication error. Lease expiry handles an unavailable DB.
+        with suppress(SQLAlchemyError, LeaseLost):
             await failed(factory, job, "publication_failed")
-        except (SQLAlchemyError, LeaseLost):
-            pass
         raise
     return True

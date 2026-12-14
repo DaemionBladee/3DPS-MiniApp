@@ -19,14 +19,9 @@ from app.database.business_models import (
 from app.main import create_app
 from app.services.auth import resolve_session, revoke_session
 from app.services.requests import create_request
+from tests.api_helpers import headers
 from tests.conftest import make_settings
 from tests.signing import CUSTOMER_ID, ORIGIN, OWNER_ID
-from tests.test_auth_api import login
-
-
-async def headers(client: AsyncClient, user_id: int = CUSTOMER_ID) -> dict[str, str]:
-    session = await login(client, user_id)
-    return {"X-CSRF-Token": str(session["csrf_token"]), "Idempotency-Key": uuid4().hex}
 
 
 async def create(client: AsyncClient, command: dict[str, str], kind: str = "printing") -> dict:

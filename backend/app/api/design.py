@@ -24,12 +24,12 @@ from app.core.errors import AuthError
 from app.database.business_models import ServiceRequest
 from app.database.design_models import DesignProject
 from app.intake.rate_limits import consume_rate
+from app.services.auth import require_owner
 from app.services.design import (
     design_command,
     detail,
     initialize_design,
     locked_design,
-    owner_only,
 )
 from app.services.design_files import attach_approved_model
 from app.services.requests import locked_request
@@ -305,6 +305,6 @@ async def attach(
     factory: FactoryDependency,
     storage: StorageDependency,
 ) -> DesignDetail:
-    owner_only(principal.user)
+    require_owner(principal.user)
     await consume_rate(factory, settings, principal, "upload")
     return await attach_approved_model(factory, settings, principal, identity, key, body, storage)

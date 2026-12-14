@@ -15,7 +15,8 @@ from app.api.business import BusinessPrincipalDependency, CommandKey, PageLimit,
 from app.core.errors import AuthError
 from app.database.analysis_models import SlicerProfile
 from app.database.intake_models import ProcessingTask, RequestItem
-from app.services.analysis import owner, owner_task, results, retry
+from app.services.analysis import owner_task, results, retry
+from app.services.auth import require_owner
 from app.services.intake import authorized_request
 
 router = APIRouter(prefix="/api/v1", tags=["simulation-analysis"])
@@ -65,7 +66,7 @@ async def queue(
     limit: PageLimit = 20,
     offset: PageOffset = 0,
 ) -> TaskPage:
-    owner(principal.user)
+    require_owner(principal.user)
     async with factory() as db:
         rows = (
             await db.scalars(

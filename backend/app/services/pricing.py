@@ -26,8 +26,7 @@ from app.pricing.eligibility import evaluate
 from app.pricing.engine import design_cost, printing_cost
 from app.pricing.policies import PricingPolicyDefinition, checksum
 from app.pricing.sources import build_sources
-from app.services.analysis import owner
-from app.services.auth import Principal
+from app.services.auth import Principal, require_owner
 from app.services.requests import locked_request, record_event
 from app.services.transactions import execute_command
 
@@ -82,19 +81,19 @@ async def evaluate_request(
 ) -> EstimatePointer:
     async def authorize(db: AsyncSession, user: User) -> None:
         if owner_route:
-            owner(user)
+            require_owner(user)
         row = await locked_request(db, user, request_id, None)
         if row.stage_kind == "design":
-            owner(user)
+            require_owner(user)
 
     async def operation(db: AsyncSession, user: User) -> EstimatePointer:
         require_simulation(settings)
         if owner_route:
-            owner(user)
+            require_owner(user)
         await configuration_lock(db)
         row = await locked_request(db, user, request_id, body.expected_version)
         if row.stage_kind == "design":
-            owner(user)
+            require_owner(user)
         if row.status not in {"submitted", "analyzing", "manual_review"}:
             raise AuthError(
                 409,

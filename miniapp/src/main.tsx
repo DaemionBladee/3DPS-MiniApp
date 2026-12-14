@@ -15,7 +15,11 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
       <TelegramProvider>
-        <AuthProvider><BrowserRouter><App /></BrowserRouter></AuthProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </AuthProvider>
       </TelegramProvider>
     </QueryClientProvider>
   </StrictMode>,
