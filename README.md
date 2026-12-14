@@ -1,12 +1,12 @@
 # 3DPS-MiniApp
 
-Telegram-first 3D printing and custom design workspace. **M07 adds nonbinding
-simulation pricing and fail-closed Level 2 candidate eligibility** to the accepted
-M02–M06 authentication, intake, design lineage and isolated virtual analysis.
-Design and printing keep independent scopes, states and currencies. No binding
-quotation, acceptance, payment, live design work, digital delivery or physical
-printer operation is available. Stop after M07 for review; no merge, deployment
-or live feature approval is implied.
+Telegram-first 3D printing and custom design workspace. **M08 adds private quotation
+review, versioned simulation offers and customer decisions.** Printing and design
+retain independent scopes, states and currencies. Acceptance records a simulation
+decision only. Orders, live quotes, payment and production remain disabled.
+
+Read [the quotation workflow](docs/QUOTATIONS.md) and
+[the M08 implementation report](docs/M08_IMPLEMENTATION_REPORT.md).
 
 Read [the pricing policy/runbook](docs/PRICING_POLICIES.md),
 [the M07 implementation report](docs/M07_IMPLEMENTATION_REPORT.md), and

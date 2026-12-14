@@ -182,3 +182,7 @@ profiles, results, attempts, dimension confirmations or system audits block remo
 ## M07 implementation boundary
 
 Migration 0006 adds pricing_policies, pricing_availability_fixtures, pricing_estimates and pricing_estimate_lines only. Design-service cost lines require no print item. Computed money is NUMERIC(28,8); policy decimal parameters use immutable JSON strings. See [pricing integrity](PRICING_POLICIES.md).
+
+## M08 · Quotation storage
+
+Migration `0007_quotations` adds versioned `quotations` and append-only `quotation_reviews`. The immutable estimate foreign key supplies stage, category, policy and specification lineage. M08 extends the existing notification outbox and audit actor constraints. See the [M08 implementation contract](QUOTATIONS.md).

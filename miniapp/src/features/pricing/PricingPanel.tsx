@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '../../components/ui/Button'
@@ -263,6 +264,12 @@ export function PricingPanel({
           Discard retry and reload estimate
         </Button>
       )}
+      <Link
+        className="button button--secondary"
+        to={(privateView ? '/owner' : '/app') + '/quotations/' + requestId}
+      >
+        Open quotation review
+      </Link>
     </Card>
   )
 }

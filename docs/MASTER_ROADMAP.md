@@ -87,6 +87,9 @@ All milestones are scoped to be small enough for Codex to complete in reviewed P
 **Acceptance:** Unit tests for rounding and edge cases; use a clearly simulated stock-availability adapter with seeded stock fixtures until the actual ledger lands in M10. Fail closed (manual review) when slicer/profile/stock data is unknown; stale/changed requests require a new eligibility evaluation; auto-issued quote references exact model/profile/pricing versions. **In pre-hardware development, no binding/payable offers; any acceptance is simulation-only.**
 
 ### M08 — Owner exception review and quotation UX
+
+**Simulation implementation verified on MiniApp, pending owner review.** See [workflow and contracts](QUOTATIONS.md) and [test evidence](M08_IMPLEMENTATION_REPORT.md). M08 stops at simulation acceptance. Live delivery and commercial activation remain gated.
+
 **Dependencies:** M07, M02  
 **Deliverables:** Owner queue in Mini App for flagged requests; approve/ask clarification/revise/reject; detailed model/estimate/specification views; quotation detail/accept/decline/expiry customer screens (**record acceptance; stage order + obligation creation belongs to M09**); **first transactional-outbox-based Telegram notification (on M03 outbox foundation)** with authorized deep link; audit history.  
 **Acceptance:** Manual quote issuance remains non-binding while `BINDING_QUOTES_ENABLED=false`. Owner decision mutates through FastAPI only; quotation/version mismatch invalidates old buttons; customer cannot approve their own special quote; review notifications do not reveal private data in public chats.

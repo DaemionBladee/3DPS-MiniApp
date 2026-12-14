@@ -13,6 +13,7 @@ from app.database import (
     design_models,  # noqa: F401 - register M05 metadata
     intake_models,  # noqa: F401 - register M04 metadata
     pricing_models,  # noqa: F401 - register M07 metadata
+    quotation_models,  # noqa: F401 - register quotation metadata
 )
 from app.database.models import Base
 

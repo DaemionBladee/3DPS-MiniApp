@@ -1,4 +1,4 @@
-import { CircleHelp, FolderClosed, House, LogOut, Moon, Sun, X } from 'lucide-react'
+import { CircleHelp, FileText, FolderClosed, House, LogOut, Moon, Sun, X } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useTelegram } from '../../integrations/telegram/TelegramProvider'
@@ -30,6 +30,12 @@ export function AppShell({ owner }: { owner: boolean }) {
             <Link to={home + '#projects'} aria-current={projects ? 'location' : undefined}>
               <FolderClosed />
               {owner ? 'Queues' : 'My projects'}
+            </Link>
+            <Link
+              to={home + '/quotations'}
+              aria-current={location.pathname.startsWith(home + '/quotations') ? 'page' : undefined}
+            >
+              <FileText /> Quotes
             </Link>
             <button onClick={() => guide.current?.showModal()}>
               <CircleHelp />

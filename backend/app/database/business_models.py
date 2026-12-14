@@ -145,7 +145,7 @@ class AuditLog(Base):
             name="ck_audit_target",
         ),
         CheckConstraint(
-            "(actor_kind='user' AND actor_user_id IS NOT NULL AND system_actor IS NULL) OR (actor_kind='system' AND actor_user_id IS NULL AND system_actor='analysis-orchestrator')",
+            "(actor_kind='user' AND actor_user_id IS NOT NULL AND system_actor IS NULL) OR (actor_kind='system' AND actor_user_id IS NULL AND system_actor IN ('analysis-orchestrator','quotation-clock'))",
             name="ck_audit_actor",
         ),
     )
@@ -177,7 +177,21 @@ class AuditLog(Base):
 
 class NotificationOutbox(Base):
     __tablename__ = "notification_outbox"
-    __table_args__ = (CheckConstraint("status = 'pending'", name="ck_outbox_pending"),)
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','sent') AND attempts>=0 AND (recipient_user_id IS NOT NULL OR event_type LIKE 'quotation.%')",
+            name="ck_outbox_delivery",
+        ),
+        Index(
+            "ix_quote_delivery",
+            "next_attempt_at",
+            postgresql_where=text("status='pending' AND event_type LIKE 'quotation.%'"),
+        ),
+    )
+    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     id: Mapped[UUID] = mapped_column(
         Uuid, primary_key=True, server_default=text("gen_random_uuid()")
     )
@@ -187,8 +201,8 @@ class NotificationOutbox(Base):
     audit_log_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("audit_logs.id", ondelete="RESTRICT"), unique=True, nullable=False
     )
-    recipient_user_id: Mapped[UUID] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    recipient_user_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     event_type: Mapped[str] = mapped_column(String(80), nullable=False)
     payload_minimized: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)

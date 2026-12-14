@@ -21,6 +21,7 @@ from app.api.business import router as business_router
 from app.api.design import router as design_router
 from app.api.intake import router as intake_router
 from app.api.pricing import router as pricing_router
+from app.api.quotations import router as quotations_router
 from app.api.schemas import ErrorResponse
 from app.core.config import Settings
 from app.core.errors import AuthError
@@ -224,4 +225,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(design_router)
     app.include_router(analysis_router)
     app.include_router(pricing_router)
+    app.include_router(quotations_router)
     return app

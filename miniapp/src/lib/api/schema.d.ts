@@ -497,6 +497,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/owner/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Queue */
+        get: operations["owner_queue_api_v1_owner_quotations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner/quotations/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Review */
+        get: operations["owner_review_api_v1_owner_quotations__request_id__get"];
+        put?: never;
+        /** Owner Decision */
+        post: operations["owner_decision_api_v1_owner_quotations__request_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/owner/requests": {
         parameters: {
             query?: never;
@@ -577,6 +612,41 @@ export interface paths {
         get: operations["project_detail_api_v1_projects__project_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Queue */
+        get: operations["customer_queue_api_v1_quotations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Review */
+        get: operations["customer_review_api_v1_quotations__request_id__get"];
+        put?: never;
+        /** Customer Decision */
+        post: operations["customer_decision_api_v1_quotations__request_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -848,6 +918,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Accept */
+        Accept: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "accept";
+            /** Sequence */
+            sequence: number;
+            /** Version */
+            version: number;
+        };
         /** AnalysisResult */
         AnalysisResult: {
             /** Engine Version */
@@ -931,6 +1013,20 @@ export interface components {
             state: "not_submitted" | "pending" | "processing" | "completed" | "manual_review" | "needs_clarification" | "failed" | "superseded";
             /** Tasks */
             tasks: components["schemas"]["TaskResponse"][];
+        };
+        /** Answer */
+        Answer: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "reply" | "request_change";
+            /** Message */
+            message: string;
+            /** Sequence */
+            sequence: number;
+            /** Version */
+            version: number;
         };
         /** AuthResponse */
         AuthResponse: {
@@ -1149,6 +1245,43 @@ export interface components {
         CustomerPricingView: {
             estimate: components["schemas"]["CustomerEstimate"] | null;
         };
+        /** CustomerReview */
+        CustomerReview: {
+            /** Can Accept */
+            can_accept: boolean;
+            /** Customer Notes */
+            customer_notes: string;
+            /** Documents */
+            documents: components["schemas"]["Document"][];
+            /** Fulfillment */
+            fulfillment: string;
+            /** History */
+            history: components["schemas"]["Entry"][];
+            item: components["schemas"]["QueueItem"];
+            /** Requirements */
+            requirements: components["schemas"]["Requirement"][];
+            /** Sequence */
+            sequence: number;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+        };
+        /** Decline */
+        Decline: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "decline";
+            /** Message */
+            message?: string | null;
+            /** Sequence */
+            sequence: number;
+            /** Version */
+            version: number;
+        };
         /** DesignBrief */
         DesignBrief: {
             /**
@@ -1339,6 +1472,58 @@ export interface components {
             /** Z */
             z: number;
         };
+        /** Document */
+        Document: {
+            /** Accepted At */
+            accepted_at: string | null;
+            /**
+             * Currency Code
+             * @enum {string}
+             */
+            currency_code: "MMK" | "XTR";
+            /** Deliverables */
+            deliverables: string | null;
+            /**
+             * Estimate Id
+             * Format: uuid
+             */
+            estimate_id: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issued At */
+            issued_at: string | null;
+            /** Lines */
+            lines: components["schemas"]["PublicLine"][];
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "simulation_offer";
+            /** Notes */
+            notes: string;
+            /** Policy Version */
+            policy_version: number;
+            /** Print Seconds */
+            print_seconds: number | null;
+            /** Rejected At */
+            rejected_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "test_issued" | "test_declined" | "test_accepted" | "test_expired" | "test_superseded";
+            /** Total */
+            total: string;
+            /** Validity Minutes */
+            validity_minutes: number;
+            /** Version */
+            version: number;
+        };
         /** DraftPatch */
         DraftPatch: {
             /** Customer Notes */
@@ -1349,6 +1534,40 @@ export interface components {
             fulfillment_method?: ("pickup" | "delivery") | null;
             /** Fulfillment Notes */
             fulfillment_notes?: string | null;
+        };
+        /** EditDraft */
+        EditDraft: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "save";
+            /**
+             * Estimate Id
+             * Format: uuid
+             */
+            estimate_id: string;
+            /** Internal Notes */
+            internal_notes: string;
+            /** Lines */
+            lines: components["schemas"]["EditLine"][];
+            /** Notes */
+            notes: string;
+            /** Sequence */
+            sequence: number;
+            /** Validity Minutes */
+            validity_minutes: number;
+            /** Version */
+            version: number;
+        };
+        /** EditLine */
+        EditLine: {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: string;
         };
         /** EligibilityPolicy */
         "EligibilityPolicy-Input": {
@@ -1403,6 +1622,22 @@ export interface components {
              * @enum {string}
              */
             result: "pass" | "fail" | "unknown";
+        };
+        /** Entry */
+        Entry: {
+            /** Action */
+            action: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Message */
+            message: string | null;
+            /** Sequence */
+            sequence: number;
+            /** Version */
+            version: number;
         };
         /** ErrorResponse */
         ErrorResponse: {
@@ -1831,6 +2066,38 @@ export interface components {
         OwnerPricingView: {
             estimate: components["schemas"]["OwnerEstimate"] | null;
         };
+        /** OwnerReview */
+        OwnerReview: {
+            /** Can Accept */
+            can_accept: boolean;
+            /** Can Prepare */
+            can_prepare: boolean;
+            /** Customer Notes */
+            customer_notes: string;
+            /** Documents */
+            documents: components["schemas"]["PrivateDocument"][];
+            estimate: components["schemas"]["OwnerEstimate"] | null;
+            /** Fulfillment */
+            fulfillment: string;
+            /** History */
+            history: components["schemas"]["Entry"][];
+            item: components["schemas"]["QueueItem"];
+            /** Requirements */
+            requirements: components["schemas"]["Requirement"][];
+            /** Revision */
+            revision: number;
+            /** Sequence */
+            sequence: number;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Spec Sha256 */
+            spec_sha256: string;
+            /** Username */
+            username: string | null;
+        };
         /** OwnerTask */
         OwnerTask: {
             /**
@@ -2156,6 +2423,77 @@ export interface components {
             /** Units */
             units: components["schemas"]["CatalogOption"][];
         };
+        /** PrivateDocument */
+        PrivateDocument: {
+            /** Accepted At */
+            accepted_at: string | null;
+            /**
+             * Currency Code
+             * @enum {string}
+             */
+            currency_code: "MMK" | "XTR";
+            /** Deliverables */
+            deliverables: string | null;
+            /**
+             * Estimate Id
+             * Format: uuid
+             */
+            estimate_id: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Internal Notes */
+            internal_notes: string;
+            /** Issued At */
+            issued_at: string | null;
+            /** Lines */
+            lines: components["schemas"]["PublicLine"][];
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "simulation_offer";
+            /** Notes */
+            notes: string;
+            /** Policy Version */
+            policy_version: number;
+            /** Print Seconds */
+            print_seconds: number | null;
+            /** Rejected At */
+            rejected_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "test_issued" | "test_declined" | "test_accepted" | "test_expired" | "test_superseded";
+            /** Total */
+            total: string;
+            /** Validity Minutes */
+            validity_minutes: number;
+            /** Version */
+            version: number;
+        };
+        /** Proceed */
+        Proceed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "approve" | "revise";
+            /**
+             * Estimate Id
+             * Format: uuid
+             */
+            estimate_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Version */
+            version: number;
+        };
         /** ProjectPage */
         ProjectPage: {
             /** Items */
@@ -2196,6 +2534,29 @@ export interface components {
              */
             mode: "simulation";
         };
+        /** PublicLine */
+        PublicLine: {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: number;
+            /** Subtotal */
+            subtotal: string;
+            /** Unit Price */
+            unit_price: string;
+        };
+        /** Publish */
+        Publish: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "publish";
+            /** Sequence */
+            sequence: number;
+            /** Version */
+            version: number;
+        };
         /** PublishAvailability */
         PublishAvailability: {
             configuration: components["schemas"]["AvailabilityDefinition-Input"];
@@ -2230,6 +2591,67 @@ export interface components {
             preview_file_id: string;
             /** Release Notes */
             release_notes: string;
+        };
+        /** Queue */
+        Queue: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["QueueItem"][];
+            /** More */
+            more: boolean;
+        };
+        /** QueueItem */
+        QueueItem: {
+            /** Currency Code */
+            currency_code: ("MMK" | "XTR") | null;
+            /** Customer */
+            customer: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "printing" | "custom_design" | "design_and_print";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "design" | "printing";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_review" | "clarification_requested" | "changes_requested" | "draft" | "issued" | "accepted" | "rejected" | "expired";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Title */
+            title: string;
+            /** Total */
+            total: string | null;
+            /** Version */
+            version: number;
+        };
+        /** Receipt */
+        Receipt: {
+            /** Sequence */
+            sequence: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_review" | "clarification_requested" | "changes_requested" | "draft" | "issued" | "accepted" | "rejected" | "expired";
         };
         /** RemoveReference */
         RemoveReference: {
@@ -2318,6 +2740,17 @@ export interface components {
              */
             target: "submitted" | "cancelled";
         };
+        /** Requirement */
+        Requirement: {
+            /** Description */
+            description: string;
+            /** Details */
+            details: string;
+            /** Quantity */
+            quantity: number;
+            /** Special */
+            special: string;
+        };
         /** RetryResponse */
         RetryResponse: {
             /**
@@ -2347,6 +2780,20 @@ export interface components {
             profile_id?: string | null;
             /** Reason */
             reason: string;
+        };
+        /** ReviewDecision */
+        ReviewDecision: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "clarify" | "reject";
+            /** Message */
+            message: string;
+            /** Sequence */
+            sequence: number;
+            /** Version */
+            version: number;
         };
         /** ReviewProof */
         ReviewProof: {
@@ -5637,6 +6084,326 @@ export interface operations {
             };
         };
     };
+    owner_queue_api_v1_owner_quotations_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                stage?: "printing" | "design" | "";
+                status?: ("pending_review" | "clarification_requested" | "changes_requested" | "draft" | "issued" | "accepted" | "rejected" | "expired") | ("" | "soon");
+                sort?: "priority" | "recent" | "expiry";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Queue"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    owner_review_api_v1_owner_quotations__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerReview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    owner_decision_api_v1_owner_quotations__request_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDecision"] | components["schemas"]["Proceed"] | components["schemas"]["EditDraft"] | components["schemas"]["Publish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     owner_requests_api_v1_owner_requests_get: {
         parameters: {
             query?: {
@@ -6181,6 +6948,326 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_queue_api_v1_quotations_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                stage?: "printing" | "design" | "";
+                status?: ("pending_review" | "clarification_requested" | "changes_requested" | "draft" | "issued" | "accepted" | "rejected" | "expired") | ("" | "soon");
+                sort?: "priority" | "recent" | "expiry";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Queue"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_review_api_v1_quotations__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerReview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_decision_api_v1_quotations__request_id__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"] | components["schemas"]["Accept"] | components["schemas"]["Decline"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
                 };
             };
             /** @description Unauthorized */

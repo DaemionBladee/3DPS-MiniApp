@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -29,7 +30,9 @@ function mount(owner = false, design = false, workspace = false) {
         {workspace ? (
           <OwnerPricingWorkspace />
         ) : (
-          <PricingPanel requestId="request-1" version={7} owner={owner} design={design} scopeId="scope-1" />
+          <MemoryRouter>
+            <PricingPanel requestId="request-1" version={7} owner={owner} design={design} scopeId="scope-1" />
+          </MemoryRouter>
         )}
       </AuthContext.Provider>
     </QueryClientProvider>,

@@ -581,7 +581,7 @@ async def test_m07_upgrade_preserves_auth_and_prior_history_and_guards_recovery(
         async with engine.begin() as db:
             assert (
                 await db.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0006_pricing_eligibility"
+                == "0007_quotations"
             )
             assert await db.scalar(text("SELECT token_hash FROM sessions")) == "a" * 64
             assert await db.scalar(text("SELECT id FROM users")) == identity

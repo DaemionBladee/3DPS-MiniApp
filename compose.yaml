@@ -67,7 +67,7 @@ services:
     profiles: [bot]
     environment: *auth_environment
     command: [python, -m, telegram_bot]
-    networks: [edge]
+    networks: [database, edge]
     restart: 'no'
 networks:
   database: {internal: true}

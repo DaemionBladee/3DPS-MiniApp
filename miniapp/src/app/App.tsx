@@ -13,6 +13,7 @@ import { PresentationGate } from './PresentationGate'
 import { ServiceConnection } from './ServiceConnection'
 
 const CustomerDashboard = lazy(() => import('../pages/CustomerDashboard'))
+const Quotations = lazy(() => import('../features/quotations/Quotations'))
 const OwnerDashboard = lazy(() => import('../pages/OwnerDashboard'))
 
 class AppErrorBoundary extends Component<PropsWithChildren, { failed: boolean }> {
@@ -69,8 +70,8 @@ function RoutePresentation() {
   const goBack = useCallback(() => {
     const sheet = document.querySelector<HTMLDialogElement>('dialog[open]')
     if (sheet) return sheet.close()
-    void navigate(home)
-  }, [navigate, home])
+    void navigate(location.pathname.startsWith(home + '/quotations/') ? home + '/quotations' : home)
+  }, [navigate, home, location.pathname])
   useTelegramBackButton(!!location.hash || location.pathname !== home, goBack)
   useEffect(() => {
     document.title = owner ? 'Owner workshop · 3DPS' : 'Customer studio · 3DPS'
@@ -96,6 +97,14 @@ function RoutePresentation() {
               </Suspense>
               <ServiceConnection />
             </>
+          }
+        />
+        <Route
+          path={home + '/quotations/:requestId?'}
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <Quotations owner={owner} />
+            </Suspense>
           }
         />
         {owner ? (

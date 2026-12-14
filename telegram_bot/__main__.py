@@ -19,6 +19,8 @@ from aiogram.types import (
 )
 
 from app.core.config import Settings
+from app.database.session import build_database
+from telegram_bot.quotations import consume
 
 logger = logging.getLogger("3dps.telegram")
 
@@ -82,7 +84,14 @@ async def run() -> None:
             scope=BotCommandScopeAllPrivateChats(),
         )
         await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Open 3DPS", web_app=web_app))
-        await dispatcher.start_polling(bot, allowed_updates=["message"], close_bot_session=False)
+        engine, factory = build_database(settings)
+        consumer = asyncio.create_task(consume(factory, bot, settings))
+        try:
+            await dispatcher.start_polling(bot, allowed_updates=["message"], close_bot_session=False)
+        finally:
+            consumer.cancel()
+            await asyncio.gather(consumer, return_exceptions=True)
+            await engine.dispose()
 
 
 def main() -> None:

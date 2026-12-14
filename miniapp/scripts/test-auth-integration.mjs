@@ -1,3 +1,4 @@
+import { runQuotationIntegration } from './quotation-integration.mjs'
 /* global window, document */
 import assert from 'node:assert/strict'
 import { runOpaqueOriginIntegration } from './ios-auth-integration.mjs'
@@ -436,6 +437,7 @@ try {
   } else console.log('M06 real worker browser flow not requested; baseline intake remains pending.')
   await runDesignIntegration({ page, ownerPage, customer, owner, origin, frontend })
   await runPricingIntegration({ page, ownerPage, customer, owner, origin, printingId })
+  await runQuotationIntegration({ page, ownerPage, customer, origin, frontend })
   await customer.close()
   await owner.close()
 
@@ -468,7 +470,7 @@ try {
   console.log('PASS shared WebView: verified account changes replace the previous workspace in both directions.')
   await forged.close()
   await runOpaqueOriginIntegration({ browser, origin, installTelegramPresentation, signedLaunch, observed: opaqueRequests })
-  console.log(`M02–M07 real-stack integration: ${process.env.M06_TEST_WORKER_IMAGE && !useContainerApi ? 20 : 19} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
+  console.log(`M02–M08 real-stack integration: ${process.env.M06_TEST_WORKER_IMAGE && !useContainerApi ? 21 : 20} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
   if (useContainerApi) console.log('Container API mode PASS: packaged application used; caller owns container cleanup.')
 } catch (error) {
   // Assertion/selector diagnostics contain no signed proofs or credential values.

@@ -165,4 +165,9 @@ OpenAPI and TypeScript declarations are generated from actual FastAPI schemas.
 
 ## M07 implementation boundary
 
-Implemented M07 endpoints, payload rules, Customer/Owner projections and freshness semantics are documented in [PRICING_POLICIES.md](PRICING_POLICIES.md). The generated OpenAPI uses currency_code and decimal strings. Planned quotation routes elsewhere in this document remain future work.
+Implemented M07 endpoints, payload rules, Customer/Owner projections and freshness semantics are documented in [PRICING_POLICIES.md](PRICING_POLICIES.md). The generated OpenAPI uses currency_code and decimal strings. M08 uses the request-scoped operations below in place of the earlier proposed per-action URLs.
+
+
+## M08 implemented API
+
+GET collections at `/api/v1/quotations` and `/api/v1/owner/quotations`. GET and POST a specific thread by appending `/{request_id}`. Commands are strict discriminated request bodies with separate customer and owner schemas. See [workflow, request fields and error semantics](QUOTATIONS.md#http-contracts) and the generated OpenAPI contract.

@@ -142,3 +142,7 @@ No quote acceptance, checkout, payment, G-code or printer control is exposed.
 ## M07 implementation boundary
 
 Implemented M07 detail panels show backend-calculated test estimates, independent MMK/XTR stages, review/missing-input states and Owner-only cost/provenance details. The Owner dashboard has explicit versioned simulation configuration. React does not compute authoritative prices or persist sensitive pricing data in localStorage.
+
+## M08 · Quotation workspaces
+
+The Quotes tab opens `/owner/quotations` or `/app/quotations` under the authenticated route tree. The request UUID opens a review. Only the owner receives draft and cost information. Customer confirmations show the simulation amount and exact version. See the [M08 implementation contract](QUOTATIONS.md).

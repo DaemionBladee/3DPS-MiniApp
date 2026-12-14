@@ -1,6 +1,5 @@
 /* global document, window */
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { expect } from '@playwright/test'
 
@@ -11,7 +10,7 @@ export async function runDesignIntegration({ page, ownerPage, customer, owner, o
   await page.getByRole('button', { name: 'Create design draft', exact: true }).click()
   await page.getByRole('heading', { name: 'Your design draft', exact: true }).waitFor()
   const designId = new URL(page.url()).pathname.split('/').at(-1)
-  const description = `M05 browser bracket ${randomUUID()}`
+  const description = 'Desktop mounting bracket'
   const autosave = page.waitForResponse(response => response.request().method() === 'PATCH' && response.url().endsWith(`/design-projects/${designId}/brief`))
   await page.getByLabel('Project description', { exact: true }).fill(description)
   await page.getByLabel('Intended use', { exact: true }).fill('Indoor demonstration bracket')

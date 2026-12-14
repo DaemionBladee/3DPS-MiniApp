@@ -59,15 +59,19 @@ async def record_event(
     )
     database.add(audit)
     await database.flush()
+    review = action == "quotation.review"
     database.add(
         NotificationOutbox(
             audit_log_id=audit.id,
-            recipient_user_id=row.customer_id,
+            recipient_user_id=None if review else row.customer_id,
             event_type=action,
-            payload_minimized=snapshot,
+            payload_minimized={"request_id": str(row.id)} if review else snapshot,
         )
     )
     await database.flush()
+    if action in {"request.submitted", "design.submit"}:
+        # The intake event retains its original recipient and outbox identity.
+        await record_event(database, actor, row, "quotation.review", old_status)
 
 
 async def locked_request(
@@ -113,6 +117,7 @@ async def create_request(
         await db.flush()
         if stage == "design":
             from app.services.design import project_for_request
+
             await project_for_request(db, row)
         await refresh_spec(db, row, advance=False)
         await record_event(db, user, row, "request.created", None)

@@ -82,3 +82,7 @@ Core: `awaiting_payment -> payment_under_review -> confirmed`, with `payment_und
 - M10–M11: stock/capacity holds, races, owner assignment, release/reconciliation.
 - M12: attempts, partial results, failures, QC and two distinct stage-completion paths.
 - M14: cross-entity end-to-end invariants and property/concurrency tests.
+
+## M08 · Simulation review
+
+Review state is journaled independently of immutable intake and worker state. Customer questions retire the issued version. An informational reply advances review sequence only. A revised specification requires new intake. See the [M08 implementation contract](QUOTATIONS.md).
