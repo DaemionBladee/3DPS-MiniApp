@@ -21,17 +21,22 @@ function DraftRow({ row, canEdit, busy, run }: { row: Request; canEdit: boolean;
   const [reason, setReason] = useState('')
   return <li className="request-row">
     <div className="section-heading"><h3>{serviceLabels[row.service_type]}</h3><Badge>{{ draft: 'Draft', submitted: row.stage_kind === 'printing' ? 'Submitted — pending analysis' : 'Submitted design brief', analyzing: 'Analyzing', manual_review: 'Manual review', cancelled: 'Cancelled' }[row.status]}</Badge></div>
-    <p className="request-meta">{row.stage_kind === 'design' ? 'Design stage' : 'Printing stage'} · Revision {row.revision} · Simulation</p>
-    {canEdit && row.status === 'draft' ? <form onSubmit={event => { event.preventDefault(); run({ path: `/requests/${row.id}`, method: 'PATCH', body: { expected_version: row.version, customer_notes: notes } }) }}>
+    <p className="request-meta">{row.stage_kind === 'design' ? 'Design stage' : 'Printing stage'} · Revision {row.revision} · <time dateTime={row.updated_at}>{new Date(row.updated_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</time></p>
+    <p className="request-notes">{row.customer_notes || 'No notes yet.'}</p>
+    {canEdit && row.status === 'draft' && <details className="note-editor">
+      <summary>Edit notes</summary>
+      <form onSubmit={event => { event.preventDefault(); run({ path: `/requests/${row.id}`, method: 'PATCH', body: { expected_version: row.version, customer_notes: notes } }) }}>
       <label htmlFor={`notes-${row.id}`}>Draft notes</label><textarea id={`notes-${row.id}`} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} disabled={busy} />
       <Button type="submit" variant="secondary" disabled={busy || notes === row.customer_notes}>Save changes</Button>
-    </form> : <p className="request-notes">{row.customer_notes || 'No notes yet.'}</p>}
-    {row.stage_kind === 'printing' && <Link className="button button--secondary" to={`${canEdit ? '/app' : '/owner'}/requests/${row.id}`}>{row.status === 'draft' ? 'Open printing wizard' : 'View submitted printing request'}</Link>}
+    </form></details>}
+    {row.stage_kind === 'printing' && <Link className="button button--secondary" to={`${canEdit ? '/app' : '/owner'}/requests/${row.id}`}>{row.status === 'draft' && canEdit ? 'Continue printing draft' : 'View printing request'}</Link>}
     {row.stage_kind === 'design' && <Link className="button button--secondary" to={`${canEdit ? '/app' : '/owner'}/design-requests/${row.id}`}>Open design brief</Link>}
-    {row.status === 'draft' && <form className="request-cancel" onSubmit={event => { event.preventDefault(); run({ path: `/requests/${row.id}/transitions`, method: 'POST', body: { expected_version: row.version, target: 'cancelled', reason } }) }}>
+    {row.status === 'draft' && <details className="cancellation"><summary>Cancel this draft</summary>
+      <p>Give a reason before cancelling. This action cannot be undone.</p>
+      <form className="request-cancel" onSubmit={event => { event.preventDefault(); run({ path: `/requests/${row.id}/transitions`, method: 'POST', body: { expected_version: row.version, target: 'cancelled', reason } }) }}>
       <label htmlFor={`reason-${row.id}`}>Cancellation reason</label><input id={`reason-${row.id}`} minLength={3} maxLength={500} required value={reason} onChange={event => setReason(event.target.value)} disabled={busy} />
       <Button type="submit" variant="ghost" disabled={busy || reason.trim().length < 3}>Cancel draft</Button>
-    </form>}
+    </form></details>}
   </li>
 }
 
@@ -43,6 +48,7 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
   const [offset, setOffset] = useState(0)
   const [kind, setKind] = useState<components['schemas']['CreateRequest']['service_type']>('printing')
   const [notes, setNotes] = useState('')
+  const quickDraft = useRef<HTMLDetailsElement>(null)
   const commandKeys = useRef(new Map<string, string>())
   const queryKey = ['requests', session?.user.id, owner, offset] as const
   const query = useQuery({ queryKey, enabled: opened && !!session,
@@ -59,7 +65,11 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
     },
     onSuccess: (_result, command) => {
       commandKeys.current.delete(JSON.stringify(command))
-      if (command.path === '/requests') setNotes('')
+      if (command.path === '/requests') {
+        setNotes('')
+        setOffset(0)
+        if (quickDraft.current) quickDraft.current.open = false
+      }
       void queryClient.invalidateQueries({ queryKey: ['requests', session?.user.id] })
     },
   })
@@ -71,15 +81,15 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
     mutation.mutate({ path: '/requests', method: 'POST', body: { service_type: kind, customer_notes: notes } })
   }
   return <div className="request-workspace">
-    <p>Simulation requests only. Printing drafts can be completed in the private printing wizard.</p>
+    <p>{owner ? 'Review saved requests and manage cancellations.' : 'Resume a draft or check a submitted request.'}</p>
     {!opened ? <Button variant="secondary" onClick={() => setOpened(true)}>{owner ? 'Load customer drafts' : 'Open project drafts'}</Button> : <>
-      {!owner && <form className="request-create" onSubmit={submit} aria-label="New simulation draft">
+      {!owner && <details ref={quickDraft} className="quick-draft"><summary>Quick draft</summary><form className="request-create" onSubmit={submit} aria-label="New simulation draft">
         <label htmlFor="request-kind">Service</label><select id="request-kind" value={kind} onChange={event => setKind(event.target.value as typeof kind)} disabled={busy}>
           {Object.entries(serviceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <label htmlFor="new-request-notes">Project notes (optional)</label><textarea id="new-request-notes" maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} disabled={busy} />
         <Button type="submit" disabled={busy}>Save simulation draft</Button>
-      </form>}
+      </form></details>}
       {mutation.isPending && <p role="status">Saving draft…</p>}
       {mutation.isError && <div role="alert"><p>{mutation.error instanceof ApiError ? mutation.error.message : 'The change failed. Try again.'}</p>
         {mutation.variables && <Button variant="secondary" onClick={() => mutation.mutate(mutation.variables)}>Retry change</Button>}

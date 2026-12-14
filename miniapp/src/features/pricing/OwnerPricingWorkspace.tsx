@@ -54,7 +54,7 @@ export function OwnerPricingWorkspace() {
     finally { setBusy(false) }
   }
   const blocked = busy || !!pending.current
-  return <Card><h2>Simulation pricing configuration</h2><p>No commercial rates, live stock or production capacity are configured by default. These fixtures cannot authorize checkout or reserve resources.</p>
+  return <Card><h2>Simulation pricing configuration</h2><p>Set test rates and availability. This cannot authorize checkout or reserve stock.</p>
     {!open ? <Button onClick={() => setOpen(true)}>Load pricing workspace</Button> : <>
       {query.isPending && <p role="status">Loading private policies…</p>}
       {query.isError && <p role="alert">Configuration unavailable. <Button onClick={() => { void query.refetch() }}>Retry configuration</Button></p>}

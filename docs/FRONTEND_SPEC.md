@@ -1,5 +1,14 @@
 # React + TypeScript Telegram Mini App — frontend specification
 
+## Current studio navigation
+
+- At `/app`, select **Start a project** or choose a service directly. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
+- **My projects** jumps to the draft and design lists. Open a list to retrieve private records. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
+- At `/owner`, **Queues** leads to submitted prints, design reviews, processing, customer drafts and simulation pricing. **How it works** gives role-specific guidance. Future operational modules stay off the dashboard until available.
+- The header moves navigation to a bottom bar on narrow screens. Printing and design forms keep save status and the next action above it. Design review links jump to scope, proofs and the linked print stage when applicable.
+- In development preview, the service picker and first-step forms are available without a session. Saving, private data and owner tools require authentication. The production browser gate still requires Telegram or a verified session.
+- Studio artwork and Manrope are served locally from `miniapp/public/studio`. The font license is included there.
+
 ## Implemented M05 design workflow
 
 Customer `/app/requests/design` creates a design-only or combined draft;

@@ -52,6 +52,15 @@ describe('M05 private design workflow', () => {
     await screen.findByDisplayValue('Updated private design brief')
     expect(screen.queryByLabelText('Choose model files')).not.toBeInTheDocument()
   })
+  it('identifies missing details and takes the customer back to the brief', async () => {
+    stored.brief.tolerances = '  '
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: '3. Review' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('tolerances')
+    expect(screen.getByRole('button', { name: 'Submit design brief' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit brief' }))
+    expect(screen.getByLabelText('Tolerances or precision needs')).toBeRequired()
+  })
   it('submits a complete design brief with no print items or attachments', async () => {
     mount(); await screen.findByRole('heading', { name: 'Your design draft' })
     fireEvent.click(screen.getByRole('button', { name: '3. Review' }))

@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react'
-import { Box, LockKeyhole } from 'lucide-react'
+import { LockKeyhole } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTelegram } from '../integrations/telegram/TelegramProvider'
 import { useAuth } from '../features/auth/context'
@@ -27,8 +27,8 @@ export function PresentationGate({ children }: PropsWithChildren) {
   return (
     <main className="entry-gate">
       <div className="entry-card">
-        <div className="entry-brand"><Box aria-hidden="true" size={32} /><span>3DPS</span></div>
-        <span className="entry-label">YOUR MAKING SPACE</span>
+        <div className="entry-brand"><img src="/studio/mark.svg" width="32" alt="" /><span>3DPS</span></div>
+        <img src="/studio/studio.webp" alt="" className="entry-art" />
         <h1>{auth.status === 'error' ? 'Unable to sign in' : source === 'telegram' ? 'Sign-in required' : 'Open in Telegram'}</h1>
         <p>{auth.error ?? (source === 'telegram'
           ? 'Close and reopen the Mini App in Telegram to start a fresh, secure sign-in.'

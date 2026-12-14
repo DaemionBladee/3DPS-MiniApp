@@ -29,12 +29,21 @@ class AppErrorBoundary extends Component<PropsWithChildren, { failed: boolean }>
 function RoutePresentation() {
   const location = useLocation()
   const navigate = useNavigate()
-  const goBack = useCallback(() => { void navigate(location.pathname.startsWith('/owner/') ? '/owner' : '/app') }, [navigate, location.pathname])
-  useTelegramBackButton(location.pathname !== '/' && location.pathname !== '/app', goBack)
+  const goBack = useCallback(() => {
+    const sheet = document.querySelector<HTMLDialogElement>('dialog[open]')
+    if (sheet) return sheet.close()
+    const inWorkshop = location.pathname.startsWith('/owner/') || (location.pathname === '/owner' && location.hash)
+    void navigate(inWorkshop ? '/owner' : '/app')
+  }, [navigate, location.pathname, location.hash])
+  useTelegramBackButton(!!location.hash || (location.pathname !== '/' && location.pathname !== '/app'), goBack)
   useEffect(() => {
     document.title = location.pathname === '/owner' ? 'Owner workspace · 3DPS' : 'Your making space · 3DPS'
-    document.getElementById('main-content')?.focus()
-  }, [location.pathname])
+    const anchor = ['#projects', '#scope', '#proofs', '#printing'].includes(location.hash)
+    const target = document.getElementById(anchor ? location.hash.slice(1) : 'main-content')
+    target?.focus({ preventScroll: true })
+    if (anchor) target?.scrollIntoView?.()
+    else document.documentElement.scrollTop = 0
+  }, [location.pathname, location.key, location.hash])
 
   return <PresentationGate><Routes>
     <Route element={<AppShell />}>

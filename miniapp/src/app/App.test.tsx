@@ -19,7 +19,7 @@ beforeEach(() => {
 })
 
 describe('M01 workspaces', () => {
-  it('renders the customer shell and inert services without automatic API calls', async () => {
+  it('renders the customer shell and browsable services without automatic API calls', async () => {
     const fetcher = vi.fn()
     vi.stubGlobal('fetch', fetcher)
     renderApp()
@@ -27,7 +27,7 @@ describe('M01 workspaces', () => {
     for (const name of ['3D printing', 'Custom design', 'Design + print']) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
     }
-    expect(screen.getByRole('button', { name: 'Start a project' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Start a project' })).toBeEnabled()
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content')
     expect(fetcher).not.toHaveBeenCalled()
   })
@@ -36,7 +36,7 @@ describe('M01 workspaces', () => {
     renderApp('/app')
     fireEvent.click(await screen.findByRole('button', { name: 'Owner' }))
     expect(await screen.findByRole('heading', { name: 'Your workshop, at a glance.' })).toBeInTheDocument()
-    for (const name of ['Reviews', 'Payments', 'Production', 'Inventory']) {
+    for (const name of ['Submitted printing requests', 'Design review workspace', 'Simulation processing queue', 'Customer drafts', 'Simulation pricing configuration']) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
     }
     fireEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }))

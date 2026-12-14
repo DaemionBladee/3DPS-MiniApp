@@ -143,7 +143,7 @@ async function createGateway(directory) {
         if (path.extname(pathname)) { response.writeHead(404).end(); return }
         file = path.join(dist, 'index.html')
       }
-      const contentType = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }[path.extname(file)] ?? 'application/octet-stream'
+      const contentType = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' }[path.extname(file)] ?? 'application/octet-stream'
       response.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-store' })
       response.end(request.method === 'HEAD' ? undefined : await readFile(file))
     })().catch(() => { if (!response.headersSent) response.writeHead(500); response.end() })
@@ -245,6 +245,7 @@ try {
   // commits actual projects/requests; no API interception or business mocks.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Open project drafts' }).click()
+  await page.getByText('Quick draft', { exact: true }).click()
   await page.getByLabel('Service', { exact: true }).selectOption('design_and_print')
   const businessNotes = `M03 browser draft ${randomUUID()}`
   await page.getByLabel('Project notes (optional)').fill(businessNotes)
@@ -255,6 +256,7 @@ try {
   const businessDraft = await createdResponse.json()
   assert(businessDraft.request.stage_kind === 'design' && businessDraft.project.mode === 'simulation', 'Combined projects must begin with a simulation design stage.')
   const draftEditor = page.locator(`#notes-${businessDraft.request.id}`)
+  await page.locator('.request-row').filter({ has: draftEditor }).getByText('Edit notes', { exact: true }).click()
   await draftEditor.fill(`${businessNotes} revised`)
   const update = page.waitForResponse(response => response.request().method() === 'PATCH' && response.url().endsWith(`/requests/${businessDraft.request.id}`))
   await page.locator('form').filter({ has: draftEditor }).getByRole('button', { name: 'Save changes', exact: true }).click()
@@ -327,6 +329,7 @@ try {
   console.log('PASS 5/10: trusted server-provisioned Owner signs in and navigates both production workspaces.')
   await ownerPage.getByRole('button', { name: 'Load customer drafts' }).click()
   const ownerRow = ownerPage.locator('.request-row').filter({ has: ownerPage.getByText(`${businessNotes} revised`, { exact: true }) })
+  await ownerRow.getByText('Cancel this draft', { exact: true }).click()
   await ownerRow.getByLabel('Cancellation reason').fill('M03 browser review complete')
   const cancellation = ownerPage.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith(`/requests/${businessDraft.request.id}/transitions`))
   await ownerRow.getByRole('button', { name: 'Cancel draft', exact: true }).click()

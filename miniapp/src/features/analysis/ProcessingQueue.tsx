@@ -18,7 +18,7 @@ export function ProcessingQueue() {
     refetchInterval: opened ? 5000 : false,
   })
   if (session?.user.role !== 'owner') return null
-  return <Card><h2>Simulation processing queue</h2><p>Private analysis, failures and review indicators. Physical printing remains disabled.</p>
+  return <Card><h2>Simulation processing queue</h2><p>Check model analysis and resolve failed tasks.</p>
     {!opened ? <Button variant="secondary" onClick={() => setOpened(true)}>Load processing queue</Button> : query.isPending ? <LoadingState /> : query.isError ? <ErrorState onRetry={() => { void query.refetch() }} /> : <>
       {query.data.items.length === 0 && <EmptyState title="No analysis tasks" description="Submitted printing models will appear here." />}
       {query.data.items.map(task => <div key={task.id} className="request-row"><p>{task.state} · attempts {task.attempts}/{task.max_attempts}</p>{task.error_code && <p>Failure: {task.error_code.replaceAll('_', ' ')}</p>}{task.special_requirements && <p>Special requirements — Owner review needed.</p>}<Link to={`/owner/requests/${task.request_id}`}>Inspect analysis {task.id.slice(0, 8)}</Link>{['failed', 'succeeded'].includes(task.state) && <TaskRetry taskId={task.id} requestId={task.request_id} refresh={query.refetch} />}</div>)}

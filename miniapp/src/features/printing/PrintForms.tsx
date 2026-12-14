@@ -23,16 +23,18 @@ export function ItemEditor({ item, catalog, disabled, paused, save, markDirty, c
   return <fieldset disabled={disabled} className="print-form"><legend>Printing settings</legend>
     <label htmlFor={`description-${item.id}`}>Item description</label><input id={`description-${item.id}`} maxLength={300} value={spec.description ?? ''} onChange={event => change({ description: event.target.value })} />
     <label htmlFor={`quantity-${item.id}`}>Quantity</label><input id={`quantity-${item.id}`} type="number" min={1} max={1000} required value={spec.quantity ?? 1} onChange={event => change({ quantity: Number(event.target.value) })} />
-    {!valid && <p role="alert">Quantity must be between 1 and 1000.</p>}
+    {(!Number.isInteger(spec.quantity) || spec.quantity < 1 || spec.quantity > 1000) && <p role="alert">Quantity must be between 1 and 1000.</p>}
+    <h3>Material and finish</h3>
     <label htmlFor={`material-${item.id}`}>Material</label><select id={`material-${item.id}`} value={spec.material_key ?? ''} onChange={event => change({ material_key: event.target.value ? event.target.value as NonNullable<ItemSpecification['material_key']> : null, color_key: null })}>
-      <option value="">Choose a development option</option>{catalog.materials.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
+      <option value="">Choose a material</option>{catalog.materials.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
     </select>
-    <label htmlFor={`color-${item.id}`}>Color</label><select id={`color-${item.id}`} value={spec.color_key ?? ''} onChange={event => change({ color_key: event.target.value ? event.target.value as NonNullable<ItemSpecification['color_key']> : null })}>
-      <option value="">Choose a development color</option>{catalog.colors.filter(option => material?.color_keys.includes(option.key)).map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
+    <label htmlFor={`color-${item.id}`}>Color</label><select disabled={!material} id={`color-${item.id}`} value={spec.color_key ?? ''} onChange={event => change({ color_key: event.target.value ? event.target.value as NonNullable<ItemSpecification['color_key']> : null })}>
+      <option value="">{material ? 'Choose a color' : 'Choose a material first'}</option>{catalog.colors.filter(option => material?.color_keys.includes(option.key)).map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
     </select>
     <label htmlFor={`quality-${item.id}`}>Quality</label><select id={`quality-${item.id}`} value={spec.quality_key ?? ''} onChange={event => change({ quality_key: event.target.value ? event.target.value as NonNullable<ItemSpecification['quality_key']> : null })}>
-      <option value="">Choose a development quality</option>{catalog.qualities.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
+      <option value="">Choose print quality</option>{catalog.qualities.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
     </select>
+    <h3>Size and scale</h3>
     <label htmlFor={`units-${item.id}`}>Model units</label><select id={`units-${item.id}`} value={spec.unit_key ?? 'mm'} onChange={event => change({ unit_key: event.target.value as ItemSpecification['unit_key'], unit_confirmed: false })}>
       {catalog.units.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
     </select>
@@ -40,6 +42,7 @@ export function ItemEditor({ item, catalog, disabled, paused, save, markDirty, c
     <p>Optional target dimensions in millimeters. Complete all three to check the calculated model scale.</p>
     {(['x', 'y', 'z'] as const).map(axis => <div key={axis}><label htmlFor={`dimension-${axis}-${item.id}`}>Target {axis.toUpperCase()} (mm)</label><input id={`dimension-${axis}-${item.id}`} type="number" min={0.001} max={1000000} step="any" value={spec[`dimension_${axis}_mm`] ?? ''} onChange={event => change({ [`dimension_${axis}_mm`]: event.target.value === '' ? null : Number(event.target.value) })} /></div>)}
     {!dimensionsValid && <p role="alert">Enter three positive target dimensions, or leave all three blank.</p>}
+    <h3>Timing and requirements</h3>
     <label htmlFor={`deadline-${item.id}`}>Required by (optional)</label><input id={`deadline-${item.id}`} type="date" value={spec.required_by ?? ''} onChange={event => change({ required_by: event.target.value || null })} />
     {(['safety_critical', 'unusual_tolerance'] as const).map(field => <div key={field}><label htmlFor={`${field}-${item.id}`}>{field === 'safety_critical' ? 'Safety-critical use?' : 'Unusual tolerance requirements?'}</label><select id={`${field}-${item.id}`} value={spec[field] == null ? '' : String(spec[field])} onChange={event => change({ [field]: event.target.value === '' ? null : event.target.value === 'true' })}><option value="">Needs discussion</option><option value="false">No</option><option value="true">Yes — Owner review required</option></select></div>)}
     <label className="print-checkbox"><input type="checkbox" checked={spec.requirements_confirmed ?? false} onChange={event => change({ requirements_confirmed: event.target.checked })} />I have disclosed the intended use, deadline and special requirements</label>

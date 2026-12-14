@@ -14,11 +14,13 @@ export function BriefEditor({ brief, combined, disabled, paused, save, dirty }: 
   }, [signature, saved, disabled, paused, save, dirty])
   const change = (fields: Partial<DesignBrief>) => { dirty(true); setValue(previous => ({ ...previous, ...fields })) }
   return <fieldset className="print-form" disabled={disabled}><legend>Design brief</legend>
-    <label htmlFor="design-description">Project description</label><textarea id="design-description" value={value.description} maxLength={4000} onChange={event => change({ description: event.target.value })} />
-    <label htmlFor="design-use">Intended use</label><textarea id="design-use" value={value.intended_use} maxLength={2000} onChange={event => change({ intended_use: event.target.value })} />
-    <label htmlFor="design-dimensions">Dimensions or size requirements</label><input id="design-dimensions" value={value.dimensions} maxLength={1000} onChange={event => change({ dimensions: event.target.value })} />
+    <p>Complete the four required fields below. Enter “Not sure” if you need advice on dimensions or tolerances.</p>
+    <label htmlFor="design-description">Project description</label><textarea id="design-description" required minLength={3} placeholder="What should we design?" value={value.description} maxLength={4000} onChange={event => change({ description: event.target.value })} />
+    <label htmlFor="design-use">Intended use</label><textarea id="design-use" required minLength={3} placeholder="Where and how will you use it?" value={value.intended_use} maxLength={2000} onChange={event => change({ intended_use: event.target.value })} />
+    <label htmlFor="design-dimensions">Dimensions or size requirements</label><input id="design-dimensions" required minLength={3} placeholder="For example, 120 × 80 × 25" value={value.dimensions} maxLength={1000} onChange={event => change({ dimensions: event.target.value })} />
     <label htmlFor="design-units">Dimension units</label><select id="design-units" value={value.units} onChange={event => change({ units: event.target.value as DesignBrief['units'] })}><option value="mm">Millimeters</option><option value="cm">Centimeters</option><option value="inch">Inches</option><option value="not_sure">Not sure — Owner review</option></select>
-    <label htmlFor="design-tolerances">Tolerances or precision needs</label><input id="design-tolerances" value={value.tolerances} maxLength={1000} placeholder="Not sure — please advise" onChange={event => change({ tolerances: event.target.value })} />
+    <label htmlFor="design-tolerances">Tolerances or precision needs</label><input id="design-tolerances" required minLength={3} value={value.tolerances} maxLength={1000} placeholder="Not sure — please advise" onChange={event => change({ tolerances: event.target.value })} />
+    <h3>Preferences</h3>
     <label htmlFor="design-manufacturing">Material or manufacturing preferences</label><textarea id="design-manufacturing" value={value.manufacturing_preferences} maxLength={1000} onChange={event => change({ manufacturing_preferences: event.target.value })} />
     <label htmlFor="design-date">Desired completion date</label><input type="date" id="design-date" value={value.desired_completion_date ?? ''} onChange={event => change({ desired_completion_date: event.target.value || null })} />
     <label htmlFor="design-special">Special requirements</label><textarea id="design-special" value={value.special_requirements} maxLength={2000} onChange={event => change({ special_requirements: event.target.value })} />

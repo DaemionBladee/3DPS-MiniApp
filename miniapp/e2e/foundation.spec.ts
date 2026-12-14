@@ -20,13 +20,13 @@ for (const viewport of [
     page.on('pageerror', error => errors.push(error.message))
     await page.goto('http://127.0.0.1:5173/app')
     await expect(page.getByRole('heading', { name: 'Your next idea, made real.' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Start a project' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Start a project' })).toBeEnabled()
     await expect(page.getByRole('heading', { name: 'Custom design' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.getByRole('button', { name: 'Owner', exact: true }).click()
     await expect(page).toHaveURL(/\/owner$/)
     await expect(page.getByRole('heading', { name: 'Your workshop, at a glance.' })).toBeVisible()
-    for (const name of ['Reviews', 'Payments', 'Production', 'Inventory']) {
+    for (const name of ['Submitted printing requests', 'Design review workspace', 'Simulation processing queue', 'Customer drafts', 'Simulation pricing configuration']) {
       await expect(page.getByRole('heading', { name })).toBeVisible()
     }
     expect(await page.locator('.owner-intro > div').evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(140)
@@ -138,4 +138,24 @@ test('production server-provisioned Owner can navigate and sign out with CSRF', 
   await expect(page.getByRole('heading', { name: 'Open in Telegram' })).toBeVisible()
   expect(logoutRequests).toBe(1)
   expect(sessionChecks).toBe(1)
+})
+
+test('mobile service picker opens the selected form without accessing private records', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.url()) })
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('http://127.0.0.1:5173/app')
+  await page.getByRole('button', { name: 'Start a project' }).click()
+  const picker = page.getByRole('dialog', { name: 'Start a project' })
+  await picker.getByRole('link', { name: /Design \+ print/ }).click()
+  await expect(page.getByLabel('Design service')).toHaveValue('design_and_print')
+  await expect(page.getByRole('button', { name: 'Create design draft' })).toBeDisabled()
+  await page.getByRole('link', { name: 'Back to studio' }).click()
+  await page.getByRole('link', { name: /3D printing/ }).click()
+  await expect(page.getByRole('button', { name: 'Create printing draft' })).toBeDisabled()
+  await page.getByRole('button', { name: 'How it works' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(requests).toEqual([])
 })

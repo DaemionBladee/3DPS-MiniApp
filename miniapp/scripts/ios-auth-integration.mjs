@@ -35,6 +35,7 @@ export async function runOpaqueOriginIntegration({ browser, origin, installTeleg
     const creation = await customer.request.post(`${origin}/api/v1/requests`, { headers: { ...opaque, 'Idempotency-Key': 'opaque-valid-csrf', 'X-CSRF-Token': session.csrf_token }, data: { service_type: 'printing', customer_notes: 'Opaque-origin private simulation fixture' } })
     assert.equal(creation.status(), 201)
     await page.getByRole('button', { name: 'Open project drafts', exact: true }).click()
+    await page.getByText('Edit notes', { exact: true }).click()
     await expect(page.getByLabel('Draft notes', { exact: true })).toHaveValue('Opaque-origin private simulation fixture')
     const crossSite = await customer.request.post(`${origin}/api/v1/auth/logout`, { headers: { ...opaque, 'Sec-Fetch-Site': 'cross-site', 'X-CSRF-Token': session.csrf_token } })
     assert.equal(crossSite.status(), 403)
