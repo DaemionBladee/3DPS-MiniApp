@@ -66,16 +66,33 @@ const success: Record<Action, string> = {
   clarify: 'Clarification requested',
   reject: 'Request rejected',
 }
+const changedMessage = 'This version has changed. Close and review the latest details before continuing.'
 const errors: Record<string, string> = {
   adjustment_reason: 'Explain the price adjustment in internal notes.',
   invalid_total: 'Check line prices and the policy rounding step.',
   estimate_changed: 'The estimate has changed. Review the latest pricing.',
-  quotation_expired: 'The quotation expired. Refresh to see its status.',
-  quotation_changed: 'This version has changed. Refresh before continuing.',
+  quotation_expired: 'The quotation expired. Close to see its status.',
+  quotation_changed: changedMessage,
+}
+
+function isOwnerReview(review: Review): review is Schema['OwnerReview'] {
+  return 'estimate' in review
+}
+
+function changed(previous: Review, latest: Review) {
+  return (
+    previous.sequence !== latest.sequence ||
+    previous.item.version !== latest.item.version ||
+    previous.can_accept !== latest.can_accept ||
+    (isOwnerReview(previous) &&
+      isOwnerReview(latest) &&
+      (previous.estimate?.id !== latest.estimate?.id || previous.can_prepare !== latest.can_prepare))
+  )
 }
 
 function Confirm({
   decision,
+  stale,
   review,
   submit,
   busy,
@@ -83,6 +100,7 @@ function Confirm({
   close,
 }: {
   decision: Decision
+  stale: boolean
   review: Review
   submit: (body: Command) => Promise<void>
   busy: boolean
@@ -132,7 +150,7 @@ function Confirm({
               void submit({ ...guard, action: decision, message: text.trim() || null })
               break
             case 'revise':
-              if ('estimate' in review && review.estimate)
+              if (isOwnerReview(review) && review.estimate)
                 void submit({ ...guard, action: 'revise', estimate_id: review.estimate.id })
               break
             default:
@@ -142,7 +160,13 @@ function Confirm({
       >
         <div className="q-between">
           <h2 id="confirm-quote">{title}</h2>
-          <button type="button" className="icon-button" aria-label="Close" disabled={busy} onClick={close}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Dismiss dialog"
+            disabled={busy}
+            onClick={close}
+          >
             <X size={17} />
           </button>
         </div>
@@ -172,12 +196,12 @@ function Confirm({
           <Button
             type="submit"
             className={decision === 'reject' || decision === 'decline' ? 'q-danger' : ''}
-            disabled={busy || !!(label && decision !== 'decline' && !text.trim())}
+            disabled={busy || stale || !!(label && decision !== 'decline' && !text.trim())}
           >
             {busy ? 'Sending…' : confirm[decision]}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={close}>
-            Cancel
+            {stale ? 'Close' : 'Cancel'}
           </Button>
         </div>
       </form>
@@ -250,21 +274,38 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
     queryFn: ({ signal }) => apiRequest<Review>(path, { signal }),
     staleTime: 0,
   })
-  const review = query.data
-  const [decision, decide] = useState<Decision | null>(null)
-  const [editing, edit] = useState(false)
+  // Never rebind an open confirmation or unsaved lines to a refreshed concurrency guard.
+  const [interaction, setInteraction] = useState<{
+    action: Decision | 'edit'
+    review: Review
+    conflict?: boolean
+  } | null>(null)
+  const review = interaction?.review ?? query.data
+  const editing = interaction?.action === 'edit'
+  const decision = interaction && interaction.action !== 'edit' ? interaction.action : null
   const [busy, setBusy] = useState(false)
-  const [error, fail] = useState('')
+  const [failure, fail] = useState('')
+  const stale = !!(
+    interaction &&
+    (interaction.conflict || (query.data && changed(interaction.review, query.data)))
+  )
+  const error = stale && !interaction?.conflict ? changedMessage : failure
   const [notice, notify] = useState('')
   const pending = useRef<{ payload: string; key: string } | null>(null)
   const sending = useRef(false)
   const doc = review?.documents[0]
   const { refetch } = query
+
+  function close() {
+    setInteraction(null)
+    fail('')
+  }
+
   useEffect(() => {
     if (!review || review.item.status !== 'issued' || !doc?.expires_at) return
     const timeout = setTimeout(
       () => {
-        decide(null)
+        close()
         void refetch()
       },
       Math.max(500, Date.parse(doc.expires_at) - Date.parse(review.server_time) + 200),
@@ -272,7 +313,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
     return () => clearTimeout(timeout)
   }, [review, doc, refetch])
   async function submit(body: Command) {
-    if (sending.current) return
+    if (sending.current || stale) return
     sending.current = true
     setBusy(true)
     fail('')
@@ -287,12 +328,15 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
         idempotencyKey: pending.current.key,
       })
       pending.current = null
-      decide(null)
-      edit(false)
+      close()
       notify(success[body.action])
       await cache.invalidateQueries({ queryKey: ['quotations'] })
       window.scrollTo(0, 0)
     } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 409) {
+        setInteraction((active) => active && { ...active, conflict: true })
+        await refetch()
+      }
       fail(
         reason instanceof ApiError
           ? (errors[reason.code] ?? reason.message)
@@ -323,20 +367,20 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
     )
   const { item } = review
   const state = item.status
-  const editable = 'estimate' in review && review.can_prepare && !busy
+  const editable = isOwnerReview(review) && review.can_prepare && !busy
   const active =
     (doc && ['draft', 'issued', 'accepted', 'expired'].includes(state)) || doc?.status === 'test_declined'
   const past = review.documents.slice(active ? 1 : 0)
   const message = review.history[0]?.message ? review.history[0] : null
   const offer = !owner && state === 'issued'
-  function open(action: Decision) {
+  function open(action: Decision | 'edit') {
     fail('')
     notify('')
-    decide(action)
+    if (review) setInteraction({ action, review })
   }
   const controls = (
     <div className="q-actions">
-      {'estimate' in review ? (
+      {isOwnerReview(review) ? (
         <>
           {['pending_review', 'expired', 'changes_requested'].includes(state) && (
             <>
@@ -375,14 +419,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
               >
                 Publish quotation
               </Button>
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => {
-                  edit(true)
-                  notify('')
-                }}
-              >
+              <Button variant="secondary" disabled={busy} onClick={() => open('edit')}>
                 Edit draft
               </Button>
             </>
@@ -451,7 +488,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
             </div>
             {!offer || !review.can_accept ? <Guidance review={review} owner={owner} /> : null}
             {state === 'draft' &&
-              'estimate' in review &&
+              isOwnerReview(review) &&
               review.can_prepare &&
               doc?.estimate_id !== review.estimate?.id && (
                 <p className="q-notice">
@@ -469,17 +506,15 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
             )}
             {!editing && !offer && controls}
           </section>
-          {editing && doc && 'internal_notes' in doc && 'estimate' in review ? (
+          {editing && isOwnerReview(review) && review.documents[0] ? (
             <>
               <Editor
-                doc={doc}
+                doc={review.documents[0]}
                 review={review}
                 submit={submit}
                 busy={busy}
-                onCancel={() => {
-                  edit(false)
-                  fail('')
-                }}
+                stale={stale}
+                onCancel={close}
               />
               {error && <p role="alert">{error}</p>}
             </>
@@ -505,7 +540,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
         </div>
         <aside className="q-stack">
           {active && <Summary owner={owner} review={review} />}
-          {'estimate' in review && <Costs review={review} />}
+          {isOwnerReview(review) && <Costs review={review} />}
           <Timeline review={review} />
         </aside>
       </div>
@@ -515,7 +550,8 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
           review={review}
           busy={busy}
           submit={submit}
-          close={() => decide(null)}
+          stale={stale}
+          close={close}
           error={error}
         />
       )}

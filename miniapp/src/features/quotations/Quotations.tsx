@@ -36,7 +36,9 @@ function Row({ item, owner, base }: { item: Item; owner: boolean; base: string }
       {item.total && item.currency_code ? (
         <b>{price(item.total, item.currency_code)}</b>
       ) : (
-        <span className="q-row-pending">{owner ? 'No draft' : 'Pending'}</span>
+        <span className="q-row-pending">
+          {item.status === 'rejected' ? 'Closed' : owner ? 'No draft' : 'Pending'}
+        </span>
       )}
       <ChevronRight size={18} />
     </Link>

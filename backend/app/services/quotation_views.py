@@ -72,6 +72,13 @@ def item(row: ServiceRequest, name: str, state: str, doc: Quotation | None) -> Q
     title = items[0].description[:100] if items else "Printing request"
     if len(items) > 1:
         title += f" + {len(items) - 1} more"
+    # Keep the last visible version for concurrency checks, even between offers.
+    offer = (
+        doc
+        if state in {"draft", "issued", "expired", "accepted"}
+        or (doc and doc.status == "test_declined")
+        else None
+    )
     return QueueItem.model_validate(
         dict(
             request_id=row.id,
@@ -82,9 +89,9 @@ def item(row: ServiceRequest, name: str, state: str, doc: Quotation | None) -> Q
             title=title,
             status=state,
             version=doc.version if doc else 0,
-            total=doc.total if doc else None,
-            currency_code=doc.currency_code if doc else None,
-            expires_at=doc.expires_at if doc else None,
+            total=offer.total if offer else None,
+            currency_code=offer.currency_code if offer else None,
+            expires_at=offer.expires_at if offer else None,
         )
     )
 
@@ -132,22 +139,27 @@ async def queue(
         query = query.where(ServiceRequest.stage_kind == stage)
     if search.strip():
         term = search.strip()
+        # Match the references printed in the inbox and on every visible version.
+        request_ref = term.removeprefix("#") or term
+        quote_ref = term.lower().removeprefix("q-") or term
         query = query.where(
             or_(
+                cast(ServiceRequest.id, String).icontains(request_ref, autoescape=True),
+                docs.where(
+                    cast(Quotation.id, String).icontains(quote_ref, autoescape=True)
+                ).exists(),
                 *(
                     column.icontains(term, autoescape=True)
                     for column in [
                         User.display_name,
                         User.username,
-                        cast(ServiceRequest.id, String),
-                        cast(q.id, String),
                         ServiceRequest.customer_notes,
                         ServiceRequest.submitted_spec["brief"]["description"].astext,
                         ServiceRequest.submitted_spec["items"][0]["specification"][
                             "description"
                         ].astext,
                     ]
-                )
+                ),
             )
         )
     soon = (state == "issued") & (q.expires_at <= now + timedelta(minutes=15))
@@ -184,7 +196,11 @@ async def queue(
             .limit(limit + 1)
         )
     ).all()
-    return Queue(items=[item(*r) for r in rows[:limit]], counts=counts, more=len(rows) > limit)
+    return Queue(
+        items=[item(*r) for r in rows[:limit]],
+        counts=counts,
+        more=len(rows) > limit and offset + limit <= 10000,
+    )
 
 
 def document(doc: Quotation, e: PricingEstimate, now: datetime, owner: bool) -> Document:
@@ -230,7 +246,9 @@ def document(doc: Quotation, e: PricingEstimate, now: datetime, owner: bool) -> 
     )
 
 
-async def detail(db: AsyncSession, user: User, owner: bool, rid: UUID) -> CustomerReview | OwnerReview:
+async def detail(
+    db: AsyncSession, user: User, owner: bool, rid: UUID
+) -> CustomerReview | OwnerReview:
     authorize(user, owner)
     row = await locked_request(db, user, rid, None)
     if not row.submitted_at:

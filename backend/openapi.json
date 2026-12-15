@@ -4452,12 +4452,12 @@
             "type": "integer"
           },
           "subtotal": {
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "pattern": "^[0-9]+(?:\\.[0-9]{1,8})?$",
             "title": "Subtotal",
             "type": "string"
           },
           "unit_price": {
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "pattern": "^[0-9]+(?:\\.[0-9]{1,8})?$",
             "title": "Unit Price",
             "type": "string"
           }

@@ -8,12 +8,14 @@ export function Editor({
   review,
   submit,
   busy,
+  stale,
   onCancel,
 }: {
   doc: Schema['PrivateDocument']
   review: Schema['OwnerReview']
   submit: Submit
   busy: boolean
+  stale: boolean
   onCancel: () => void
 }) {
   const [lines, setLines] = useState(() =>
@@ -163,11 +165,11 @@ export function Editor({
       )}
       {error && <p role="alert">{error}</p>}
       <div className="q-actions">
-        <Button type="submit" disabled={busy || !review.can_prepare}>
+        <Button type="submit" disabled={busy || stale || !review.can_prepare}>
           {busy ? 'Saving…' : 'Save draft'}
         </Button>
         <Button variant="ghost" disabled={busy} onClick={onCancel}>
-          Cancel
+          {stale ? 'Discard edits and close' : 'Cancel'}
         </Button>
       </div>
     </form>

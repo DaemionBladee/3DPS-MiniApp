@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_serializer, field_validator
 
 from app.api.business_schemas import BusinessInput, CreateRequest
 from app.api.pricing_schemas import ApiUUID, OwnerEstimate
@@ -113,6 +113,13 @@ class PublicLine(BaseModel):
     quantity: int
     unit_price: Decimal
     subtotal: Decimal
+
+    @field_serializer("unit_price", "subtotal", when_used="json")
+    def decimal_string(
+        self, value: Decimal
+    ) -> Annotated[str, Field(pattern=r"^[0-9]+(?:\.[0-9]{1,8})?$")]:
+        # A saved price must remain valid input when the owner reopens the draft.
+        return format(value, "f")
 
 
 class Document(BaseModel):

@@ -5,6 +5,7 @@ from sqlalchemy import event, func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.analysis.orchestrator import process_one
+from app.api.quotation_schemas import EditLine, PublicLine
 from app.database.business_models import AuditLog, NotificationOutbox
 from app.database.quotation_models import Quotation
 from tests.api_helpers import command, headers
@@ -136,6 +137,36 @@ async def test_review_to_rejection(client, app):
         assert all(set(x.payload_minimized) <= {"request_id", "version"} for x in events)
 
 
+async def test_search_visible_references_and_withdrawn_price(client):
+    rid, owner, estimate = await issued(client)
+    original = (await read(client, rid))["documents"][0]
+    await send(client, rid, owner, "revise", 2, 1, estimate_id=estimate)
+    draft = (await read(client, rid))["documents"][0]
+
+    async def search(path, doc):
+        response = await client.get(path, params={"search": f"Q-{doc['id'][:8].upper()}"})
+        assert response.status_code == 200
+        return response.json()["items"]
+
+    assert (await search(OWNER, draft))[0]["total"] == draft["total"]
+    await headers(client)
+    assert not await search(PUBLIC, draft)
+    item = (await search(PUBLIC, original))[0]
+    assert item["status"] == "pending_review"
+    assert item["version"] == 1
+    assert item["total"] is item["currency_code"] is item["expires_at"] is None
+    assert (await read(client, rid, False))["item"] == item
+    assert (await read(client, rid, False))["documents"][0]["total"] == original["total"]
+    owner = await headers(client, OWNER_ID)
+    await send(client, rid, owner, "publish", 3, 2)
+    await headers(client)
+    assert (await search(PUBLIC, original))[0]["version"] == 2
+    result = await client.get(PUBLIC, params={"search": f"#{rid[:8].upper()}"})
+    assert result.json()["items"] == await search(PUBLIC, draft)
+    await headers(client, CUSTOMER_ID + 1)
+    assert not await search(PUBLIC, original)
+
+
 async def test_versions_access_and_racing_accept(client, app):
     rid, owner, e = await issued(client)
     await send(client, rid, owner, "accept", 2, 1, 403)
@@ -206,6 +237,15 @@ async def test_immutable_and_changed_policy(client, app):
     await send(client, rid, owner, "reject", 3, 1, message="Unavailable in this scope")
     await headers(client)
     assert (await read(client, rid, False))["item"]["status"] == "rejected"
+
+
+def test_fractional_line_price_can_be_edited_again():
+    line = PublicLine(
+        description="Finishing", quantity=2, unit_price="0.00000001", subtotal="0.00000002"
+    )
+    fields = line.model_dump(mode="json")
+    assert fields.pop("subtotal") == "0.00000002"
+    assert EditLine.model_validate(fields).unit_price == line.unit_price
 
 
 async def test_native_print(client, app, sandbox):

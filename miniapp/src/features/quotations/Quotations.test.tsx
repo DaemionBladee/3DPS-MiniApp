@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../app/query-client'
@@ -53,8 +53,9 @@ function mount(detail = true, owner = false) {
     logout: vi.fn(),
     refreshSession: vi.fn(),
   }
-  return render(
-    <QueryClientProvider client={createQueryClient()}>
+  const cache = createQueryClient()
+  render(
+    <QueryClientProvider client={cache}>
       <AuthContext.Provider value={auth}>
         <MemoryRouter initialEntries={[base + (detail ? '/project-a' : '')]}>
           <Routes>
@@ -64,6 +65,7 @@ function mount(detail = true, owner = false) {
       </AuthContext.Provider>
     </QueryClientProvider>,
   )
+  return cache
 }
 beforeEach(() => {
   fetcher.mockReset()
@@ -119,6 +121,7 @@ it('requires a non-blank question and presents API failure without premature suc
   fetcher
     .mockResolvedValueOnce(json(review()))
     .mockResolvedValueOnce(json({ code: 'quotation_expired' }, 409))
+    .mockResolvedValueOnce(json(review('expired')))
   mount()
   fireEvent.click(await screen.findByText('Ask a question'))
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '  ' } })
@@ -127,6 +130,9 @@ it('requires a non-blank question and presents API failure without premature suc
   fireEvent.click(screen.getByText('Send message'))
   await screen.findByText(/quotation expired/i)
   expect(screen.queryByText('Question sent')).toBeNull()
+  expect(screen.getByText('Send message')).toBeDisabled()
+  fireEvent.click(screen.getByText('Close'))
+  await screen.findByText(/This version has expired/)
 })
 it('retains an idempotency key on a lost response and waits for confirmed acceptance', async () => {
   let resolve!: (value: Response) => void
@@ -155,4 +161,54 @@ it('retains an idempotency key on a lost response and waits for confirmed accept
   expect(keys[1]).toBe(keys[0])
   resolve(json({ status: 'accepted', sequence: 5 }))
   await screen.findByText('Acceptance recorded')
+})
+
+it('keeps the original offer visible and blocks acceptance across a refresh', async () => {
+  const updated = { ...offer, version: 3, total: '18000' }
+  fetcher.mockResolvedValueOnce(json(review())).mockResolvedValueOnce(
+    json({
+      ...review(),
+      sequence: 6,
+      item: { ...review().item, version: 3 },
+      documents: [updated],
+    }),
+  )
+  const cache = mount()
+  fireEvent.click(await screen.findByText('Accept quotation'))
+  await act(async () => {
+    await cache.invalidateQueries()
+  })
+  const dialog = within(screen.getByRole('dialog'))
+  expect(await dialog.findByRole('alert')).toHaveTextContent(/version has changed/i)
+  expect(dialog.getByText(/Version 2/)).toBeVisible()
+  expect(dialog.getByText('15,500 MMK')).toBeVisible()
+  expect(dialog.getByText('Confirm acceptance')).toBeDisabled()
+  fireEvent.click(dialog.getByText('Close'))
+  fireEvent.click(screen.getByText('Accept quotation'))
+  expect(within(screen.getByRole('dialog')).getByText('18,000 MMK')).toBeVisible()
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})
+
+it('protects unsaved owner edits when another session updates the same draft', async () => {
+  const draft = {
+    ...review('draft'),
+    documents: [
+      { ...offer, status: 'draft', validity_minutes: 30, internal_notes: '', estimate_id: 'cost-1' },
+    ],
+    can_prepare: true,
+    estimate: { id: 'cost-1', expires_at: request.expires_at, lines: [], eligibility_rules: [] },
+  }
+  fetcher.mockResolvedValueOnce(json(draft)).mockResolvedValueOnce(json({ ...draft, sequence: 5 }))
+  const cache = mount(true, true)
+  fireEvent.click(await screen.findByText('Edit draft'))
+  fireEvent.change(screen.getByLabelText('Customer notes'), { target: { value: 'Keep this note' } })
+  await act(async () => {
+    await cache.invalidateQueries()
+  })
+  expect(await screen.findByRole('alert')).toHaveTextContent(/version has changed/i)
+  expect(screen.getByLabelText('Customer notes')).toHaveValue('Keep this note')
+  expect(screen.getByText('Save draft')).toBeDisabled()
+  fireEvent.click(screen.getByText('Discard edits and close'))
+  expect(screen.getByText('Edit draft')).toBeVisible()
+  expect(fetcher).toHaveBeenCalledTimes(2)
 })
