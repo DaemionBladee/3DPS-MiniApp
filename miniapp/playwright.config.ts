@@ -6,7 +6,7 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   retries: 0,
   workers: 2,
-  reporter: 'list',
+  reporter: process.env['GITHUB_ACTIONS'] ? [['list'], ['github']] : 'list',
   use: {
     browserName: 'chromium',
     headless: true,
