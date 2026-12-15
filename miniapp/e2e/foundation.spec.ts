@@ -52,10 +52,12 @@ test('connection loading, error and retry states are real transport states', asy
     } else await route.fulfill({ json: { status: 'ok' } })
   })
   await page.goto('http://127.0.0.1:5173/app')
-  await page.getByRole('button', { name: 'Check connection' }).click()
-  await expect(page.getByRole('alert')).toContainText('Service not connected')
-  await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('status')).toContainText('Service reachable')
+  // The workspace can still be loading and announce its own status during retry.
+  const connection = page.locator('footer.connection-card')
+  await connection.getByRole('button', { name: 'Check connection' }).click()
+  await expect(connection.getByRole('alert')).toContainText('Service not connected')
+  await connection.getByRole('button', { name: 'Try again' }).click()
+  await expect(connection.getByRole('status')).toContainText('Service reachable')
   expect(requests).toBe(2)
 })
 
