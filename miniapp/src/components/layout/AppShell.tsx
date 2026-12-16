@@ -1,4 +1,4 @@
-import { CircleHelp, FileText, FolderClosed, House, LogOut, Moon, Sun, X } from 'lucide-react'
+import { ClipboardList, CircleHelp, FileText, FolderClosed, House, LogOut, Moon, Sun, X } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useTelegram } from '../../integrations/telegram/TelegramProvider'
@@ -37,9 +37,20 @@ export function AppShell({ owner }: { owner: boolean }) {
             >
               <FileText /> Quotes
             </Link>
-            <button onClick={() => guide.current?.showModal()}>
+            <Link
+              to={home + '/orders'}
+              aria-current={
+                location.pathname.startsWith(home + '/orders') ||
+                location.pathname.startsWith('/owner/payments')
+                  ? 'page'
+                  : undefined
+              }
+            >
+              <ClipboardList /> Orders
+            </Link>
+            <button aria-label="How it works" onClick={() => guide.current?.showModal()}>
               <CircleHelp />
-              How it works
+              <span className="guide-label">How it works</span>
             </button>
           </nav>
           {telegram.source === 'mock' && (
@@ -93,6 +104,10 @@ export function AppShell({ owner }: { owner: boolean }) {
                   'Review requests',
                   'Open a queue to check submitted files or discuss the scope of a design.',
                 ],
+                [
+                  'Verify test payments',
+                  'Open Orders to check evidence, release a paid stage or record a refund.',
+                ],
                 ['Check analysis', 'Review model checks and resolve failed tasks before estimating.'],
                 [
                   'Review estimates',
@@ -110,7 +125,7 @@ export function AppShell({ owner }: { owner: boolean }) {
                 ],
                 [
                   'Review and submit',
-                  'Check the details, then submit for review. Find your progress and feedback in My projects.',
+                  'Check the details, then submit for review. Review offers in Quotes and track test payments in Orders.',
                 ],
               ]
           ).map(([title, body]) => (

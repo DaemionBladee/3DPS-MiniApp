@@ -21,7 +21,6 @@ from app.api.design_schemas import (
     ScopeAgreement,
     ScopeCommand,
     ScopeResponse,
-    SimulationFixture,
 )
 from app.api.design_schemas import DesignScope as ScopeSpec
 from app.api.intake_schemas import FileMetadata, VersionCommand
@@ -31,8 +30,10 @@ from app.database.business_models import ServiceRequest
 from app.database.design_models import DesignProject, DesignReview, DesignScope, DesignVersion
 from app.database.intake_models import RequestItem, UploadedFile
 from app.database.models import User
+from app.database.payment_models import StageOrder
 from app.intake.storage import PrivateStorage
 from app.services.auth import Principal, require_owner
+from app.services.order_records import design_released
 from app.services.requests import locked_request, record_event
 from app.services.specifications import canonical_hash, design_spec, refresh_spec
 from app.services.transactions import execute_command
@@ -170,6 +171,7 @@ async def detail(
     )
     customer = await db.get(User, row.customer_id)
     assert customer is not None
+    order = await db.get(StageOrder, row.id)
     return DesignDetail(
         id=project.id,
         request=RequestResponse.model_validate(row),
@@ -198,7 +200,9 @@ async def detail(
             for file in files
             if user.role == "owner" and file.purpose != "design_reference" and file.id not in used
         ],
-        simulation_fixture=project.fixture_scope_id is not None
+        order_exists=order is not None,
+        work_released=design_released(order)
+        and project.fixture_scope_id is not None
         and project.fixture_scope_id == project.approved_scope_id,
         linked_print_request=RequestResponse.model_validate(printing) if printing else None,
         linked_print_item_id=item_id,
@@ -237,7 +241,7 @@ async def design_command(
         db: AsyncSession, user: User, version: int | None = None
     ) -> tuple[DesignProject, ServiceRequest]:
         project, row = await locked_design(db, user, identity, version)
-        if action in {"scope", "fixture", "publish", "convert"}:
+        if action in {"scope", "publish", "convert"}:
             require_owner(user)
         else:
             customer_only(row, user)
@@ -252,6 +256,16 @@ async def design_command(
             raise AuthError(409, "design_cancelled", "This design request is cancelled.")
         metadata: dict[str, Any] = {"design_project_id": str(project.id)}
         reason = getattr(body, "reason", None)
+        if action == "scope" and (await db.get(StageOrder, row.id)) is not None:
+            raise AuthError(
+                409,
+                "scope_locked",
+                "A stage order already exists. Use a new request to change scope.",
+            )
+        if action in {"publish", "review", "convert"} and not design_released(
+            await db.get(StageOrder, row.id)
+        ):
+            raise AuthError(409, "design_work_not_authorized", "Owner payment release is required.")
         if action == "brief":
             assert isinstance(body, BriefCommand)
             if row.status != "draft":
@@ -371,24 +385,6 @@ async def design_command(
             project.approved_scope_id = latest.id
             project.state = "awaiting_payment"
             metadata["scope_id"] = str(latest.id)
-        elif action == "fixture":
-            assert isinstance(body, SimulationFixture)
-            if (
-                project.state != "awaiting_payment"
-                or project.approved_scope_id is None
-                or not settings.simulation_mode
-                or project.mode != "simulation"
-            ):
-                raise AuthError(
-                    409, "simulation_fixture_unavailable", "An agreed simulation scope is required."
-                )
-            project.fixture_scope_id = project.approved_scope_id
-            project.state = "designing"
-            metadata.update(
-                scope_id=str(project.approved_scope_id),
-                fixture="simulation_quote_and_paid_v1",
-                live_work_authorized=False,
-            )
         elif action == "publish":
             assert isinstance(body, PublishProof)
             await ensure_no_print(db, project)
@@ -400,7 +396,7 @@ async def design_command(
                 raise AuthError(
                     409,
                     "design_work_not_authorized",
-                    "Activate the explicit simulation-paid fixture for the agreed scope first.",
+                    "Verify the design payment and release the agreed scope first.",
                 )
             proof = await required_file(db, storage, row, body.preview_file_id, "design_proof")
             model = (

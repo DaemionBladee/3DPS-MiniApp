@@ -83,10 +83,6 @@ beforeEach(() => {
         stored.state = 'awaiting_payment'
         stored.approved_scope_id = SCOPE_ID
       }
-      if (path.endsWith('/simulation-fixture')) {
-        stored.state = 'designing'
-        stored.simulation_fixture = true
-      }
       if (path.endsWith('/reviews')) {
         stored.state = 'approved'
         stored.approved_version_id = VERSION_ID
@@ -174,6 +170,8 @@ describe('M05 private design workflow', () => {
   })
   it('agrees only to a named simulation scope without exposing fixture controls to customers', async () => {
     stored = proofData()
+    stored.order_exists = false
+    stored.work_released = false
     stored.state = 'scoping'
     stored.versions = []
     stored.scopes[0]!.agreed = false
@@ -213,25 +211,28 @@ describe('M05 private design workflow', () => {
       ).toBe(true),
     )
   })
-  it('requires explicit Owner confirmation before activating a simulation fixture', async () => {
+  it('directs the owner to quotations and gates the proof workspace on release', async () => {
     stored = proofData()
     stored.state = 'awaiting_payment'
-    stored.simulation_fixture = false
+    stored.order_exists = false
+    stored.work_released = false
     mount(true)
-    await screen.findByRole('heading', { name: 'Explicit simulation fixture' })
-    expect(screen.getByRole('button', { name: 'Start simulation-paid fixture' })).toBeDisabled()
-    fireEvent.click(screen.getByLabelText('I confirm this is a simulation with no real funds'))
-    fireEvent.click(screen.getByRole('button', { name: 'Start simulation-paid fixture' }))
-    await waitFor(() =>
-      expect(
-        request.mock.calls.some(
-          ([path, options]) =>
-            path.startsWith('/owner/') &&
-            path.endsWith('/simulation-fixture') &&
-            JSON.parse(options?.body as string).confirm_simulation === true,
-        ),
-      ).toBe(true),
+    expect(await screen.findByRole('link', { name: 'Review quotation' })).toHaveAttribute(
+      'href',
+      '/owner/quotations/' + stored.request.id,
     )
+    expect(screen.queryByText('Simulation proof workspace')).toBeNull()
+  })
+  it('routes held designs back to the order without reopening scope or proof actions', async () => {
+    stored = proofData()
+    stored.work_released = false
+    mount(true)
+    expect(await screen.findByRole('link', { name: 'View design order' })).toHaveAttribute(
+      'href',
+      '/owner/orders/' + stored.request.id,
+    )
+    expect(screen.queryByText('Simulation proof workspace')).toBeNull()
+    expect(screen.queryByText('Propose simulation scope')).toBeNull()
   })
   it('keeps the same mutation key for an exact retry after a stale response', async () => {
     request.mockRejectedValueOnce(new ApiError('Stale design.', 409, 'stale_version'))

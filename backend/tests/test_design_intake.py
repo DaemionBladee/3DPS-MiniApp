@@ -19,6 +19,7 @@ from app.database.intake_models import ProcessingTask, RequestItem
 from tests.api_helpers import command, headers
 from tests.design_helpers import BRIEF, SCOPE, act, new_design, scoped, step
 from tests.model_fixtures import BINARY_STL, COMPLETE_SPEC
+from tests.order_helpers import act_on_order, pay_design
 from tests.signing import CUSTOMER_ID, OWNER_ID
 
 
@@ -53,14 +54,7 @@ async def upload(
 
 async def published(client: AsyncClient, combined: bool = False) -> tuple[dict, dict, dict]:
     data, customer, owner = await scoped(client, combined)
-    data = await step(
-        client,
-        owner,
-        data,
-        "simulation-fixture",
-        {"confirm_simulation": True, "reason": "Explicit test-only quote and paid fixture"},
-        True,
-    )
+    data, owner = await pay_design(client, data)
     proof = await upload(client, owner, data, "design_proof", image_bytes(), "proof.png")
     assert proof.status_code == 201, proof.text
     data = proof.json()
@@ -111,7 +105,7 @@ async def test_design_only_has_zero_print_items_and_private_reference(
     assert (await client.get(f"/api/v1/files/{file['id']}/download")).status_code == 404
 
 
-async def test_scope_fixture_proof_review_and_combined_printing_lineage(
+async def test_paid_scope_proof_review_and_combined_printing_lineage(
     client: AsyncClient, app: FastAPI
 ) -> None:
     data, customer, owner = await published(client, True)
@@ -190,11 +184,11 @@ async def test_scope_fixture_proof_review_and_combined_printing_lineage(
         assert await db.scalar(select(func.count()).select_from(ServiceRequest)) == 2
 
 
-async def test_scope_history_and_fixture_are_exact_and_simulation_only(
+async def test_scope_history_and_release_are_exact_and_simulation_only(
     client: AsyncClient, app: FastAPI
 ) -> None:
     data, customer, owner = await scoped(client)
-    assert data["state"] == "awaiting_payment" and not data["simulation_fixture"]
+    assert data["state"] == "awaiting_payment" and not data["work_released"]
     assert data["scopes"][-1]["agreed"] and not data["scopes"][-1]["binding"]
     blocked = await upload(client, owner, data, "design_proof", image_bytes(), "too-early.png")
     assert blocked.status_code == 409
@@ -207,7 +201,7 @@ async def test_scope_history_and_fixture_are_exact_and_simulation_only(
             {"confirm_simulation": False, "reason": "Test invalid fixture"},
             True,
         )
-    ).status_code == 422
+    ).status_code == 404
     customer = await headers(client)
     assert (
         await act(
@@ -218,7 +212,7 @@ async def test_scope_history_and_fixture_are_exact_and_simulation_only(
             {"confirm_simulation": True, "reason": "Unauthorized fixture"},
             True,
         )
-    ).status_code == 403
+    ).status_code == 404
     owner = await headers(client, OWNER_ID)
     old_scope = data["approved_scope_id"]
     changed = await step(
@@ -230,7 +224,7 @@ async def test_scope_history_and_fixture_are_exact_and_simulation_only(
         True,
     )
     assert len(changed["scopes"]) == 2 and changed["scopes"][0]["agreed"]
-    assert changed["approved_scope_id"] is None and not changed["simulation_fixture"]
+    assert changed["approved_scope_id"] is None and not changed["work_released"]
     customer = await headers(client)
     assert (
         await act(client, customer, changed, "scope-agreements", {"scope_id": old_scope})
@@ -411,14 +405,7 @@ async def test_unpublished_proof_and_manufacturing_files_stay_owner_private(
     client: AsyncClient,
 ) -> None:
     data, customer, owner = await scoped(client, True)
-    data = await step(
-        client,
-        owner,
-        data,
-        "simulation-fixture",
-        {"confirm_simulation": True, "reason": "Test-only fixture"},
-        True,
-    )
+    data, owner = await pay_design(client, data)
     response = await upload(
         client, owner, data, "design_proof", image_bytes("JPEG"), "unpublished.jpg"
     )
@@ -738,3 +725,33 @@ async def test_retained_m04_upload_key_and_cached_response_remain_compatible(
     replay = await model_upload(client, customer, details, key=key)
     assert replay.status_code == 201, replay.text
     assert replay.json() == result.json()
+
+
+async def test_order_hold_and_refund_block_design_work(client: AsyncClient) -> None:
+    data, _, _ = await scoped(client)
+    data, owner = await pay_design(client, data)
+    rid = data["request"]["id"]
+    assert data["work_released"] and data["order_exists"]
+    replacement = await act(
+        client,
+        owner,
+        data,
+        "scopes",
+        {"scope": SCOPE, "reason": "Do not replace an ordered scope"},
+        True,
+    )
+    assert replacement.status_code == 409
+    for version, action in enumerate(["hold", "resume", "request_refund", "refund"], 4):
+        details = {"reference": "RETURN-002"} if action == "refund" else {}
+        await act_on_order(
+            client, rid, owner, action, version, reason="Simulation review", **details
+        )
+        result = await client.get(f"/api/v1/design-projects/{data['id']}")
+        assert result.status_code == 200
+        assert result.json()["work_released"] is (action == "resume")
+        if action != "resume":
+            response = await upload(
+                client, owner, data, "design_proof", image_bytes(), "blocked.png"
+            )
+            assert response.status_code == 409
+            assert response.json()["code"] == "design_work_not_authorized"

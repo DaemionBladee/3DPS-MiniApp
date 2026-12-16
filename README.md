@@ -1,9 +1,12 @@
 # 3DPS-MiniApp
 
-Telegram-first 3D printing and custom design workspace. **M08 adds private quotation
-review, versioned simulation offers and customer decisions.** Printing and design
-retain independent scopes, states and currencies. Acceptance records a simulation
-decision only. Orders, live quotes, payment and production remain disabled.
+Telegram-first 3D printing and custom design workspace. **M09 adds separate
+stage orders, manual bank transfers and test refunds.** Customers upload
+a simulated MMK transfer screenshot. Only the owner can verify payment. Live quotes,
+real charges and production remain disabled.
+
+Start with [the stage payment workflow](docs/STAGE_PAYMENTS.md) and
+[the M09 implementation report](docs/M09_IMPLEMENTATION_REPORT.md).
 
 Read [the quotation workflow](docs/QUOTATIONS.md) and
 [the M08 implementation report](docs/M08_IMPLEMENTATION_REPORT.md).

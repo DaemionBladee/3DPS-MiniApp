@@ -204,11 +204,33 @@ async def test_versions_access_and_racing_accept(client, app):
             )
             == 1
         )
-        assert await db.scalar(
-            text(
-                "SELECT to_regclass('public.orders') IS NULL AND to_regclass('public.payments') IS NULL"
-            )
+        assert await db.scalar(text("SELECT count(*) FROM stage_orders")) == 1
+        assert (
+            await db.scalar(text("SELECT count(*) FROM payment_obligations WHERE status='unpaid'"))
+            == 1
         )
+        assert await db.scalar(text("SELECT count(*) FROM payment_credits")) == 0
+
+
+async def test_acceptance_rolls_back_without_obligation(client, app):
+    rid, _, _ = await issued(client)
+    customer = await headers(client)
+    key = command(customer)
+
+    def fail(conn, cursor, statement, *args):
+        if statement.startswith("INSERT INTO payment_obligations"):
+            raise SQLAlchemyError("Synthetic obligation failure")
+
+    event.listen(app.state.engine.sync_engine, "before_cursor_execute", fail)
+    try:
+        await send(client, rid, customer, "accept", 2, 1, 503, key=key)
+    finally:
+        event.remove(app.state.engine.sync_engine, "before_cursor_execute", fail)
+    assert (await read(client, rid, False))["documents"][0]["status"] == "test_issued"
+    async with app.state.session_factory() as db:
+        for table in ("stage_orders", "order_events", "payment_obligations"):
+            assert await db.scalar(text(f"SELECT count(*) FROM {table}")) == 0
+    await send(client, rid, customer, "accept", 2, 1, key=key)
 
 
 async def test_immutable_and_changed_policy(client, app):
@@ -217,7 +239,7 @@ async def test_immutable_and_changed_policy(client, app):
         "UPDATE quotations SET notes='oops'",
         "UPDATE quotations SET status='test_accepted', accepted_at=now()",
         "UPDATE quotations SET total=1",
-        "UPDATE quotations SET currency_code='MMK'",
+        "UPDATE quotations SET currency_code='XTR'",
         "UPDATE quotations SET lines='[]'::jsonb",
         "UPDATE quotations SET expires_at=expires_at+interval '1 hour'",
         "DELETE FROM quotations",

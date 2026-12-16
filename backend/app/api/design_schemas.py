@@ -71,16 +71,6 @@ class ScopeAgreement(VersionCommand):
     scope_id: ApiUUID
 
 
-class SimulationFixture(VersionCommand):
-    @field_validator("reason")
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        return CreateRequest.safe_notes(value)
-
-    confirm_simulation: Literal[True]
-    reason: str = Field(min_length=3, max_length=500)
-
-
 class PublishProof(VersionCommand):
     @field_validator("release_notes")
     @classmethod
@@ -168,7 +158,8 @@ class DesignDetail(BaseModel):
     approved_version_id: ApiUUID | None
     references: list[FileMetadata]
     working_files: list[FileMetadata]
-    simulation_fixture: bool
+    order_exists: bool
+    work_released: bool
     linked_print_request: RequestResponse | None
     linked_print_item_id: ApiUUID | None
     customer_display_name: str

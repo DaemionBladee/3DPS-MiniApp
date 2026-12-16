@@ -12,6 +12,7 @@ from app.database import (
     business_models,  # noqa: F401 -- register M03 metadata
     design_models,  # noqa: F401 - register M05 metadata
     intake_models,  # noqa: F401 - register M04 metadata
+    payment_models,  # noqa: F401 - M09 stage orders and ledger
     pricing_models,  # noqa: F401 - register M07 metadata
     quotation_models,  # noqa: F401 - register quotation metadata
 )
@@ -23,12 +24,19 @@ target_metadata = Base.metadata
 def database_url() -> str:
     value = os.environ.get("DATABASE_URL", "")
     if not value.startswith("postgresql+asyncpg://"):
-        raise RuntimeError("Alembic requires an explicitly configured PostgreSQL asyncpg DATABASE_URL")
+        raise RuntimeError(
+            "Alembic requires an explicitly configured PostgreSQL asyncpg DATABASE_URL"
+        )
     return value
 
 
 def offline() -> None:
-    context.configure(url=database_url(), target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"})
+    context.configure(
+        url=database_url(),
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+    )
     with context.begin_transaction():
         context.run_migrations()
 

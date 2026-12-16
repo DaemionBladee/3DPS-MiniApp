@@ -13,6 +13,7 @@ import { PresentationGate } from './PresentationGate'
 import { ServiceConnection } from './ServiceConnection'
 
 const CustomerDashboard = lazy(() => import('../pages/CustomerDashboard'))
+const Orders = lazy(() => import('../features/orders/Orders'))
 const Quotations = lazy(() => import('../features/quotations/Quotations'))
 const OwnerDashboard = lazy(() => import('../pages/OwnerDashboard'))
 
@@ -70,7 +71,14 @@ function RoutePresentation() {
   const goBack = useCallback(() => {
     const sheet = document.querySelector<HTMLDialogElement>('dialog[open]')
     if (sheet) return sheet.close()
-    void navigate(location.pathname.startsWith(home + '/quotations/') ? home + '/quotations' : home)
+    const section = location.pathname.split('/')[2]
+    void navigate(
+      section &&
+        ['quotations', 'orders', 'payments'].includes(section) &&
+        location.pathname.startsWith(home + '/' + section + '/')
+        ? home + '/' + section
+        : home,
+    )
   }, [navigate, home, location.pathname])
   useTelegramBackButton(!!location.hash || location.pathname !== home, goBack)
   useEffect(() => {
@@ -99,6 +107,21 @@ function RoutePresentation() {
             </>
           }
         />
+        <Route path={home + '/orders/new'} element={<NotFound home={home} />} />
+        {[
+          home + '/orders/:orderId?',
+          owner ? '/owner/payments/:orderId?' : '/app/orders/:orderId/payment',
+        ].map((path) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <Suspense fallback={<LoadingState />}>
+                <Orders owner={owner} />
+              </Suspense>
+            }
+          />
+        ))}
         <Route
           path={home + '/quotations/:requestId?'}
           element={

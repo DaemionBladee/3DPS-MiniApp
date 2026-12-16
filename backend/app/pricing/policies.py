@@ -52,7 +52,7 @@ class EligibilityPolicy(BusinessInput):
     max_tolerance_mm: Amount | None = None
 
 
-class PricingPolicyDefinition(BusinessInput):
+class StoredPricingPolicy(BusinessInput):
     schema_version: Literal[1] = 1
     stage_kind: Literal["printing", "design"]
     currency_code: Currency
@@ -85,13 +85,9 @@ class PricingPolicyDefinition(BusinessInput):
     usage_rights_fees: dict[str, Amount | None] = Field(default_factory=dict, max_length=3)
 
     @model_validator(mode="after")
-    def safe_policy(self) -> "PricingPolicyDefinition":
+    def safe_policy(self) -> "StoredPricingPolicy":
         if self.rounding_step <= 0 or self.rounding_step != self.rounding_step.to_integral_value():
             raise ValueError("MMK rounding uses positive whole accounting units")
-        if self.stage_kind == "printing" and self.currency_code != "MMK":
-            raise ValueError("M07 physical printing test policies use MMK")
-        if self.stage_kind == "design" and (self.currency_code != "XTR" or self.rounding_step != 1):
-            raise ValueError("M07 design test policies use integral XTR; no currency conversion")
         if set(self.material_per_g) - {"dev-pla", "dev-petg"}:
             raise ValueError("Unknown material class")
         if set(self.complexity_multipliers) - {"simple", "standard", "complex"}:
@@ -115,6 +111,14 @@ class PricingPolicyDefinition(BusinessInput):
             for value in self.eligibility.approved_profile_ids
         ):
             raise ValueError("Use exact approved profile IDs")
+        return self
+
+
+class PricingPolicyDefinition(StoredPricingPolicy):
+    @model_validator(mode="after")
+    def manual_currency(self) -> "PricingPolicyDefinition":
+        if self.currency_code != "MMK":
+            raise ValueError("New simulation policies require MMK.")
         return self
 
 

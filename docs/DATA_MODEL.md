@@ -1,8 +1,21 @@
 # Database design — logical PostgreSQL schema
 
-## Implemented M05 schema
+## Implemented stage payment schema
 
-Head is `0004_design_intake`, extending 0003/0002/0001 unchanged. Only four tables
+Revision `0009_manual_transfers` adds immutable `bank_accounts` and
+`order_bank_accounts`. Checkout pins the receiving account to the order.
+New attempts require screenshot evidence. Provider events are disabled.
+New simulation orders use MMK. Historical XTR balances remain unchanged.
+
+Revision `0008_stage_payments` adds `stage_orders`, `payment_obligations`,
+`payment_attempts`, `sandbox_stars_events`, `payment_credits`, `payment_refunds`,
+`simulation_holds` and `order_events`. The [M09 implementation](STAGE_PAYMENTS.md)
+uses immutable references to accepted quotation lines and a private, size-limited
+receipt column on attempts. The broader logical schema below includes future work.
+
+## M05 schema at introduction
+
+M05 introduced `0004_design_intake`, extending 0003/0002/0001 unchanged. Only four tables
 are added: design_projects/scopes/versions/reviews. Design files reuse uploaded_files
 with explicit purpose, verified customer/uploader and nullable print item. A direct
 request/customer FK and purpose/item check protect associations. Derived requests

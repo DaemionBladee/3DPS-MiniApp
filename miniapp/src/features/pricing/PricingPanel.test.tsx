@@ -103,9 +103,9 @@ describe('M07 simulation pricing', () => {
     expect(JSON.parse(calls[0]?.[1]?.body as string)).toEqual({ expected_version: 9 })
   })
   it('keeps customer design estimates read-only and in a separate currency', async () => {
-    value = { ...value, currency_code: 'XTR', estimated_total: '136.00000000' }
+    value = { ...value, currency_code: 'MMK', estimated_total: '136.00000000' }
     mount(false, true)
-    await screen.findByText('Estimated total: 136.00000000 XTR')
+    await screen.findByText('Estimated total: 136.00000000 MMK')
     expect(screen.queryByRole('button', { name: 'Calculate test estimate' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Estimated design hours')).not.toBeInTheDocument()
   })

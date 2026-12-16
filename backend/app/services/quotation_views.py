@@ -22,6 +22,7 @@ from app.api.quotation_schemas import (
 from app.core.errors import AuthError
 from app.database.business_models import AuditLog, ServiceRequest
 from app.database.models import User
+from app.database.payment_models import StageOrder
 from app.database.pricing_models import PricingEstimate
 from app.database.quotation_models import Quotation, QuotationReview
 from app.services.pricing import project_estimate, stale_reasons
@@ -303,6 +304,7 @@ async def detail(
         else (row.submitted_spec or {}).get("brief", {}).get("delivery_kind", ""),
         documents=[document(d, e, now, owner) for d, e in docs],
         history=history,
+        order_exists=state == "accepted" and (await db.get(StageOrder, rid)) is not None,
         can_accept=state == "issued"
         and bool(docs)
         and not await stale_reasons(db, row, docs[0][1]),

@@ -96,8 +96,18 @@ All milestones are scoped to be small enough for Codex to complete in reviewed P
 
 ### M09 — Order confirmation, stage payments and verification
 **Dependencies:** M08, M03  
-**Deliverables:** Materialize recorded valid accepted quote -> **one stage order + one stage obligation atomically and idempotently**; category-specific checkout for Telegram Stars via verified invoice/pre-checkout/successful-payment updates (implemented in sandbox before activation), separate physical-goods evidence flow where approved, verification/rejection by owner, refund records and idempotent state transitions; separate design and printing obligations. **Before checkout for a printing stage, reserve/revalidate simulated stock/capacity through a bounded hold; M10 replaces filament holds and M11 introduces real printer-class capacity holds. No live physical checkout while either adapter remains simulated.** Test payments only until launch.  
-**Acceptance:** Simulated order/receipt is never considered real payment. Test duplicate/wrong-buyer/wrong-amount Stars events, expiration, pre-checkout deadline, and owner verification hold. Uploading a receipt never marks payment verified; only owner can do so; stage payment and required approvals gate work; duplicate receipts/provider callbacks cannot double-confirm or reserve. Missing/expired stock hold blocks new checkout; payment success followed by stock/capacity failure enters audited owner hold/refund resolution, never production. **Design-only stages have no filament/printer prerequisite. Digital goods/services sold inside Telegram use Telegram Stars (`XTR`) where applicable; external/manual MMK payments must not be offered as an in-Telegram workaround.** Physical print payment methods require separate approval. See `docs/PAYMENTS_COMPLIANCE.md`.
+**Deliverables**
+A valid acceptance creates one order and obligation per stage. New simulation
+orders use MMK. Owner-managed bank details, required transfer screenshots and
+manual verification replace the original provider proposal. Printing checkout
+requires a bounded mock stock and capacity hold.
+
+**Acceptance**
+Only the owner can credit the exact amount against a unique transaction.
+Screenshots alone never release work. Rejected proof can be corrected.
+Expired reservations after settlement lead to a hold or refund. Design
+requires no print resources. Real payment, production and digital sales
+remain disabled. See [the operating guide](STAGE_PAYMENTS.md).
 
 ### M10 — Filament inventory and transactional reservations
 **Dependencies:** M03, M07, M09  

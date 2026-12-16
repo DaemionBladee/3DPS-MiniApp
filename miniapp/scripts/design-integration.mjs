@@ -4,7 +4,7 @@ import path from 'node:path'
 import { expect } from '@playwright/test'
 
 // Called by the existing loopback HTTPS harness. All APIs and DB writes are real.
-export async function runDesignIntegration({ page, ownerPage, customer, owner, origin, frontend }) {
+export async function runDesignIntegration({ page, ownerPage, origin }) {
   await page.goto(`${origin}/app/requests/design`)
   await page.getByLabel('Design service', { exact: true }).selectOption('design_and_print')
   await page.getByRole('button', { name: 'Create design draft', exact: true }).click()
@@ -46,12 +46,14 @@ export async function runDesignIntegration({ page, ownerPage, customer, owner, o
   await page.getByRole('button', { name: 'Agree to simulation scope 1', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Agree to simulation scope 1', exact: true })).toHaveCount(0)
   await ownerPage.reload()
-  await ownerPage.getByLabel('I confirm this is a simulation with no real funds').check()
-  const fixture = ownerPage.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith(`/design-projects/${designId}/simulation-fixture`))
-  await ownerPage.getByRole('button', { name: 'Start simulation-paid fixture', exact: true }).click()
-  assert((await fixture).status() === 200, 'Only explicit Owner simulation fixture authorizes simulated proof work.')
-  console.log('PASS M05 2/4: Owner proposal, exact-scope customer agreement and explicit simulation-paid fixture; no live financial action.')
+  await expect(ownerPage.getByLabel('Choose a review proof')).toHaveCount(0)
+  console.log('PASS M05 2/4: exact-scope agreement cannot open proof work without stage release.')
+  return designId
+}
 
+export async function runProofIntegration({page,ownerPage,customer,owner,origin,frontend,designId,stl}) {
+  await ownerPage.goto(`${origin}/owner/designs/${designId}`)
+  await page.goto(`${origin}/app/design-projects/${designId}`)
   const proofUpload = ownerPage.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('purpose=design_proof'))
   await ownerPage.getByLabel('Choose a review proof').setInputFiles({ name: 'proof.txt', mimeType: 'text/plain', buffer: Buffer.from('Bracket proof version 1: intended shape and rounded edges.\n') })
   const proofResponse = await proofUpload
@@ -59,7 +61,6 @@ export async function runDesignIntegration({ page, ownerPage, customer, owner, o
   const proofData = await proofResponse.json()
   const previewId = proofData.working_files.find(file => file.purpose === 'design_proof').id
   const modelUpload = ownerPage.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('purpose=design_manufacturing'))
-  const stl = Buffer.from('solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid test\n')
   await expect(ownerPage.getByLabel('Choose a private manufacturing model')).toBeEnabled()
   await ownerPage.getByLabel('Choose a private manufacturing model').setInputFiles({ name: 'approved.stl', mimeType: 'application/octet-stream', buffer: stl })
   const modelResponse = await modelUpload
@@ -118,4 +119,5 @@ export async function runDesignIntegration({ page, ownerPage, customer, owner, o
   assert(unchanged.state === 'approved' && unchanged.request.status === 'submitted' && unchanged.linked_print_request.status === 'submitted', 'Design and printing states remain independent.')
   assert((await page.evaluate(() => Object.keys(localStorage))).length === 0)
   console.log('PASS M05 4/4: approved-version lineage, private model attachment, independent print specifications/submission and pending analysis.')
+  return printing.id
 }

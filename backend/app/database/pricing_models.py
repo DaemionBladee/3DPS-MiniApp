@@ -35,7 +35,7 @@ class PricingPolicy(Base):
             name="ck_pricing_policy_mode",
         ),
         CheckConstraint(
-            "(stage_kind='printing' AND currency_code='MMK') OR (stage_kind='design' AND currency_code='XTR')",
+            "(stage_kind='printing' AND currency_code='MMK') OR (stage_kind='design' AND currency_code IN ('MMK','XTR'))",
             name="ck_pricing_policy_currency",
         ),
         CheckConstraint("checksum ~ '^[0-9a-f]{64}$'", name="ck_pricing_policy_hash"),
@@ -107,7 +107,7 @@ class PricingEstimate(Base):
             name="ck_estimate_nonbinding",
         ),
         CheckConstraint(
-            "(stage_kind='printing' AND currency_code='MMK' AND payment_category='physical_goods') OR (stage_kind='design' AND currency_code='XTR' AND payment_category='digital_goods')",
+            "(stage_kind='printing' AND currency_code='MMK' AND payment_category='physical_goods') OR (stage_kind='design' AND currency_code IN ('MMK','XTR') AND payment_category='digital_goods')",
             name="ck_estimate_currency_category",
         ),
         CheckConstraint(

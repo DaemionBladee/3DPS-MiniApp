@@ -2,6 +2,13 @@
 
 **Status:** required pre-launch design decision. This is a technical product-policy checklist, **not legal advice**. Review current Telegram rules, provider terms and applicable local requirements before collecting money.
 
+## Current product decision
+
+M09 uses [manual bank transfer simulations](STAGE_PAYMENTS.md) with mandatory
+screenshots and owner verification. Stars and automatic payments are disabled.
+The table below describes launch restrictions. No bank details from the
+simulator may be used to collect money for digital sales inside Telegram.
+
 ## Product classes
 | Service | Expected deliverable | In-Telegram payment path | Launch decision |
 |---|---|---|---|

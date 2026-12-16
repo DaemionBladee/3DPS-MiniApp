@@ -90,11 +90,9 @@ async def test_real_native_cost_provenance_private_projection_and_idempotency(cl
             )
             == 1
         )
-        for table in ("quotes", "orders", "payments", "printers"):
-            assert (
-                await db.scalar(text("SELECT to_regclass(:name)"), {"name": "public." + table})
-                is None
-            )
+        for table in ("quotations", "stage_orders", "payment_obligations", "payment_credits"):
+            assert await db.scalar(text(f"SELECT count(*) FROM {table}")) == 0
+        assert await db.scalar(text("SELECT to_regclass('public.printers')")) is None
 
 
 async def test_missing_policy_and_analysis_never_become_free_price(client):
@@ -111,7 +109,7 @@ async def test_missing_policy_and_analysis_never_become_free_price(client):
     assert value["decision"] == "review"
 
 
-async def test_design_only_scope_costs_integral_stars_and_no_print_dependencies(client, app):
+async def test_design_only_scope_costs_mmk_and_no_print_dependencies(client, app):
     data, customer, owner = await scoped(client)
     owner, _ = await configure(client, "design")
     rid = data["request"]["id"]
@@ -124,7 +122,7 @@ async def test_design_only_scope_costs_integral_stars_and_no_print_dependencies(
     }
     assert (await calculate(client, owner, rid, basis)).status_code == 201
     private = await estimate(client, rid, True)
-    assert private["estimated_total"] == "136.00000000" and private["currency_code"] == "XTR"
+    assert private["estimated_total"] == "136.00000000" and private["currency_code"] == "MMK"
     assert all(
         line["item_kind"] == "design_service" and line["request_item_id"] is None
         for line in private["lines"]

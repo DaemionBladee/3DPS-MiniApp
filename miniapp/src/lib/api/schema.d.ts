@@ -293,6 +293,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Orders */
+        get: operations["customer_orders_api_v1_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{rid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Order */
+        get: operations["customer_order_api_v1_orders__rid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{rid}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checkout */
+        post: operations["checkout_api_v1_orders__rid__checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/owner/auth-check": {
         parameters: {
             query?: never;
@@ -361,23 +412,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/owner/design-projects/{identity}/simulation-fixture": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Fixture */
-        post: operations["fixture_api_v1_owner_design_projects__identity__simulation_fixture_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/owner/design-projects/{identity}/versions": {
         parameters: {
             query?: never;
@@ -389,6 +423,92 @@ export interface paths {
         put?: never;
         /** Publish */
         post: operations["publish_api_v1_owner_design_projects__identity__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Orders */
+        get: operations["owner_orders_api_v1_owner_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner/orders/{rid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Order */
+        get: operations["owner_order_api_v1_owner_orders__rid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner/orders/{rid}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidence */
+        get: operations["evidence_api_v1_owner_orders__rid__receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner/orders/{rid}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verification */
+        post: operations["verification_api_v1_owner_orders__rid__verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner/payment-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment Account */
+        get: operations["payment_account_api_v1_owner_payment_account_get"];
+        put?: never;
+        /** Publish Account */
+        post: operations["publish_account_api_v1_owner_payment_account_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -930,6 +1050,17 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** AccountDetails */
+        AccountDetails: {
+            /** Account Name */
+            account_name: string;
+            /** Account Number */
+            account_number: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Version */
+            version: number;
+        };
         /** AnalysisResult */
         AnalysisResult: {
             /** Engine Version */
@@ -1122,6 +1253,20 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** CompleteRefund */
+        CompleteRefund: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "refund";
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference: string;
+            /** Version */
+            version: number;
+        };
         /** ConvertDesign */
         ConvertDesign: {
             /**
@@ -1258,6 +1403,8 @@ export interface components {
             /** History */
             history: components["schemas"]["Entry"][];
             item: components["schemas"]["QueueItem"];
+            /** Order Exists */
+            order_exists: boolean;
             /** Requirements */
             requirements: components["schemas"]["Requirement"][];
             /** Sequence */
@@ -1359,13 +1506,13 @@ export interface components {
              * @default Simulation only. Scope agreement and proof approval do not create a quotation, payment, live work authorization or digital delivery.
              */
             notice: string;
+            /** Order Exists */
+            order_exists: boolean;
             /** References */
             references: components["schemas"]["FileMetadata"][];
             request: components["schemas"]["RequestResponse"];
             /** Scopes */
             scopes: components["schemas"]["ScopeResponse"][];
-            /** Simulation Fixture */
-            simulation_fixture: boolean;
             /**
              * State
              * @enum {string}
@@ -1373,6 +1520,8 @@ export interface components {
             state: "draft" | "brief_received" | "scoping" | "awaiting_payment" | "designing" | "customer_review" | "approved";
             /** Versions */
             versions: components["schemas"]["DesignVersionResponse"][];
+            /** Work Released */
+            work_released: boolean;
             /** Working Files */
             working_files: components["schemas"]["FileMetadata"][];
         };
@@ -1692,6 +1841,18 @@ export interface components {
             /** Expected Version */
             expected_version: number;
         };
+        /** Evidence */
+        Evidence: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "submit_evidence";
+            /** Receipt Base64 */
+            receipt_base64: string;
+            /** Version */
+            version: number;
+        };
         /** FileMetadata */
         FileMetadata: {
             /**
@@ -1785,6 +1946,20 @@ export interface components {
             watertight: boolean;
             /** Winding Errors */
             winding_errors: number;
+        };
+        /** History */
+        History: {
+            /** Action */
+            action: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Version */
+            version: number;
         };
         /** IntakeDetail */
         IntakeDetail: {
@@ -1950,6 +2125,165 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** OrderDetail */
+        OrderDetail: {
+            /** Actions */
+            actions: ("checkout" | "submit_evidence" | "verify" | "reject" | "hold" | "resume" | "cancel" | "request_refund" | "refund")[];
+            /** Amount */
+            amount: string;
+            bank_account: components["schemas"]["AccountDetails"] | null;
+            /** Bank Configured */
+            bank_configured: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "physical_goods" | "digital_goods";
+            /** Credited At */
+            credited_at: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "MMK" | "XTR";
+            /** Customer */
+            customer: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Has Receipt */
+            has_receipt: boolean;
+            /** History */
+            history: components["schemas"]["History"][];
+            /** Hold */
+            hold: ("held" | "expired" | "released" | "firm") | null;
+            /** Hold Until */
+            hold_until: string | null;
+            /** Lines */
+            lines: components["schemas"]["PublicLine"][];
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "simulation";
+            /** Notes */
+            notes: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Payment
+             * @enum {string}
+             */
+            payment: "unpaid" | "under_review" | "paid" | "disputed" | "refunded" | "cancelled";
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Quotation Id
+             * Format: uuid
+             */
+            quotation_id: string;
+            /** Quote Version */
+            quote_version: number;
+            /** Refunded At */
+            refunded_at: string | null;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Settlement Reference */
+            settlement_reference: string | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "printing" | "design";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "awaiting_payment" | "payment_under_review" | "confirmed" | "on_hold" | "refund_pending" | "refunded" | "cancelled";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** OrderRow */
+        OrderRow: {
+            /** Amount */
+            amount: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "physical_goods" | "digital_goods";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "MMK" | "XTR";
+            /** Customer */
+            customer: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "simulation";
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Payment
+             * @enum {string}
+             */
+            payment: "unpaid" | "under_review" | "paid" | "disputed" | "refunded" | "cancelled";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "printing" | "design";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "awaiting_payment" | "payment_under_review" | "confirmed" | "on_hold" | "refund_pending" | "refunded" | "cancelled";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** Orders */
+        Orders: {
+            /** Items */
+            items: components["schemas"]["OrderRow"][];
+            /** More */
+            more: boolean;
+        };
         /** OwnerEstimate */
         OwnerEstimate: {
             /**
@@ -2082,6 +2416,8 @@ export interface components {
             /** History */
             history: components["schemas"]["Entry"][];
             item: components["schemas"]["QueueItem"];
+            /** Order Exists */
+            order_exists: boolean;
             /** Requirements */
             requirements: components["schemas"]["Requirement"][];
             /** Revision */
@@ -2168,7 +2504,7 @@ export interface components {
             active: boolean;
             /** Checksum */
             checksum: string;
-            configuration: components["schemas"]["PricingPolicyDefinition-Output"];
+            configuration: components["schemas"]["StoredPricingPolicy"];
             /**
              * Created At
              * Format: date-time
@@ -2751,6 +3087,21 @@ export interface components {
             /** Special */
             special: string;
         };
+        /** Result */
+        Result: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "awaiting_payment" | "payment_under_review" | "confirmed" | "on_hold" | "refund_pending" | "refunded" | "cancelled";
+            /** Version */
+            version: number;
+        };
         /** RetryResponse */
         RetryResponse: {
             /**
@@ -2780,6 +3131,18 @@ export interface components {
             profile_id?: string | null;
             /** Reason */
             reason: string;
+        };
+        /** ReviewAction */
+        ReviewAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "cancel" | "hold" | "reject" | "request_refund" | "resume";
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
         };
         /** ReviewDecision */
         ReviewDecision: {
@@ -2852,18 +3215,6 @@ export interface components {
             number: number;
             scope: components["schemas"]["DesignScope"];
         };
-        /** SimulationFixture */
-        SimulationFixture: {
-            /**
-             * Confirm Simulation
-             * @constant
-             */
-            confirm_simulation: true;
-            /** Expected Version */
-            expected_version: number;
-            /** Reason */
-            reason: string;
-        };
         /** SimulationProfile */
         SimulationProfile: {
             /** Active */
@@ -2910,6 +3261,21 @@ export interface components {
              */
             virtual_printer_model_id: string;
         };
+        /** Start */
+        Start: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "checkout" | "create";
+            /**
+             * Quotation Id
+             * Format: uuid
+             */
+            quotation_id: string;
+            /** Version */
+            version: number;
+        };
         /** StatusResponse */
         StatusResponse: {
             /**
@@ -2948,6 +3314,89 @@ export interface components {
              * @enum {string}
              */
             material_key: "dev-pla" | "dev-petg";
+        };
+        /** StoredPricingPolicy */
+        StoredPricingPolicy: {
+            /** Average Power Kw */
+            average_power_kw?: string | null;
+            /** Complexity Multipliers */
+            complexity_multipliers?: {
+                [key: string]: string | null;
+            };
+            /**
+             * Currency Code
+             * @enum {string}
+             */
+            currency_code: "MMK" | "XTR";
+            /** Deliverable Fee */
+            deliverable_fee?: string | null;
+            /** Design Per Hour */
+            design_per_hour?: string | null;
+            /** Electricity Per Kwh */
+            electricity_per_kwh?: string | null;
+            eligibility?: components["schemas"]["EligibilityPolicy-Output"];
+            /** Estimate Ttl Seconds */
+            estimate_ttl_seconds: number;
+            /** Gross Margin */
+            gross_margin: string | null;
+            /** Labor Per Hour */
+            labor_per_hour?: string | null;
+            /** Machine Per Hour */
+            machine_per_hour?: string | null;
+            /** Material Per G */
+            material_per_g?: {
+                [key: string]: string | null;
+            };
+            /** Minimum Total */
+            minimum_total: string | null;
+            /** Overhead Per Hour */
+            overhead_per_hour?: string | null;
+            /** Postprocess Hours Per Item */
+            postprocess_hours_per_item?: string | null;
+            /** Risk Fraction */
+            risk_fraction: string | null;
+            /**
+             * Rounding Mode
+             * @enum {string}
+             */
+            rounding_mode: "HALF_UP" | "CEILING";
+            /** Rounding Step */
+            rounding_step: string;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Setup Hours */
+            setup_hours?: string | null;
+            /** Shipping Flat */
+            shipping_flat?: string | null;
+            /**
+             * Simulation Only
+             * @default true
+             * @constant
+             */
+            simulation_only: true;
+            /**
+             * Stage Kind
+             * @enum {string}
+             */
+            stage_kind: "printing" | "design";
+            /** Support Overhead Fraction */
+            support_overhead_fraction?: string | null;
+            /** Tax Fraction */
+            tax_fraction: string | null;
+            /** Usage Rights Fees */
+            usage_rights_fees?: {
+                [key: string]: string | null;
+            };
+            /** Waste Fraction */
+            waste_fraction?: string | null;
+            /** Zero Cost Reasons */
+            zero_cost_reasons?: {
+                [key: string]: string;
+            };
         };
         /** TaskPage */
         TaskPage: {
@@ -3024,6 +3473,32 @@ export interface components {
             role: "customer" | "owner";
             /** Telegram Id */
             telegram_id: string;
+        };
+        /** VerifyTransfer */
+        VerifyTransfer: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "verify";
+            /** Amount */
+            amount: string;
+            /**
+             * Currency
+             * @constant
+             */
+            currency: "MMK";
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference: string;
+            /** Version */
+            version: number;
+        };
+        /** Version */
+        Version: {
+            /** Version */
+            version: number;
         };
         /** VersionCommand */
         VersionCommand: {
@@ -4807,6 +5282,323 @@ export interface operations {
             };
         };
     };
+    customer_orders_api_v1_orders_get: {
+        parameters: {
+            query?: {
+                status?: ("awaiting_payment" | "payment_under_review" | "confirmed" | "on_hold" | "refund_pending" | "refunded" | "cancelled") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Orders"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_order_api_v1_orders__rid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    checkout_api_v1_orders__rid__checkout_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Start"] | components["schemas"]["Evidence"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     owner_auth_check_api_v1_owner_auth_check_get: {
         parameters: {
             query?: never;
@@ -5235,7 +6027,7 @@ export interface operations {
             };
         };
     };
-    fixture_api_v1_owner_design_projects__identity__simulation_fixture_post: {
+    publish_api_v1_owner_design_projects__identity__versions_post: {
         parameters: {
             query?: never;
             header: {
@@ -5248,7 +6040,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SimulationFixture"];
+                "application/json": components["schemas"]["PublishProof"];
             };
         };
         responses: {
@@ -5344,20 +6136,329 @@ export interface operations {
             };
         };
     };
-    publish_api_v1_owner_design_projects__identity__versions_post: {
+    owner_orders_api_v1_owner_orders_get: {
+        parameters: {
+            query?: {
+                status?: ("awaiting_payment" | "payment_under_review" | "confirmed" | "on_hold" | "refund_pending" | "refunded" | "cancelled") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Orders"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    owner_order_api_v1_owner_orders__rid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    evidence_api_v1_owner_orders__rid__receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verification_api_v1_owner_orders__rid__verification_post: {
         parameters: {
             query?: never;
             header: {
                 "Idempotency-Key": string;
             };
             path: {
-                identity: string;
+                rid: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PublishProof"];
+                "application/json": components["schemas"]["ReviewAction"] | components["schemas"]["VerifyTransfer"] | components["schemas"]["CompleteRefund"];
             };
         };
         responses: {
@@ -5367,7 +6468,215 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DesignDetail"];
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payment_account_api_v1_owner_payment_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDetails"] | null;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_account_api_v1_owner_payment_account_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDetails"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Version"];
                 };
             };
             /** @description Unauthorized */

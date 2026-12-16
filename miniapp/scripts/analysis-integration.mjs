@@ -21,7 +21,8 @@ export async function runAnalysisIntegration({ page, ownerPage, customer, owner,
     } finally { clearTimeout(timer) }
   }
   await worker(['--seed-image', image, '--profile-revision', '1'])
-  for (let index = 0; index < 2; index++) await worker(['--once', '--staging-root', path.join(directory, 'analysis-jobs')])
+  const processNext = () => worker(['--once', '--staging-root', path.join(directory, 'analysis-jobs')])
+  for (let index = 0; index < 2; index++) await processNext()
   const response = await customer.request.get(`${origin}/api/v1/requests/${printingId}/analysis/results`)
   assert.equal(response.status(), 200)
   const results = await response.json()
@@ -39,4 +40,5 @@ export async function runAnalysisIntegration({ page, ownerPage, customer, owner,
   assert((await owner.request.get(`${origin}/api/v1/owner/processing-tasks`)).status() === 200)
   assert((await customer.request.get(`${origin}/api/v1/owner/processing-tasks`)).status() === 403)
   console.log('PASS M06: real isolated cube slicing + open-mesh review, SQL provenance, customer/Owner views, no commercial actions.')
+  return processNext
 }

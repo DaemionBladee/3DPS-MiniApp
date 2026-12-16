@@ -343,3 +343,10 @@ input::file-selector-button { border-radius: 10px; background: var(--app-panel);
 .pricing-table table { width: 100%; min-width: 420px; font-size: 14px; }
 .pricing-table th { background: var(--app-panel-soft); }
 .pricing-table caption { padding: 8px; text-align: left; font-weight: 750; }
+
+@media (max-width: 500px) {
+ .primary-nav { gap: 0; padding-inline: 2px; }
+ .primary-nav > * { font-size: 10.5px; min-width: 0; letter-spacing: -.03em; }
+ .primary-nav .guide-label { font-size: 0; }
+ .primary-nav .guide-label::after { content: "Help"; font-size: 10.5px; }
+}

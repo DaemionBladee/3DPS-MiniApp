@@ -29,6 +29,7 @@ from app.database.quotation_models import Quotation, QuotationReview
 from app.pricing.configuration import configuration_lock
 from app.pricing.engine import MAX_TOTAL
 from app.services.auth import Principal, require_owner
+from app.services.order_records import materialize
 from app.services.pricing import require_simulation, stale_reasons
 from app.services.requests import locked_request
 from app.services.transactions import execute_command
@@ -64,7 +65,8 @@ async def latest(db: AsyncSession, rid: UUID) -> QuotationReview | None:
 
 def usable(e: PricingEstimate) -> bool:
     return bool(
-        e.total
+        e.currency_code == "MMK"
+        and e.total
         and e.total > 0
         and e.eligibility_decision != "error"
         and (e.stage_kind != "design" or e.source_snapshot["scope"]["agreed_at"])
@@ -308,6 +310,7 @@ async def decide(
         if isinstance(body, Accept):
             doc.status = "test_accepted"
             doc.accepted_at = now
+            await materialize(db, row, doc, user)
             return await record(db, row, user, "accepted", seq, "accepted", doc)
         if isinstance(body, Decline):
             doc.status = "test_declined"

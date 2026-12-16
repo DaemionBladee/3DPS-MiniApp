@@ -22,7 +22,7 @@ uv sync --frozen
 .venv/bin/uvicorn app.main:create_app --factory --env-file ../.env.local --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
 ```
 
-Head is `0004_design_intake`, following 0003/0002/0001 without rewriting them.
+M05 introduced `0004_design_intake`. M09 requires `0009_manual_transfers`.
 Back up DB and private storage before applying to retained environments. M05
 populated downgrade refuses; use reviewed recovery. Compose's private volume
 and all existing quota/cleanup controls remain in use. Simulation must stay true;
@@ -46,12 +46,11 @@ gateway for real test Telegram authentication. UI mock grants no API identity.
 3. Owner opens the dashboard Design Review workspace or `/owner/designs/{id}`.
    Propose scope with deliverables, revision limit, exclusions and digital rights.
    Customer agrees to the exact latest proposal. It is explicitly non-binding
-   simulation scope; real contractual quotation belongs to M08.
-4. Owner explicitly confirms “simulation with no real funds” and activates the
-   scope-bound quote-and-paid **fixture**. Before this action proof uploads and
-   publication fail. This fixture creates no real or simulated financial ledger,
-   quote amount, payable order or payment service. Future live designing must
-   require its own verified advance payment, not this field.
+   simulation scope. The scope remains editable until an order exists.
+4. Owner estimates the design and publishes a simulation quote. After acceptance,
+   the customer uploads a simulated MMK transfer screenshot. The owner manually verifies and releases
+   the agreed scope. See [stage payments](STAGE_PAYMENTS.md). The prototype
+   payment shortcut was retired in M09.
 5. Owner uploads a safe preview and optional private manufacturing STL/Core 3MF/
    OBJ, then publishes an immutable numbered proof. Customer views the authorized
    preview and approves or requests revisions to that exact current version.
@@ -124,7 +123,6 @@ and generated `miniapp/src/lib/api/schema.d.ts` for exact field schemas.
 | `POST /design-projects/{id}/remove-reference` | Customer draft removal `{expected_version, file_id}` |
 | `POST /owner/design-projects/{id}/scopes` | Propose immutable scope `{expected_version, scope, reason}` |
 | `POST /design-projects/{id}/scope-agreements` | Exact latest scope `{expected_version, scope_id}` |
-| `POST /owner/design-projects/{id}/simulation-fixture` | Explicit `{expected_version, confirm_simulation:true, reason}` |
 | `POST /owner/design-projects/{id}/versions` | Publish exact preview/model IDs, readiness and release notes |
 | `POST /design-projects/{id}/reviews` | Exact current version, `approved`/`changes_requested`, feedback |
 | `POST /owner/design-projects/{id}/create-print-request` | Exact approved design-version conversion, idempotent |
@@ -135,7 +133,7 @@ Uploads use raw `application/octet-stream`, percent-encoded `X-File-Name`,
 `X-File-Size`, lowercase `X-Content-SHA256`, CSRF and command key, as in M04.
 The server derives customer, uploader and role; no ownership/role fields are
 accepted from the client. References may be uploaded only to own drafts; only
-Owner can upload proofs/manufacturing models after the explicit fixture.
+Owner can upload proofs/manufacturing models after verified stage release.
 History is bounded (100 scope proposals / 100 published proofs per project),
 with quota limits normally reached earlier. M04 model upload fingerprints and
 old cached response DTOs remain compatible.

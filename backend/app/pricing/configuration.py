@@ -184,7 +184,7 @@ def hypothetical_policy(
     """Explicitly requested synthetic demonstration values, never commercial defaults."""
     common: dict[str, Any] = {
         "stage_kind": stage,
-        "currency_code": "MMK" if stage == "printing" else "XTR",
+        "currency_code": "MMK",
         "rounding_step": "1",
         "rounding_mode": "CEILING",
         "estimate_ttl_seconds": 3600,

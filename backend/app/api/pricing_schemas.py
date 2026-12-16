@@ -8,7 +8,12 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.api.business_schemas import BusinessInput, CreateRequest
-from app.pricing.policies import Amount, AvailabilityDefinition, PricingPolicyDefinition
+from app.pricing.policies import (
+    Amount,
+    AvailabilityDefinition,
+    PricingPolicyDefinition,
+    StoredPricingPolicy,
+)
 
 ApiUUID = Annotated[UUID, Field(strict=False)]
 
@@ -45,7 +50,7 @@ class PolicyResponse(BaseModel):
     version: int
     currency_code: Literal["MMK", "XTR"]
     mode: Literal["simulation"]
-    configuration: PricingPolicyDefinition
+    configuration: StoredPricingPolicy
     checksum: str
     active: bool
     created_at: datetime

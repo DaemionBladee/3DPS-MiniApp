@@ -101,8 +101,8 @@ export function PricingPanel({
         NON-BINDING TEST ESTIMATE — hypothetical simulation costs, not a final quotation.
       </p>
       <p>
-        No acceptance, payment or production is authorized. Design XTR and printing MMK amounts are separate
-        and cannot be added.
+        No acceptance, payment or production is authorized. Design and printing amounts are separate and
+        cannot be added.
       </p>
       {query.isPending && <LoadingState label="Checking current test estimate…" />}
       {query.isError && (

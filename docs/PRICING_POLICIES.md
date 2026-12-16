@@ -12,8 +12,8 @@ Decimal inputs use plain nonnegative decimal strings, at most eight fractional
 places. Binary floats, exponents, nonfinite and negative inputs are rejected.
 The engine uses Decimal precision 50, rounds persisted component amounts HALF_UP
 to eight fractional places, and stores amounts in PostgreSQL NUMERIC(28,8).
-Printing is MMK/physical_goods. Scoped design simulation is XTR/digital_goods;
-XTR totals are integral. There is no conversion or combined cross-currency total.
+New simulation policies use MMK for both physical printing and digital design.
+Historical XTR policies remain readable. No prices are converted.
 Combined-service payment classification still requires the payment-policy decision.
 
 Print costs include measured filament multiplied by quantity, material unit rate,

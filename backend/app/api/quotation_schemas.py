@@ -190,6 +190,7 @@ class ReviewBase(BaseModel):
     customer_notes: str
     fulfillment: str
     history: list[Entry]
+    order_exists: bool
     can_accept: bool
     server_time: datetime
 

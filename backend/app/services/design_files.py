@@ -13,6 +13,7 @@ from app.database.business_models import ServiceRequest
 from app.database.design_models import DesignProject, DesignVersion
 from app.database.intake_models import UploadedFile
 from app.database.models import User
+from app.database.payment_models import StageOrder
 from app.intake.storage import PrivateStorage
 from app.services.auth import Principal, require_owner
 from app.services.design import (
@@ -21,6 +22,7 @@ from app.services.design import (
     ensure_no_print,
     project_for_request,
 )
+from app.services.order_records import design_released
 from app.services.requests import locked_request
 
 
@@ -67,11 +69,12 @@ async def upload_request(
                 or project.state not in {"designing", "customer_review", "approved"}
                 or project.approved_scope_id is None
                 or project.fixture_scope_id != project.approved_scope_id
+                or not design_released(await db.get(StageOrder, row.id))
             ):
                 raise AuthError(
                     409,
                     "design_work_not_authorized",
-                    "Activate the agreed scope's explicit simulation-paid fixture first.",
+                    "Verify and release the design stage first.",
                 )
     else:
         raise AuthError(415, "unsupported_file_purpose", "This file purpose is unsupported.")

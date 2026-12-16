@@ -136,7 +136,7 @@ export function Editor({
       </label>
       <small>
         Limited by estimate expiry and midnight UTC.{' '}
-        {doc.currency_code === 'XTR' ? 'Use whole Stars.' : 'Total must follow the policy rounding step.'}
+        {doc.currency_code === 'XTR' ? 'Historical currency.' : 'Total must follow the policy rounding step.'}
       </small>
       <label>
         Customer notes

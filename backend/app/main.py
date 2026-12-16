@@ -20,6 +20,7 @@ from app.api.auth import require_csrf_session, require_session, router
 from app.api.business import router as business_router
 from app.api.design import router as design_router
 from app.api.intake import router as intake_router
+from app.api.orders import router as orders_router
 from app.api.pricing import router as pricing_router
 from app.api.quotations import router as quotations_router
 from app.api.schemas import ErrorResponse
@@ -54,7 +55,19 @@ class AuthBodyLimitMiddleware:
         if scope["type"] != "http" or not (
             scope.get("path") == "/api/v1/auth/telegram"
             or (
-                scope.get("path", "").startswith(("/api/v1/requests", "/api/v1/design-projects", "/api/v1/owner/design-projects", "/api/v1/owner/processing-tasks", "/api/v1/owner/pricing", "/api/v1/owner/requests"))
+                scope.get("path", "").startswith(
+                    (
+                        "/api/v1/orders",
+                        "/api/v1/owner/orders",
+                        "/api/v1/owner/payment-account",
+                        "/api/v1/requests",
+                        "/api/v1/design-projects",
+                        "/api/v1/owner/design-projects",
+                        "/api/v1/owner/processing-tasks",
+                        "/api/v1/owner/pricing",
+                        "/api/v1/owner/requests",
+                    )
+                )
                 and scope.get("method") in {"POST", "PATCH", "DELETE"}
             )
         ):
@@ -66,6 +79,7 @@ class AuthBodyLimitMiddleware:
         ):
             await self.app(scope, receive, send)
             return
+        limit = 710_000 if scope["path"].startswith("/api/v1/orders/") else 32_768
         chunks: list[bytes] = []
         size = 0
         while True:
@@ -74,7 +88,7 @@ class AuthBodyLimitMiddleware:
                 return
             chunk = message.get("body", b"")
             size += len(chunk)
-            if size > 32_768:
+            if size > limit:
                 await error_response(413, "request_too_large", "Request is too large.")(
                     scope, receive, send
                 )
@@ -181,13 +195,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             unsafe = request.method not in {"GET", "HEAD", "OPTIONS"}
             opaque_origin = check_browser_headers(request.headers, settings.origin, unsafe=unsafe)
             if unsafe:
-                if (
-                    request.url.path == "/api/v1/auth/telegram"
-                    and (
-                        len(request.headers.getlist("content-type")) != 1
-                        or request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-                        != "application/json"
-                    )
+                if request.url.path == "/api/v1/auth/telegram" and (
+                    len(request.headers.getlist("content-type")) != 1
+                    or request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+                    != "application/json"
                 ):
                     raise AuthError(415, "json_required", "Authentication requires a JSON request.")
                 if opaque_origin and not (
@@ -226,4 +237,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(analysis_router)
     app.include_router(pricing_router)
     app.include_router(quotations_router)
+    app.include_router(orders_router)
     return app

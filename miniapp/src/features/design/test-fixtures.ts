@@ -50,7 +50,8 @@ export function designData(): DesignDetail {
     approved_version_id: null,
     references: [],
     working_files: [],
-    simulation_fixture: false,
+    order_exists: false,
+    work_released: false,
     linked_print_request: null,
     linked_print_item_id: null,
     customer_display_name: 'Test Customer',
@@ -64,7 +65,8 @@ export function proofData(): DesignDetail {
   data.state = 'customer_review'
   data.latest_version_id = VERSION_ID
   data.approved_scope_id = SCOPE_ID
-  data.simulation_fixture = true
+  data.order_exists = true
+  data.work_released = true
   data.scopes = [
     {
       id: SCOPE_ID,

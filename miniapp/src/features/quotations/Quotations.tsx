@@ -105,7 +105,7 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
         <p>
           {owner
             ? 'Review submitted work, prepare offers and track replies.'
-            : 'Review prices and ask the workshop about your project. No payments or orders.'}
+            : 'Review offers and ask the workshop about your project. Accepted offers create test orders.'}
         </p>
       </header>
       <div className="q-panel">
@@ -115,7 +115,7 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
             <input
               type="search"
               aria-label="Search quotations"
-              placeholder={owner ? 'Search customer, project or number' : 'Search project or number'}
+              placeholder={owner ? 'Customer, project or ID' : 'Search project or number'}
               maxLength={80}
               value={search}
               onChange={(e) => setSearch(e.target.value.replace(/[\\/]/g, ' '))}

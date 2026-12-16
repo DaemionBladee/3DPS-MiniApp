@@ -67,4 +67,6 @@ Only a generic event message and authorized Mini App link go to a positive priva
 
 ## Handoff to M09
 
-M08 stops at a committed test acceptance. M09 must revalidate the exact accepted snapshot, project, customer, stage, mode, currency, category and eligibility under locks, then create one order and one stage obligation atomically and idempotently. Payment, capacity holds, inventory, production and live gates remain outside this milestone. The pre-existing M05 simulation fixture remains separate.
+Accepting a valid test offer now creates one unpaid [stage order](STAGE_PAYMENTS.md)
+and one obligation in the same transaction. Existing pre-M09 acceptances require
+a fresh eligibility check. Design work requires verified owner release.

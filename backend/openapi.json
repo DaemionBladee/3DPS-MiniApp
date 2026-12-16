@@ -28,6 +28,43 @@
         "title": "Accept",
         "type": "object"
       },
+      "AccountDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "account_name": {
+            "maxLength": 100,
+            "minLength": 2,
+            "pattern": "^[^\\p{C}]+$",
+            "title": "Account Name",
+            "type": "string"
+          },
+          "account_number": {
+            "pattern": "^[0-9]{6,34}$",
+            "title": "Account Number",
+            "type": "string"
+          },
+          "bank_name": {
+            "maxLength": 80,
+            "minLength": 2,
+            "pattern": "^[^\\p{C}]+$",
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "bank_name",
+          "account_name",
+          "account_number"
+        ],
+        "title": "AccountDetails",
+        "type": "object"
+      },
       "AnalysisResult": {
         "properties": {
           "engine_version": {
@@ -462,6 +499,42 @@
         "title": "CatalogOption",
         "type": "object"
       },
+      "CompleteRefund": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "refund",
+            "title": "Action",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 64,
+            "minLength": 6,
+            "pattern": "^[a-zA-Z0-9 -]+$",
+            "title": "Reference",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "reference",
+          "reason"
+        ],
+        "title": "CompleteRefund",
+        "type": "object"
+      },
       "ConvertDesign": {
         "additionalProperties": false,
         "properties": {
@@ -740,6 +813,10 @@
           "item": {
             "$ref": "#/components/schemas/QueueItem"
           },
+          "order_exists": {
+            "title": "Order Exists",
+            "type": "boolean"
+          },
           "requirements": {
             "items": {
               "$ref": "#/components/schemas/Requirement"
@@ -764,6 +841,7 @@
           "customer_notes",
           "fulfillment",
           "history",
+          "order_exists",
           "can_accept",
           "server_time",
           "documents"
@@ -969,6 +1047,10 @@
             "title": "Notice",
             "type": "string"
           },
+          "order_exists": {
+            "title": "Order Exists",
+            "type": "boolean"
+          },
           "references": {
             "items": {
               "$ref": "#/components/schemas/FileMetadata"
@@ -985,10 +1067,6 @@
             },
             "title": "Scopes",
             "type": "array"
-          },
-          "simulation_fixture": {
-            "title": "Simulation Fixture",
-            "type": "boolean"
           },
           "state": {
             "enum": [
@@ -1010,6 +1088,10 @@
             "title": "Versions",
             "type": "array"
           },
+          "work_released": {
+            "title": "Work Released",
+            "type": "boolean"
+          },
           "working_files": {
             "items": {
               "$ref": "#/components/schemas/FileMetadata"
@@ -1030,7 +1112,8 @@
           "approved_version_id",
           "references",
           "working_files",
-          "simulation_fixture",
+          "order_exists",
+          "work_released",
           "linked_print_request",
           "linked_print_item_id",
           "customer_display_name"
@@ -2014,6 +2097,34 @@
         "title": "EvaluatePrice",
         "type": "object"
       },
+      "Evidence": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "submit_evidence",
+            "title": "Action",
+            "type": "string"
+          },
+          "receipt_base64": {
+            "maxLength": 699052,
+            "minLength": 1,
+            "title": "Receipt Base64",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "receipt_base64"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
       "FileMetadata": {
         "properties": {
           "download_allowed": {
@@ -2286,6 +2397,42 @@
           "review_reasons"
         ],
         "title": "Geometry",
+        "type": "object"
+      },
+      "History": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "created_at",
+          "reason"
+        ],
+        "title": "History",
         "type": "object"
       },
       "IntakeDetail": {
@@ -2733,6 +2880,394 @@
         "title": "MaterialOption",
         "type": "object"
       },
+      "OrderDetail": {
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "checkout",
+                "submit_evidence",
+                "verify",
+                "reject",
+                "hold",
+                "resume",
+                "cancel",
+                "request_refund",
+                "refund"
+              ],
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "bank_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bank_configured": {
+            "title": "Bank Configured",
+            "type": "boolean"
+          },
+          "category": {
+            "enum": [
+              "physical_goods",
+              "digital_goods"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "credited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credited At"
+          },
+          "currency": {
+            "enum": [
+              "MMK",
+              "XTR"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer": {
+            "title": "Customer",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "has_receipt": {
+            "title": "Has Receipt",
+            "type": "boolean"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/History"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "enum": [
+                  "held",
+                  "expired",
+                  "released",
+                  "firm"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold"
+          },
+          "hold_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Until"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PublicLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "mode": {
+            "const": "simulation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "payment": {
+            "enum": [
+              "unpaid",
+              "under_review",
+              "paid",
+              "disputed",
+              "refunded",
+              "cancelled"
+            ],
+            "title": "Payment",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "quotation_id": {
+            "format": "uuid",
+            "title": "Quotation Id",
+            "type": "string"
+          },
+          "quote_version": {
+            "title": "Quote Version",
+            "type": "integer"
+          },
+          "refunded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded At"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "settlement_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Reference"
+          },
+          "stage": {
+            "enum": [
+              "printing",
+              "design"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "awaiting_payment",
+              "payment_under_review",
+              "confirmed",
+              "on_hold",
+              "refund_pending",
+              "refunded",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "version",
+          "status",
+          "mode",
+          "stage",
+          "category",
+          "currency",
+          "amount",
+          "customer",
+          "title",
+          "payment",
+          "due_at",
+          "updated_at",
+          "quotation_id",
+          "quote_version",
+          "project_id",
+          "lines",
+          "notes",
+          "server_time",
+          "hold",
+          "hold_until",
+          "bank_account",
+          "bank_configured",
+          "has_receipt",
+          "settlement_reference",
+          "credited_at",
+          "refunded_at",
+          "history",
+          "actions"
+        ],
+        "title": "OrderDetail",
+        "type": "object"
+      },
+      "OrderRow": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "physical_goods",
+              "digital_goods"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "currency": {
+            "enum": [
+              "MMK",
+              "XTR"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer": {
+            "title": "Customer",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "mode": {
+            "const": "simulation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "payment": {
+            "enum": [
+              "unpaid",
+              "under_review",
+              "paid",
+              "disputed",
+              "refunded",
+              "cancelled"
+            ],
+            "title": "Payment",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "printing",
+              "design"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "awaiting_payment",
+              "payment_under_review",
+              "confirmed",
+              "on_hold",
+              "refund_pending",
+              "refunded",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "version",
+          "status",
+          "mode",
+          "stage",
+          "category",
+          "currency",
+          "amount",
+          "customer",
+          "title",
+          "payment",
+          "due_at",
+          "updated_at"
+        ],
+        "title": "OrderRow",
+        "type": "object"
+      },
+      "Orders": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "title": "Orders",
+        "type": "object"
+      },
       "OwnerEstimate": {
         "properties": {
           "acceptable": {
@@ -3026,6 +3561,10 @@
           "item": {
             "$ref": "#/components/schemas/QueueItem"
           },
+          "order_exists": {
+            "title": "Order Exists",
+            "type": "boolean"
+          },
           "requirements": {
             "items": {
               "$ref": "#/components/schemas/Requirement"
@@ -3069,6 +3608,7 @@
           "customer_notes",
           "fulfillment",
           "history",
+          "order_exists",
           "can_accept",
           "server_time",
           "username",
@@ -3227,7 +3767,7 @@
             "type": "string"
           },
           "configuration": {
-            "$ref": "#/components/schemas/PricingPolicyDefinition-Output"
+            "$ref": "#/components/schemas/StoredPricingPolicy"
           },
           "created_at": {
             "format": "date-time",
@@ -4978,6 +5518,39 @@
         "title": "Requirement",
         "type": "object"
       },
+      "Result": {
+        "properties": {
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "awaiting_payment",
+              "payment_under_review",
+              "confirmed",
+              "on_hold",
+              "refund_pending",
+              "refunded",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "version",
+          "status"
+        ],
+        "title": "Result",
+        "type": "object"
+      },
       "RetryResponse": {
         "properties": {
           "request_id": {
@@ -5041,6 +5614,40 @@
           "reason"
         ],
         "title": "RetryTask",
+        "type": "object"
+      },
+      "ReviewAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "reject",
+              "hold",
+              "resume",
+              "cancel",
+              "request_refund"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "reason"
+        ],
+        "title": "ReviewAction",
         "type": "object"
       },
       "ReviewDecision": {
@@ -5197,34 +5804,6 @@
         "title": "ScopeResponse",
         "type": "object"
       },
-      "SimulationFixture": {
-        "additionalProperties": false,
-        "properties": {
-          "confirm_simulation": {
-            "const": true,
-            "title": "Confirm Simulation",
-            "type": "boolean"
-          },
-          "expected_version": {
-            "minimum": 1.0,
-            "title": "Expected Version",
-            "type": "integer"
-          },
-          "reason": {
-            "maxLength": 500,
-            "minLength": 3,
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "required": [
-          "expected_version",
-          "confirm_simulation",
-          "reason"
-        ],
-        "title": "SimulationFixture",
-        "type": "object"
-      },
       "SimulationProfile": {
         "properties": {
           "active": {
@@ -5314,6 +5893,36 @@
           "simulation_only"
         ],
         "title": "SimulationProfile",
+        "type": "object"
+      },
+      "Start": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "checkout"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "quotation_id": {
+            "format": "uuid",
+            "title": "Quotation Id",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "quotation_id"
+        ],
+        "title": "Start",
         "type": "object"
       },
       "StatusResponse": {
@@ -5409,6 +6018,362 @@
           "available_g"
         ],
         "title": "StockFixture",
+        "type": "object"
+      },
+      "StoredPricingPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "average_power_kw": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Power Kw"
+          },
+          "complexity_multipliers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "ge": 0,
+                  "le": "1000000000000000",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 3,
+            "title": "Complexity Multipliers",
+            "type": "object"
+          },
+          "currency_code": {
+            "enum": [
+              "MMK",
+              "XTR"
+            ],
+            "title": "Currency Code",
+            "type": "string"
+          },
+          "deliverable_fee": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliverable Fee"
+          },
+          "design_per_hour": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Per Hour"
+          },
+          "electricity_per_kwh": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Per Kwh"
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/EligibilityPolicy-Output"
+          },
+          "estimate_ttl_seconds": {
+            "maximum": 86400.0,
+            "minimum": 60.0,
+            "title": "Estimate Ttl Seconds",
+            "type": "integer"
+          },
+          "gross_margin": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "0.95",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Margin"
+          },
+          "labor_per_hour": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labor Per Hour"
+          },
+          "machine_per_hour": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Per Hour"
+          },
+          "material_per_g": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "ge": 0,
+                  "le": "1000000000000000",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 8,
+            "title": "Material Per G",
+            "type": "object"
+          },
+          "minimum_total": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Total"
+          },
+          "overhead_per_hour": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Per Hour"
+          },
+          "postprocess_hours_per_item": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postprocess Hours Per Item"
+          },
+          "risk_fraction": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "0.95",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Fraction"
+          },
+          "rounding_mode": {
+            "enum": [
+              "HALF_UP",
+              "CEILING"
+            ],
+            "title": "Rounding Mode",
+            "type": "string"
+          },
+          "rounding_step": {
+            "ge": 0,
+            "le": "1000000000000000",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Rounding Step",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "setup_hours": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup Hours"
+          },
+          "shipping_flat": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "1000000000000000",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Flat"
+          },
+          "simulation_only": {
+            "const": true,
+            "default": true,
+            "title": "Simulation Only",
+            "type": "boolean"
+          },
+          "stage_kind": {
+            "enum": [
+              "printing",
+              "design"
+            ],
+            "title": "Stage Kind",
+            "type": "string"
+          },
+          "support_overhead_fraction": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "0.95",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Overhead Fraction"
+          },
+          "tax_fraction": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "0.95",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Fraction"
+          },
+          "usage_rights_fees": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "ge": 0,
+                  "le": "1000000000000000",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 3,
+            "title": "Usage Rights Fees",
+            "type": "object"
+          },
+          "waste_fraction": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": "0.95",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Fraction"
+          },
+          "zero_cost_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 15,
+            "title": "Zero Cost Reasons",
+            "type": "object"
+          }
+        },
+        "required": [
+          "stage_kind",
+          "currency_code",
+          "rounding_step",
+          "rounding_mode",
+          "estimate_ttl_seconds",
+          "risk_fraction",
+          "gross_margin",
+          "tax_fraction",
+          "minimum_total"
+        ],
+        "title": "StoredPricingPolicy",
         "type": "object"
       },
       "TaskPage": {
@@ -5585,6 +6550,70 @@
           "role"
         ],
         "title": "UserResponse",
+        "type": "object"
+      },
+      "VerifyTransfer": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "verify",
+            "title": "Action",
+            "type": "string"
+          },
+          "amount": {
+            "ge": 0,
+            "le": "1000000000000000",
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "const": "MMK",
+            "title": "Currency",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 64,
+            "minLength": 6,
+            "pattern": "^[a-zA-Z0-9 -]+$",
+            "title": "Reference",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "reference",
+          "amount",
+          "currency",
+          "reason"
+        ],
+        "title": "VerifyTransfer",
+        "type": "object"
+      },
+      "Version": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "Version",
         "type": "object"
       },
       "VersionCommand": {
@@ -7723,6 +8752,452 @@
         "summary": "Health"
       }
     },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "customer_orders_api_v1_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "awaiting_payment",
+                    "payment_under_review",
+                    "confirmed",
+                    "on_hold",
+                    "refund_pending",
+                    "refunded",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Orders"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Customer Orders",
+        "tags": [
+          "simulation-orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{rid}": {
+      "get": {
+        "operationId": "customer_order_api_v1_orders__rid__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Customer Order",
+        "tags": [
+          "simulation-orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{rid}/checkout": {
+      "post": {
+        "operationId": "checkout_api_v1_orders__rid__checkout_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "checkout": "#/components/schemas/Start",
+                    "create": "#/components/schemas/Start",
+                    "submit_evidence": "#/components/schemas/Evidence"
+                  },
+                  "propertyName": "action"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Start"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Evidence"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Checkout",
+        "tags": [
+          "simulation-orders"
+        ]
+      }
+    },
     "/api/v1/owner/auth-check": {
       "get": {
         "operationId": "owner_auth_check_api_v1_owner_auth_check_get",
@@ -8266,151 +9741,6 @@
         ]
       }
     },
-    "/api/v1/owner/design-projects/{identity}/simulation-fixture": {
-      "post": {
-        "operationId": "fixture_api_v1_owner_design_projects__identity__simulation_fixture_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "identity",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Identity",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 128,
-              "minLength": 8,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "title": "Idempotency-Key",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SimulationFixture"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DesignDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request Entity Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "Fixture",
-        "tags": [
-          "design-intake"
-        ]
-      }
-    },
     "/api/v1/owner/design-projects/{identity}/versions": {
       "post": {
         "operationId": "publish_api_v1_owner_design_projects__identity__versions_post",
@@ -8553,6 +9883,827 @@
         "summary": "Publish",
         "tags": [
           "design-intake"
+        ]
+      }
+    },
+    "/api/v1/owner/orders": {
+      "get": {
+        "operationId": "owner_orders_api_v1_owner_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "awaiting_payment",
+                    "payment_under_review",
+                    "confirmed",
+                    "on_hold",
+                    "refund_pending",
+                    "refunded",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Orders"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Owner Orders",
+        "tags": [
+          "simulation-orders"
+        ]
+      }
+    },
+    "/api/v1/owner/orders/{rid}": {
+      "get": {
+        "operationId": "owner_order_api_v1_owner_orders__rid__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Owner Order",
+        "tags": [
+          "simulation-orders"
+        ]
+      }
+    },
+    "/api/v1/owner/orders/{rid}/receipt": {
+      "get": {
+        "operationId": "evidence_api_v1_owner_orders__rid__receipt_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Evidence",
+        "tags": [
+          "simulation-orders"
+        ]
+      }
+    },
+    "/api/v1/owner/orders/{rid}/verification": {
+      "post": {
+        "operationId": "verification_api_v1_owner_orders__rid__verification_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "cancel": "#/components/schemas/ReviewAction",
+                    "hold": "#/components/schemas/ReviewAction",
+                    "refund": "#/components/schemas/CompleteRefund",
+                    "reject": "#/components/schemas/ReviewAction",
+                    "request_refund": "#/components/schemas/ReviewAction",
+                    "resume": "#/components/schemas/ReviewAction",
+                    "verify": "#/components/schemas/VerifyTransfer"
+                  },
+                  "propertyName": "action"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ReviewAction"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VerifyTransfer"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CompleteRefund"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Verification",
+        "tags": [
+          "simulation-orders"
+        ]
+      }
+    },
+    "/api/v1/owner/payment-account": {
+      "get": {
+        "operationId": "payment_account_api_v1_owner_payment_account_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AccountDetails"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Payment Account Api V1 Owner Payment Account Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Payment Account",
+        "tags": [
+          "simulation-orders"
+        ]
+      },
+      "post": {
+        "operationId": "publish_account_api_v1_owner_payment_account_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Publish Account",
+        "tags": [
+          "simulation-orders"
         ]
       }
     },

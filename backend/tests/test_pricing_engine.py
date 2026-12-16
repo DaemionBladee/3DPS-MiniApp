@@ -209,13 +209,13 @@ def test_design_hours_scope_revisions_rights_and_integral_xtr_are_independent():
         dict(permitted_revisions=0),
     )
     assert no_revisions.total < result.total
-    assert p.currency_code == "XTR" and policy().currency_code == "MMK"
+    assert p.currency_code == "MMK" and policy().currency_code == "MMK"
 
 
 @pytest.mark.parametrize(
     "change",
     [
-        {"currency_code": "MMK"},
+        {"currency_code": "XTR"},
         {"currency_code": "XTR", "rounding_step": "2"},
         {"design_per_hour": "0"},
         {"complexity_multipliers": {}},

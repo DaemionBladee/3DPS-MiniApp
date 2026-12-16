@@ -34,7 +34,7 @@ const decisions = {
   ],
   accept: [
     'Accept quotation',
-    'Record acceptance of this simulation offer. No order will be created, no payment will be taken and no work will begin.',
+    'Record acceptance of this simulation offer. This creates a test order. No real money is collected and no work begins.',
     '',
   ],
   decline: [
@@ -248,7 +248,8 @@ function Guidance({ review, owner }: { review: Review; owner: boolean }) {
     case 'accepted':
       return (
         <p>
-          Accepted {doc?.accepted_at && date(doc.accepted_at)}. No order, payment or production was started.
+          Accepted {doc?.accepted_at && date(doc.accepted_at)}. Only a simulation order can use this
+          acceptance.
         </p>
       )
     case 'rejected':
@@ -503,6 +504,19 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
                 </b>
                 <p>{message.message}</p>
               </div>
+            )}
+            {state === 'accepted' && doc && (review.order_exists || !owner) && (
+              <Link
+                className="button button--primary"
+                to={
+                  (owner ? '/owner' : '/app') +
+                  '/orders/' +
+                  id +
+                  (review.order_exists ? '' : '/payment?offer=' + doc.id)
+                }
+              >
+                {review.order_exists ? 'View order' : 'Prepare test order'}
+              </Link>
             )}
             {!editing && !offer && controls}
           </section>

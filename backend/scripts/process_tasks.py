@@ -31,7 +31,7 @@ async def run() -> None:
             if not re.fullmatch("sha256:[0-9a-f]{64}", args.seed_image):
                 raise ValueError("Approve an immutable local image ID, never a tag")
             output = await command(
-                "run", "--rm", *container_arguments(args.seed_image), "--probe=base"
+                "run", "--rm", *container_arguments(args.seed_image), "--probe=base", timeout=60
             )
             probe = json.loads(output)
             if probe.get("engine_version") != "2.5.0+UNKNOWN" or "probe" not in probe:

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { runOpaqueOriginIntegration } from './ios-auth-integration.mjs'
 import { runPricingIntegration } from './pricing-integration.mjs'
 import { runAnalysisIntegration } from './analysis-integration.mjs'
-import { runDesignIntegration } from './design-integration.mjs'
+import { runOrderIntegration, runPrintCheckout } from './order-integration.mjs'
+import { runDesignIntegration, runProofIntegration } from './design-integration.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -368,7 +369,7 @@ try {
     { name: 'triangle.stl', mimeType: 'application/octet-stream', buffer: stl },
     { name: 'triangle.obj', mimeType: 'application/octet-stream', buffer: obj },
   ])
-  await expect(page.getByText('Format checked', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('Format checked', { exact: true })).toHaveCount(2, { timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   for (let index = 1; index <= 2; index++) {
@@ -384,7 +385,7 @@ try {
   }
   await page.reload()
   await page.getByRole('heading', { name: 'Your printing draft' }).waitFor()
-  await expect(page.getByText('Format checked', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('Format checked', { exact: true })).toHaveCount(2, { timeout: 15_000 })
   const recovered = await (await customer.request.get(`${origin}/api/v1/requests/${printingId}/intake`)).json()
   assert(recovered.items.length === 2 && recovered.items.every(item => item.specification.unit_confirmed && item.specification.material_key === 'dev-pla'), 'Draft models and autosaved settings must survive WebView reload.')
   await page.getByRole('button', { name: '3. Fulfillment', exact: true }).click()
@@ -432,12 +433,19 @@ try {
   const analysis = await (await owner.request.get(`${origin}/api/v1/requests/${printingId}/analysis`)).json()
   assert(analysis.state === 'pending' && analysis.processing_available === false, 'Pending analysis must never claim a running or completed worker.')
   console.log('PASS 10/10: Owner queue, special requirements, private download and pending-analysis inspection.')
+  let processNext
   if (process.env.M06_TEST_WORKER_IMAGE && !useContainerApi) {
-    await runAnalysisIntegration({ page, ownerPage, customer, owner, origin, printingId, backendDirectory, directory, databaseUrl, image: process.env.M06_TEST_WORKER_IMAGE })
+    processNext = await runAnalysisIntegration({ page, ownerPage, customer, owner, origin, printingId, backendDirectory, directory, databaseUrl, image: process.env.M06_TEST_WORKER_IMAGE })
   } else console.log('M06 real worker browser flow not requested; baseline intake remains pending.')
-  await runDesignIntegration({ page, ownerPage, customer, owner, origin, frontend })
+  const designId = await runDesignIntegration({ page, ownerPage, customer, owner, origin, frontend })
   await runPricingIntegration({ page, ownerPage, customer, owner, origin, printingId })
   await runQuotationIntegration({ page, ownerPage, customer, origin, frontend })
+  await runOrderIntegration({ page, ownerPage, customer, origin, frontend })
+  const linked = await runProofIntegration({ page, ownerPage, customer, owner, origin, frontend, designId, stl })
+  if (processNext) {
+    await processNext()
+    await runPrintCheckout({ page, ownerPage, customer, origin, frontend, id: linked })
+  }
   await customer.close()
   await owner.close()
 
@@ -470,11 +478,11 @@ try {
   console.log('PASS shared WebView: verified account changes replace the previous workspace in both directions.')
   await forged.close()
   await runOpaqueOriginIntegration({ browser, origin, installTelegramPresentation, signedLaunch, observed: opaqueRequests })
-  console.log(`M02–M08 real-stack integration: ${process.env.M06_TEST_WORKER_IMAGE && !useContainerApi ? 21 : 20} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
+  console.log(`M02–M09 real-stack integration: ${processNext ? 23 : 21} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
   if (useContainerApi) console.log('Container API mode PASS: packaged application used; caller owns container cleanup.')
 } catch (error) {
   // Assertion/selector diagnostics contain no signed proofs or credential values.
-  console.error(`M02–M05 real-stack integration FAILED: ${error instanceof Error ? error.message : 'unknown test failure'}`)
+  console.error(`M02–M09 real-stack integration FAILED: ${error instanceof Error ? error.message : 'unknown test failure'}`)
   process.exitCode = 1
 } finally {
   if (browser) await browser.close().catch(() => {})

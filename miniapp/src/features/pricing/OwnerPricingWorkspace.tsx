@@ -48,6 +48,42 @@ export function OwnerPricingWorkspace() {
       setBusy(false)
     }
   }
+  const prepareResources = async () => {
+    setBusy(true)
+    try {
+      const template = await apiRequest<components['schemas']['PricingPolicyDefinition-Output']>(
+        '/owner/pricing/hypothetical-policy?stage_kind=printing',
+      )
+      const profiles = template.eligibility?.approved_profile_ids ?? []
+      if (!profiles.length) {
+        setMessage('Set up an active simulation slicing profile before reserving printer time.')
+        return
+      }
+      setFixture(
+        JSON.stringify(
+          {
+            simulation_only: true,
+            ttl_seconds: 3600,
+            stock: ['dev-pla', 'dev-petg'].flatMap((material_key) =>
+              ['dev-white', 'dev-black'].map((color_key) => ({
+                material_key,
+                color_key,
+                available_g: '1000',
+              })),
+            ),
+            capacity: profiles.map((profile_id) => ({ profile_id, available_seconds: 28800 })),
+          },
+          null,
+          2,
+        ),
+      )
+      setMessage('Review the mock budget below and enter a reason before publishing. It expires in one hour.')
+    } catch {
+      setMessage('Could not load simulation profiles. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
   const publish = async (kind: 'policy' | 'fixture') => {
     setBusy(true)
     setMessage(null)
@@ -160,7 +196,7 @@ export function OwnerPricingWorkspace() {
               }}
             >
               <option value="printing">Physical printing · MMK</option>
-              <option value="design">Digital design simulation · XTR</option>
+              <option value="design">Design simulation · MMK</option>
             </select>
             <Button
               variant="secondary"
@@ -183,6 +219,14 @@ export function OwnerPricingWorkspace() {
               value={policy}
               onChange={(event) => setPolicy(event.target.value)}
             />
+            <h3>Printing checkout</h3>
+            <p>
+              Publish a mock budget before estimating a print. Changing it invalidates open estimates. The
+              sample allows 1 kg per material and color, and 8 hours per active profile.
+            </p>
+            <Button variant="secondary" onClick={() => void prepareResources()}>
+              Prepare mock stock and capacity
+            </Button>
             <label htmlFor="pricing-fixture-json">Simulation stock and capacity JSON</label>
             <textarea
               id="pricing-fixture-json"

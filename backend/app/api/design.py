@@ -16,7 +16,6 @@ from app.api.design_schemas import (
     ReviewProof,
     ScopeAgreement,
     ScopeCommand,
-    SimulationFixture,
 )
 from app.api.intake import StorageDependency
 from app.api.intake_schemas import VersionCommand
@@ -161,21 +160,6 @@ async def agree(
     storage: StorageDependency,
 ) -> DesignDetail:
     return await design_command(factory, settings, principal, identity, key, "agree", body, storage)
-
-
-@router.post("/owner/design-projects/{identity}/simulation-fixture", response_model=DesignDetail)
-async def fixture(
-    identity: UUID,
-    body: SimulationFixture,
-    key: CommandKey,
-    principal: BusinessPrincipalDependency,
-    settings: SettingsDependency,
-    factory: FactoryDependency,
-    storage: StorageDependency,
-) -> DesignDetail:
-    return await design_command(
-        factory, settings, principal, identity, key, "fixture", body, storage
-    )
 
 
 @router.post("/owner/design-projects/{identity}/versions", response_model=DesignDetail)

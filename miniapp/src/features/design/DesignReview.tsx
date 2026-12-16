@@ -14,7 +14,6 @@ type ReviewProps = {
 }
 
 function OwnerDesignTools({ data, disabled, run, transfer }: ReviewProps) {
-  const [fixtureConfirmed, setFixtureConfirmed] = useState(false)
   const files = [
     ...data.working_files,
     ...data.versions.flatMap((version) =>
@@ -24,7 +23,7 @@ function OwnerDesignTools({ data, disabled, run, transfer }: ReviewProps) {
   const fileChoices = Array.from(new Map(files.map((file) => [file.id, file])).values())
   return (
     <>
-      {data.request.status === 'submitted' && !data.linked_print_request && (
+      {data.request.status === 'submitted' && !data.order_exists && !data.linked_print_request && (
         <Card>
           <ScopeEditor
             combined={data.request.service_type === 'design_and_print'}
@@ -33,39 +32,7 @@ function OwnerDesignTools({ data, disabled, run, transfer }: ReviewProps) {
           />
         </Card>
       )}
-      {data.state === 'awaiting_payment' && (
-        <Card>
-          <h2>Explicit simulation fixture</h2>
-          <p>
-            No quote or payment service exists yet. This fixture simulates an accepted test quote and a paid
-            design stage; it cannot authorize live work or printing.
-          </p>
-          <label className="print-checkbox">
-            <input
-              type="checkbox"
-              checked={fixtureConfirmed}
-              onChange={(event) => setFixtureConfirmed(event.target.checked)}
-            />
-            I confirm this is a simulation with no real funds
-          </label>
-          <Button
-            disabled={disabled || !fixtureConfirmed}
-            onClick={() =>
-              run(
-                'simulation-fixture',
-                {
-                  confirm_simulation: true,
-                  reason: 'Owner explicitly activated the simulation-only quote and paid design fixture.',
-                },
-                true,
-              )
-            }
-          >
-            Start simulation-paid fixture
-          </Button>
-        </Card>
-      )}
-      {data.simulation_fixture &&
+      {data.work_released &&
         !data.linked_print_request &&
         ['designing', 'customer_review', 'approved'].includes(data.state) && (
           <Card>
@@ -137,6 +104,27 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
           </article>
         ))}
       </Card>
+      {data.order_exists && !data.work_released && (
+        <Card>
+          <h2>Design order</h2>
+          <p>Proof work is locked. Open the order to review payment status and next steps.</p>
+          <Link className="print-back" to={(owner ? '/owner' : '/app') + '/orders/' + data.request.id}>
+            View design order
+          </Link>
+        </Card>
+      )}
+      {!data.order_exists && data.state === 'awaiting_payment' && (
+        <Card>
+          <h2>Design payment</h2>
+          <p>
+            Accept the quotation, then upload a simulated bank transfer screenshot. Work opens after the owner
+            verifies the stage.
+          </p>
+          <Link className="print-back" to={(owner ? '/owner' : '/app') + '/quotations/' + data.request.id}>
+            Review quotation
+          </Link>
+        </Card>
+      )}
       {owner && <OwnerDesignTools key={data.approved_scope_id} {...props} />}
       <Card id="proofs">
         <h2>Published proof versions</h2>
@@ -168,7 +156,7 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
           </article>
         ))}
       </Card>
-      {!owner && data.state === 'customer_review' && latest && (
+      {!owner && data.work_released && data.state === 'customer_review' && latest && (
         <Card>
           <h2>Review exact proof version {latest.number}</h2>
           <label htmlFor="design-feedback">Customer feedback</label>
@@ -222,6 +210,7 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
             </Link>
           )}
           {owner &&
+            data.work_released &&
             data.state === 'approved' &&
             latest?.manufacturing_ready &&
             !data.linked_print_request && (

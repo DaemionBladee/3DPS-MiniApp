@@ -8,7 +8,12 @@ Design projects are created with design-stage requests; legacy drafts initialize
 explicitly. Brief/scope/proof/review/conversion commands reuse existing session,
 CSRF, Origin, expected-version and idempotency conventions. Owner publishes proofs
 and derives one linked printing draft; customer reviews exact current versions.
-The delivery/quotation/payment endpoints below remain unimplemented plans.
+## Implemented quotation and payment contracts
+
+Use [M08 quotations](QUOTATIONS.md) and the [M09 API table](STAGE_PAYMENTS.md#api-and-integrity)
+for current routes. The OpenAPI export defines exact request bodies. Simulated
+bank transfer screenshots use the checkout command. Owner verification is mandatory.
+Separate provider callbacks, live payment and delivery APIs below are proposals.
 
 
 M02 authentication, M03 project/request APIs and M04 private printing intake
@@ -130,7 +135,7 @@ Never let the JSON above be a source of server authority; user/role is resolved 
 ```
 This example is a **simulation offer**, not a payable quote. An endpoint may instead return `test_estimate` (**no accept/pay actions**). Live `binding_offer` quotes require `BINDING_QUOTES_ENABLED` and category-specific checks; changing feature flags must never promote simulation records. Digital-stage live checkout uses `XTR` integral units where Telegram Stars applies.
 
-## Telegram Stars provider event contract (M09)
+## Historical provider proposal excluded from manual checkout
 - For approved digital-stage live checkout, the bot/backend issues an invoice tied to one immutable obligation and validates `pre_checkout_query` before answering it **within 10 seconds** (Telegram requirement): buyer, invoice payload, current obligation, amount, XTR currency, category, mode and expiry. Reject new checkout if stage/quote/approval is stale; never perform slow slicing inside the pre-checkout handler.
 - Fulfillment/payment authorization is **not** inferred from opening an invoice, closing the payment UI, or a client callback. Persist a verified `successful_payment` update with Telegram charge ID, amount, currency, buyer and obligation mapping; deduplicate provider updates.
 - Maintain the required owner verification/release gate after provider success until the business explicitly approves a different policy. Implement Stars refund events distinctly from manual physical-goods payment evidence.
