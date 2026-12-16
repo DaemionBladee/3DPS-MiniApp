@@ -293,7 +293,7 @@ function Detail({ id, owner, session }: Props & { id: string }) {
             <dl className="order-summary">
               {!design && (
                 <div>
-                  <dt>Mock stock & capacity</dt>
+                  <dt>Filament & test capacity</dt>
                   <dd>
                     {o.hold === 'held' && o.hold_until
                       ? 'Until ' + date(o.hold_until)

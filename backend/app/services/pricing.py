@@ -28,6 +28,7 @@ from app.pricing.policies import PricingPolicyDefinition, checksum
 from app.pricing.sources import build_sources
 from app.services.auth import Principal, require_owner
 from app.services.requests import locked_request, record_event
+from app.services.stock_levels import estimate_stock
 from app.services.transactions import execute_command
 
 
@@ -115,6 +116,10 @@ async def evaluate_request(
             "version": policy_row.version,
             "checksum": policy_row.checksum,
         }
+        if availability and row.stage_kind == "printing":
+            stock = await estimate_stock(db, now)
+            availability = availability.model_copy(update={"stock": stock})
+            source["filament"] = [s.model_dump(mode="json") for s in stock]
         digest = checksum(source)
         previous = await db.scalar(
             select(PricingEstimate)
@@ -261,6 +266,10 @@ async def stale_reasons(
                 "version": policy.version,
                 "checksum": policy.checksum,
             }
+            # The estimate documents point-in-time stock. Stock changes (including
+            # this order's own hold) are checked independently at checkout.
+            if "filament" in estimate.source_snapshot:
+                source["filament"] = estimate.source_snapshot["filament"]
             if checksum(source) != estimate.source_sha256:
                 reasons.append("source_or_availability_changed")
         except (ValueError, KeyError, AuthError):

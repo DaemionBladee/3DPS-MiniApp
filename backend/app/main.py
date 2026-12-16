@@ -20,6 +20,7 @@ from app.api.auth import require_csrf_session, require_session, router
 from app.api.business import router as business_router
 from app.api.design import router as design_router
 from app.api.intake import router as intake_router
+from app.api.inventory import router as inventory_router
 from app.api.orders import router as orders_router
 from app.api.pricing import router as pricing_router
 from app.api.quotations import router as quotations_router
@@ -59,6 +60,7 @@ class AuthBodyLimitMiddleware:
                     (
                         "/api/v1/orders",
                         "/api/v1/owner/orders",
+                        "/api/v1/owner/inventory",
                         "/api/v1/owner/payment-account",
                         "/api/v1/requests",
                         "/api/v1/design-projects",
@@ -238,4 +240,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pricing_router)
     app.include_router(quotations_router)
     app.include_router(orders_router)
+    app.include_router(inventory_router)
     return app

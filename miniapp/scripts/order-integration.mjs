@@ -110,7 +110,7 @@ export async function runOrderIntegration({ page, ownerPage, customer, origin, f
 export async function runPrintCheckout({ page, ownerPage, customer, origin, frontend, id }) {
   await ownerPage.goto(origin + '/owner')
   await button(ownerPage, 'Load pricing workspace').click()
-  await button(ownerPage, 'Prepare mock stock and capacity').click()
+  await button(ownerPage, 'Prepare test capacity').click()
   await ownerPage.getByLabel('Configuration review reason').fill('Synthetic workshop test schedule')
   const publish = ownerPage.waitForResponse(
     (r) => r.request().method() === 'POST' && r.url().endsWith('/availability-fixtures'),
@@ -157,7 +157,7 @@ export async function runPrintCheckout({ page, ownerPage, customer, origin, fron
   await expect(page.getByText('Reserved', { exact: true })).toBeVisible()
   await expect(page.getByText('Matched the synthetic transfer.')).toHaveCount(0)
   console.log(
-    'PASS M09 physical: separate MMK order, mock stock and time, transfer evidence and owner verification.',
+    'PASS M09 physical: separate MMK order, ledger stock and simulated time, transfer evidence and owner verification.',
   )
 }
 

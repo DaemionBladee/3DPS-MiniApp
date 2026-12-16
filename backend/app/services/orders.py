@@ -48,6 +48,7 @@ from app.services.order_records import conflict, log, materialize
 from app.services.pricing import require_simulation
 from app.services.quotations import authorize, basis, clock
 from app.services.requests import locked_request
+from app.services.reservations import expire, release_stock
 from app.services.transactions import execute_command
 
 
@@ -183,7 +184,7 @@ async def checkout(
     ):
         raise conflict(
             "hold_unavailable",
-            "Mock stock or capacity is unavailable. Ask the workshop to review it.",
+            "Filament or test capacity is unavailable. Ask the workshop to review it.",
         )
     if isinstance(body, Start):
         if not s.assigned:
@@ -237,7 +238,7 @@ async def release(db: AsyncSession, s: Stage, row: ServiceRequest, user: User, r
             design.state = "designing"
     else:
         if not await simulation_holds.available(
-            db, o, estimate, await clock(db), reserve=renew, renew=renew
+            db, o, estimate, await clock(db), reserve=renew, renew=renew, actor=user.id
         ):
             return False
         hold = await db.get(MockHold, o.id)
@@ -285,6 +286,8 @@ async def review(
         if not await release(db, s, row, user, False):
             pause(o)
             if h:
+                await expire(db, await clock(db))
+                await release_stock(db, o.id, user.id, "Settlement on hold")
                 h.status = "released"
             return "settlement_held"
     elif action == "hold":
@@ -327,6 +330,7 @@ async def review(
     else:
         raise conflict()
     if h and o.status in {"refund_pending", "cancelled", "refunded"}:
+        await release_stock(db, o.id, user.id, action)
         h.status = "released"
     return action
 

@@ -100,7 +100,7 @@ All milestones are scoped to be small enough for Codex to complete in reviewed P
 A valid acceptance creates one order and obligation per stage. New simulation
 orders use MMK. Owner-managed bank details, required transfer screenshots and
 manual verification replace the original provider proposal. Printing checkout
-requires a bounded mock stock and capacity hold.
+now reserves filament from the M10 ledger and holds simulated capacity.
 
 **Acceptance**
 Only the owner can credit the exact amount against a unique transaction.
@@ -113,6 +113,8 @@ remain disabled. See [the operating guide](STAGE_PAYMENTS.md).
 **Dependencies:** M03, M07, M09  
 **Deliverables:** Materials/variants/spools, stock movement ledger, procurement, corrections, reservations, release and waste/actual use; minimum stock alerts; stock reconciliation.  
 **Acceptance:** Concurrent reservations never oversell stock; provisional checkout holds expire/release or are atomically promoted to firm on verified printing-stage payment; paid but unassignable jobs remain on owner hold rather than silently consuming stock; waste, retries and remaining weight reconcile; all adjustments audited.
+
+See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPORT.md).
 
 ### M11 — Hybrid printer scheduling and owner assignment
 **Dependencies:** M06, M09, M10  

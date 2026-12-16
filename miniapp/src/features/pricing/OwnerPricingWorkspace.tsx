@@ -64,13 +64,6 @@ export function OwnerPricingWorkspace() {
           {
             simulation_only: true,
             ttl_seconds: 3600,
-            stock: ['dev-pla', 'dev-petg'].flatMap((material_key) =>
-              ['dev-white', 'dev-black'].map((color_key) => ({
-                material_key,
-                color_key,
-                available_g: '1000',
-              })),
-            ),
             capacity: profiles.map((profile_id) => ({ profile_id, available_seconds: 28800 })),
           },
           null,
@@ -221,24 +214,24 @@ export function OwnerPricingWorkspace() {
             />
             <h3>Printing checkout</h3>
             <p>
-              Publish a mock budget before estimating a print. Changing it invalidates open estimates. The
-              sample allows 1 kg per material and color, and 8 hours per active profile.
+              Receive filament in Stock. Publish simulated printer time before estimating a print. Changing
+              the time budget invalidates open estimates. The sample allows 8 hours per active profile.
             </p>
             <Button variant="secondary" onClick={() => void prepareResources()}>
-              Prepare mock stock and capacity
+              Prepare test capacity
             </Button>
-            <label htmlFor="pricing-fixture-json">Simulation stock and capacity JSON</label>
+            <label htmlFor="pricing-fixture-json">Simulation capacity JSON</label>
             <textarea
               id="pricing-fixture-json"
               className="pricing-json"
               spellCheck={false}
-              placeholder={'{"simulation_only":true,"ttl_seconds":3600,"stock":[],"capacity":[]}'}
+              placeholder={'{"simulation_only":true,"ttl_seconds":3600,"capacity":[]}'}
               value={fixture}
               onChange={(event) => setFixture(event.target.value)}
             />
             <p>
-              Stock entries: material_key, color_key, available_g (decimal string or null). Capacity entries:
-              exact approved profile_id, available_seconds (integer or null). Empty entries mean unknown.
+              Each entry needs an approved profile_id and available_seconds. Only the spool ledger supplies
+              stock.
             </p>
             <label htmlFor="pricing-reason">Configuration review reason</label>
             <textarea

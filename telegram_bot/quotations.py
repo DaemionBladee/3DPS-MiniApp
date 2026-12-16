@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.database.business_models import NotificationOutbox, ServiceRequest
 from app.database.models import User
+from app.pricing.configuration import configuration_lock
 from app.services.quotations import OWNER_ALERTS, clock, expire_one
+from app.services.reservations import expire
 
 MESSAGES = {
     "review": "A new request is ready for review.",
@@ -92,6 +94,9 @@ async def deliver_one(db: AsyncSession, bot: Bot, settings: Settings) -> bool:
 async def consume(factory: async_sessionmaker[AsyncSession], bot: Bot, settings: Settings) -> None:
     while True:
         try:
+            async with factory.begin() as db:
+                await configuration_lock(db)
+                await expire(db, await clock(db))
             async with factory.begin() as db:
                 expired = await expire_one(db)
             async with factory.begin() as db:

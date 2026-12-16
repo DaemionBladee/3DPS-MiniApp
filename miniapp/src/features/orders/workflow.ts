@@ -83,7 +83,7 @@ export function guidance(o: Order, owner: boolean) {
     case 'confirmed':
       return design
         ? 'Payment verified. The agreed design scope is ready for proof work.'
-        : 'Payment verified and mock resources reserved. Printer assignment is still required. No job has started.'
+        : 'Payment verified and filament reserved with test capacity. Printer assignment is still required. No job has started.'
     case 'on_hold':
       return o.history[0]?.action === 'settlement_held'
         ? 'The credit was recorded but resources were unavailable. The workshop must reserve again or refund the full amount.'

@@ -1,4 +1,15 @@
-import { ClipboardList, CircleHelp, FileText, FolderClosed, House, LogOut, Moon, Sun, X } from 'lucide-react'
+import {
+  Boxes,
+  ClipboardList,
+  CircleHelp,
+  FileText,
+  FolderClosed,
+  House,
+  LogOut,
+  Moon,
+  Sun,
+  X,
+} from 'lucide-react'
 import { useRef } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useTelegram } from '../../integrations/telegram/TelegramProvider'
@@ -48,11 +59,33 @@ export function AppShell({ owner }: { owner: boolean }) {
             >
               <ClipboardList /> Orders
             </Link>
-            <button aria-label="How it works" onClick={() => guide.current?.showModal()}>
+            {owner && (
+              <Link
+                to="/owner/inventory"
+                aria-current={location.pathname.startsWith('/owner/inventory') ? 'page' : undefined}
+              >
+                <Boxes />
+                Stock
+              </Link>
+            )}
+            <button
+              className={owner ? 'owner-guide' : undefined}
+              aria-label="How it works"
+              onClick={() => guide.current?.showModal()}
+            >
               <CircleHelp />
               <span className="guide-label">How it works</span>
             </button>
           </nav>
+          {owner && (
+            <button
+              className="icon-button compact-guide"
+              aria-label="How it works"
+              onClick={() => guide.current?.showModal()}
+            >
+              <CircleHelp />
+            </button>
+          )}
           {telegram.source === 'mock' && (
             <div className="preview-controls">
               <button

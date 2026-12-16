@@ -350,3 +350,12 @@ input::file-selector-button { border-radius: 10px; background: var(--app-panel);
  .primary-nav .guide-label { font-size: 0; }
  .primary-nav .guide-label::after { content: "Help"; font-size: 10.5px; }
 }
+.icon-button.compact-guide { display: none; }
+@media (max-width: 1100px) {
+  .primary-nav .owner-guide { display: none; }
+  .icon-button.compact-guide { display: inline-flex; margin-left: auto; }
+  .top-row:has(.compact-guide) { gap: 8px; }
+  .top-row:has(.compact-guide) .account-name { display: none; }
+}
+.stock-warning { display:flex; gap:12px; align-items:center; border-radius:14px; padding:16px; background:#fff1cf; color:#704806; font-size:14px; font-weight:750; }
+.stock-warning span { flex:1; }

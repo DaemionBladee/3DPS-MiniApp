@@ -1,5 +1,11 @@
 # HTTP API contract — proposal for FastAPI + React
 
+## Implemented M10 owner inventory
+
+See the [inventory API](INVENTORY.md#owner-api) for owner-only spool receipts, adjustments,
+usage, reorder thresholds and paginated history. The printing checkout command coordinates
+ledger stock and simulated printer time. No live checkout is enabled.
+
 ## Implemented M05 design contract
 
 Actual design endpoints, payloads, private-file purposes and simulation guards

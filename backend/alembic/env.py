@@ -12,6 +12,7 @@ from app.database import (
     business_models,  # noqa: F401 -- register M03 metadata
     design_models,  # noqa: F401 - register M05 metadata
     intake_models,  # noqa: F401 - register M04 metadata
+    inventory_models,  # noqa: F401 - M10 stock and reservations
     payment_models,  # noqa: F401 - M09 stage orders and ledger
     pricing_models,  # noqa: F401 - register M07 metadata
     quotation_models,  # noqa: F401 - register quotation metadata

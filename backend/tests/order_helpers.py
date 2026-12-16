@@ -4,7 +4,7 @@ import io
 from PIL import Image
 
 from tests.api_helpers import command, headers
-from tests.signing import OWNER_ID
+from tests.signing import CUSTOMER_ID, OWNER_ID
 from tests.test_pricing_api import calculate, configure
 from tests.test_quotations import send
 
@@ -45,12 +45,12 @@ async def act_on_order(client, rid, auth, action, version, *, code=200, key=None
     return r.json()
 
 
-async def accept_order(client, owner, rid, basis=None):
+async def accept_order(client, owner, rid, basis=None, *, customer_id=CUSTOMER_ID):
     result = await calculate(client, owner, rid, basis)
     assert result.status_code == 201, result.text
     await send(client, rid, owner, "approve", 0, estimate_id=result.json()["estimate_id"])
     await send(client, rid, owner, "publish", 1, 1)
-    customer = await headers(client)
+    customer = await headers(client, customer_id)
     await send(client, rid, customer, "accept", 2, 1)
     return customer, await view(client, rid)
 

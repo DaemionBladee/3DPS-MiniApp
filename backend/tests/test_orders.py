@@ -8,6 +8,7 @@ from app.analysis.orchestrator import process_one
 from app.database.analysis_models import SlicerProfile
 from app.database.payment_models import Credit
 from tests.api_helpers import command, headers
+from tests.inventory_helpers import receive
 from tests.order_helpers import (
     ACCOUNT,
     BASE,
@@ -84,6 +85,7 @@ async def test_manual_design_payment_required_and_refund(client, app):
     async with app.state.session_factory() as db:
         assert await db.scalar(text("SELECT count(*) FROM payment_credits")) == 0
         assert await db.scalar(text("SELECT count(*) FROM simulation_holds")) == 0
+        assert await db.scalar(text("SELECT count(*) FROM material_reservations")) == 0
     owner = await headers(client, OWNER_ID)
     await act_on_order(client, rid, owner, "release", 3, code=422, reason="Skip proof")
     await act_on_order(client, rid, owner, "verify", 3, code=422, **(verify | dict(currency="XTR")))
@@ -161,6 +163,8 @@ async def prints(client, app, sandbox, count=1, stock="5000"):
         ids.append(data["request"]["id"])
         assert await process_one(app.state.session_factory, app.state.storage, sandbox, "m09-test")
     owner, _ = await configure(client)
+    if stock != "0":
+        await receive(client, owner, grams=stock)
     await set_account(client, owner)
     async with app.state.session_factory() as db:
         profiles = (await db.scalars(select(SlicerProfile.id))).all()
@@ -173,7 +177,7 @@ async def prints(client, app, sandbox, count=1, stock="5000"):
             "configuration": {
                 "ttl_seconds": 3600,
                 "stock": [
-                    {"material_key": "dev-pla", "color_key": "dev-white", "available_g": stock}
+                    {"material_key": "dev-pla", "color_key": "dev-white", "available_g": "100000"}
                 ],
                 "capacity": [{"profile_id": str(p), "available_seconds": 100000} for p in profiles],
             },
@@ -281,9 +285,38 @@ async def test_concurrent_reference_unique(client, app, sandbox):
 
 async def test_no_stock_blocks_checkout(client, app, sandbox):
     customer, [o] = await prints(client, app, sandbox, stock="0")
+    rid = o["order_id"]
+
+    async def checkout(auth, code):
+        await act_on_order(
+            client, rid, auth, "checkout", 1, quotation_id=o["quotation_id"], code=code
+        )
+
+    # A large legacy pricing fixture and incompatible spools cannot authorize stock.
+    await checkout(customer, 409)
+    owner = await headers(client, OWNER_ID)
+    await receive(client, owner, label="BLACK", color_key="dev-black")
+    await receive(client, owner, label="WIDE", diameter_mm="2.85")
+    await checkout(await headers(client), 409)
+    async with app.state.session_factory() as db:
+        assert await db.scalar(text("SELECT count(*) FROM material_reservations")) == 0
+        assert await db.scalar(text("SELECT count(*) FROM simulation_holds")) == 0
+    sid = await receive(client, await headers(client, OWNER_ID))
+    await checkout(await headers(client), 200)
     await act_on_order(
-        client, o["order_id"], customer, "checkout", 1, quotation_id=o["quotation_id"], code=409
+        client,
+        rid,
+        await headers(client, OWNER_ID),
+        "cancel",
+        2,
+        reason="Cancelled before transfer",
     )
+    async with app.state.session_factory() as db:
+        assert (
+            await db.execute(
+                text("SELECT spool_id::text, status, remaining_grams FROM material_reservations")
+            )
+        ).one() == (sid, "released", 0)
 
 
 async def test_receipt_preview_is_private_and_tracks_the_current_submission(client):

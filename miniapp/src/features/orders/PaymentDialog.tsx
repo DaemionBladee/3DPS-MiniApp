@@ -11,7 +11,8 @@ import { actionName, explain, total, type Action, type Order, type Command } fro
 const errors: Record<string, string> = {
   duplicate_payment:
     'This receipt or transaction was already used. Check the original payment before continuing.',
-  hold_unavailable: 'Mock materials or printer time are unavailable. Ask the workshop to check capacity.',
+  hold_unavailable:
+    'Filament or test printer time is unavailable. Ask the workshop to check stock and capacity.',
   blocked_release: 'The stage is still blocked. Review availability and scope before trying again.',
   estimate_changed: 'Pricing or scope has changed. The workshop needs to review this request.',
   amount_mismatch: 'Enter the exact full amount. Partial and excess transfers cannot be verified.',

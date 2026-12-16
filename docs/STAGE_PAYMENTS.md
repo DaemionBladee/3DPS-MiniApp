@@ -74,7 +74,8 @@ can filter by status and see the event history under **Order activity**.
 ## Printing prerequisites
 
 Before estimating, configure a printing policy, run authoritative slicing and
-publish a stock and capacity fixture in the owner's simulation pricing workspace.
+publish a capacity fixture in the owner's simulation pricing workspace. Receive
+matching filament in [Stock](INVENTORY.md). The ledger supplies all printing reservations.
 A new fixture invalidates outstanding estimates. A provisional reservation ends
 at the earliest of 15 minutes, fixture expiry, estimate expiry or checkout
 deadline. If it lapses before submission, reserve again. If a transfer settles
@@ -88,7 +89,7 @@ no stock or printer requirement.
 | --- | --- |
 | Awaiting payment | Customer opens eligible checkout and uploads proof. Owner can pause or cancel. |
 | Under review | Owner checks a transfer, rejects the screenshot or pauses review. |
-| Confirmed | Design proof work can begin. A print order has mock resources reserved. No printer starts. |
+| Confirmed | Design proof work can begin. A print order has firm stock and simulated capacity. No printer starts. |
 | On hold | Resume the previous review or recheck a paid stage. Only unpaid orders can be cancelled. |
 | Refund pending | Work is blocked. Mock resources are released. Owner records a separate refund transaction. |
 | Refunded or cancelled | Terminal. Original screenshots, credits, refunds and audit events remain. |

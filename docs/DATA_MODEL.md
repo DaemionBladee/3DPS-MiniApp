@@ -1,5 +1,12 @@
 # Database design — logical PostgreSQL schema
 
+## Implemented inventory schema
+
+Revision `0010_inventory` adds materials, material_variants, suppliers, filament_spools,
+material_reservations, inventory_events, inventory_movements and material_consumptions.
+The [ledger guide](INVENTORY.md) covers balances, shared usage identity and recovery.
+Spool availability is derived. Production job references remain future work.
+
 ## Implemented stage payment schema
 
 Revision `0009_manual_transfers` adds immutable `bank_accounts` and

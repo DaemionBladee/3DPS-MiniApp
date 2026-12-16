@@ -580,8 +580,7 @@ async def test_m07_upgrade_preserves_auth_and_prior_history_and_guards_recovery(
         run_migration(migration_database, "upgrade", "head")
         async with engine.begin() as db:
             assert (
-                await db.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0009_manual_transfers"
+                await db.scalar(text("SELECT version_num FROM alembic_version")) == "0010_inventory"
             )
             assert await db.scalar(text("SELECT token_hash FROM sessions")) == "a" * 64
             assert await db.scalar(text("SELECT id FROM users")) == identity
@@ -630,5 +629,59 @@ async def test_m07_upgrade_preserves_auth_and_prior_history_and_guards_recovery(
         async with engine.begin() as db:
             assert await db.scalar(text("SELECT count(*) FROM pricing_policies")) == 1
             assert await db.scalar(text("SELECT count(*) FROM sessions")) == 1
+    finally:
+        await engine.dispose()
+
+
+async def test_inventory_upgrade_and_populated_downgrade_guard(migration_database):
+    run_migration(migration_database, "upgrade", "0009_manual_transfers")
+    engine = create_async_engine(migration_database, hide_parameters=True)
+    try:
+        async with engine.begin() as db:
+            owner = await db.scalar(
+                text(
+                    "INSERT INTO users(telegram_id,display_name,role) VALUES (921,'Test Workshop','owner') RETURNING id"
+                )
+            )
+        run_migration(migration_database, "upgrade", "0010_inventory")
+        async with engine.begin() as db:
+            assert await db.scalar(text("SELECT count(*) FROM materials")) == 2
+            assert await db.scalar(text("SELECT count(*) FROM inventory_movements")) == 0
+            variant = await db.scalar(
+                text("""
+                INSERT INTO material_variants(material_key,color_key,brand,grade,diameter_mm,minimum_g)
+                VALUES ('dev-pla','dev-white','Synthetic','standard',1.75,100) RETURNING id
+            """)
+            )
+            spool = await db.scalar(
+                text("""
+                INSERT INTO filament_spools(label,variant_id,purchased_grams,cost_total,location)
+                VALUES ('TEST-01',:variant,700,0,'Rack A') RETURNING id
+            """),
+                {"variant": variant},
+            )
+            event = await db.scalar(
+                text("""
+                INSERT INTO inventory_events(actor_id,variant_id,spool_id,kind,grams,reason)
+                VALUES (:owner,:variant,:spool,'opening_stock',700,'Opening count') RETURNING id
+            """),
+                {"variant": variant, "owner": owner, "spool": spool},
+            )
+            await db.execute(
+                text("""
+                INSERT INTO inventory_movements(event_id,spool_id,kind,delta_grams)
+                VALUES (:event,:spool,'opening_stock',700)
+            """),
+                {"event": event, "spool": spool},
+            )
+        with pytest.raises(subprocess.CalledProcessError) as failure:
+            run_migration(migration_database, "downgrade", "0009_manual_transfers")
+        assert b"Refusing to erase inventory history" in failure.value.stderr
+        async with engine.begin() as db:
+            assert (
+                await db.scalar(text("SELECT version_num FROM alembic_version")) == "0010_inventory"
+            )
+            assert await db.scalar(text("SELECT sum(delta_grams) FROM inventory_movements")) == 700
+            assert await db.scalar(text("SELECT actor_id FROM inventory_events")) == owner
     finally:
         await engine.dispose()

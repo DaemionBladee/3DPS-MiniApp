@@ -145,7 +145,7 @@ class AuditLog(Base):
             name="ck_audit_target",
         ),
         CheckConstraint(
-            "(actor_kind='user' AND actor_user_id IS NOT NULL AND system_actor IS NULL) OR (actor_kind='system' AND actor_user_id IS NULL AND system_actor IN ('analysis-orchestrator','quotation-clock'))",
+            "(actor_kind='user' AND actor_user_id IS NOT NULL AND system_actor IS NULL) OR (actor_kind='system' AND actor_user_id IS NULL AND system_actor IN ('analysis-orchestrator','quotation-clock','inventory-migration'))",
             name="ck_audit_actor",
         ),
     )

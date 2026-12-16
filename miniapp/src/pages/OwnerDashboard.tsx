@@ -1,4 +1,17 @@
-import { ClipboardList, FilePenLine, Layers3, ScanLine, Settings2, LockKeyhole } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { base, type Schema } from '../features/inventory/stock'
+import { apiRequest } from '../lib/api/client'
+import {
+  AlertTriangle,
+  ChevronRight,
+  ClipboardList,
+  FilePenLine,
+  Layers3,
+  ScanLine,
+  Settings2,
+  LockKeyhole,
+} from 'lucide-react'
 import { OwnerPricingWorkspace } from '../features/pricing/OwnerPricingWorkspace'
 import { ProcessingQueue } from '../features/analysis/ProcessingQueue'
 import { DesignQueue } from '../features/design/DesignQueue'
@@ -47,6 +60,14 @@ const tools = [
 
 export default function OwnerDashboard() {
   const { session } = useAuth()
+  const stock = useQuery({
+    queryKey: ['stock', session?.user.id, 'alerts'],
+    enabled: session?.user.role === 'owner',
+    queryFn: ({ signal }) => apiRequest<Schema['StockPage']>(`${base}?limit=1&low=true`, { signal }),
+    staleTime: 15000,
+    refetchInterval: 60000,
+  })
+  const low = stock.data?.low_variants ?? 0
   return (
     <div className="dashboard owner">
       <section className="owner-intro" aria-labelledby="owner-title">
@@ -64,6 +85,15 @@ export default function OwnerDashboard() {
         </div>
         <img src="/studio/layers.webp" alt="" />
       </section>
+      {low > 0 && (
+        <Link className="stock-warning" to={base + '?low=true'}>
+          <AlertTriangle size={19} />
+          <span>
+            {low} filament {low === 1 ? 'variant is' : 'variants are'} low on stock
+          </span>
+          <ChevronRight size={18} />
+        </Link>
+      )}
       <section id="projects" tabIndex={-1} aria-label="Workshop tools">
         <div className="section-heading">
           <h2>Work queues</h2>

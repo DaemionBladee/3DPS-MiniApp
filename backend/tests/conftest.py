@@ -71,7 +71,11 @@ async def clean_database(migrated_database: str) -> AsyncIterator[str]:
         actual = await connection.scalar(text("SELECT current_database()"))
         if not isinstance(actual, str) or not actual.startswith("3dps_test"):
             raise RuntimeError("Refusing cleanup outside a disposable test database")
-        await connection.execute(text("TRUNCATE TABLE sessions, users, auth_rate_limits CASCADE"))
+        await connection.execute(
+            text(
+                "TRUNCATE TABLE material_variants, suppliers, sessions, users, auth_rate_limits CASCADE"
+            )
+        )
     try:
         yield migrated_database
     finally:

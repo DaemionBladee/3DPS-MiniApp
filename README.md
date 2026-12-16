@@ -1,6 +1,11 @@
 # 3DPS-MiniApp
 
-Telegram-first 3D printing and custom design workspace. **M09 adds separate
+Telegram-first 3D printing and custom design workspace. **M10 adds owner inventory,
+spool-level holds and audited filament usage.** See the [inventory guide](docs/INVENTORY.md)
+for receipt, checkout and upgrade instructions. The [M10 report](docs/M10_IMPLEMENTATION_REPORT.md)
+records the validation results and remaining release gates.
+
+**M09 adds separate
 stage orders, manual bank transfers and test refunds.** Customers upload
 a simulated MMK transfer screenshot. Only the owner can verify payment. Live quotes,
 real charges and production remain disabled.

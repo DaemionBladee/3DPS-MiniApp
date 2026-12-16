@@ -13,6 +13,7 @@ import { PresentationGate } from './PresentationGate'
 import { ServiceConnection } from './ServiceConnection'
 
 const CustomerDashboard = lazy(() => import('../pages/CustomerDashboard'))
+const Inventory = lazy(() => import('../features/inventory/Inventory'))
 const Orders = lazy(() => import('../features/orders/Orders'))
 const Quotations = lazy(() => import('../features/quotations/Quotations'))
 const OwnerDashboard = lazy(() => import('../pages/OwnerDashboard'))
@@ -74,7 +75,7 @@ function RoutePresentation() {
     const section = location.pathname.split('/')[2]
     void navigate(
       section &&
-        ['quotations', 'orders', 'payments'].includes(section) &&
+        ['quotations', 'orders', 'payments', 'inventory'].includes(section) &&
         location.pathname.startsWith(home + '/' + section + '/')
         ? home + '/' + section
         : home,
@@ -132,6 +133,14 @@ function RoutePresentation() {
         />
         {owner ? (
           <>
+            <Route
+              path="owner/inventory/:spoolId?"
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <Inventory />
+                </Suspense>
+              }
+            />
             <Route path="owner/designs/:designId" element={<DesignPage owner />} />
             <Route path="owner/design-requests/:requestId" element={<DesignPage owner />} />
             <Route path="owner/requests/:requestId" element={<PrintRequestPage owner />} />

@@ -52,10 +52,10 @@ requirements, noncritical use and ordinary tolerances; adequate lead time; valid
 closed geometry, build fit and no unresolved warnings. Special notes or unknown
 requirements force review. Missing threshold configuration is unknown, never pass.
 
-Stock and capacity use independently versioned **simulation fixtures** with TTLs.
-They aggregate required grams including allowances and serial seconds per profile.
-Missing, expired, insufficient or zero availability cannot pass. Fixtures do not
-create reservations, inventory or scheduling records. They cannot authorize checkout.
+M10 reads filament availability from the [spool ledger](INVENTORY.md) and
+serial seconds per profile from a versioned simulation capacity fixture with a TTL.
+Legacy fixture stock is ignored. Missing, expired, insufficient or zero availability
+cannot pass. Only checkout can create holds.
 
 The M06 `self_intersections_not_checked` warning remains unresolved and forces
 review. Simulation/uncalibrated presentation warnings alone are acknowledged
@@ -99,7 +99,7 @@ original body and idempotency key; explicit reload permits a new command.
 Owner dashboard → Load pricing workspace → select stage → explicitly load the
 hypothetical template → review/edit policy JSON and reason → publish a simulation
 version. Decimal values are JSON strings; null means unknown. The same workspace
-publishes stock/capacity fixture JSON, separately from the pricing policy. No
+publishes capacity fixture JSON, separately from the pricing policy. No
 commercial policy is activated automatically. Large policy editors are a technical
 Owner tool for this milestone; there is no customer-facing configuration JSON.
 
@@ -130,12 +130,9 @@ Use backup/forward migration for production recovery. Empty M07 state can be
 removed by guarded downgrade in a disposable database; nonempty pricing or new
 confirmation fields block destructive downgrade. Preserve immutable history.
 
-M08 may introduce separately typed simulation_offer issuance and acceptance. A
-future binding_offer must map to live operational mode through approved launch
-and payment gates; a test_estimate cannot be updated into either offer kind.
-M09 payment obligations, M10 stock holds and M11 capacity/assignment do not exist
-here. No orders, quote acceptance, payments, model release, slicer execution from
-pricing APIs or physical printer control is added.
+M08 and M09 provide separate simulated quotation and payment workflows.
+M10 reserves spool stock at checkout. Pricing APIs never initiate checkout,
+start a printer or convert test estimates into binding offers.
 
 Cost components can be inserted only in the transaction creating their estimate;
 SQL rejects later appends, including zero-valued additions. A currency rounding

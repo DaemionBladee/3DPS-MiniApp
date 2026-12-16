@@ -224,7 +224,7 @@ def evaluate(
         check(
             "stock_" + material + "_" + color,
             None if available is None else available >= need,
-            "Current mock stock must cover the complete material requirement; no hold is created.",
+            "Available filament must cover the material requirement. Checkout reserves stock.",
         )
     for profile, seconds_needed in sorted(capacity_needs.items()):
         available_seconds = capacities.get(profile)

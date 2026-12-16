@@ -113,28 +113,41 @@ describe('real cookie authentication and role boundaries', () => {
     'shows only the owner workshop for an owner opening %s',
     async (path) => {
       telegramLaunch()
-      const fetcher = vi.fn().mockResolvedValue(Response.json(testSession('owner')))
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(Response.json(testSession('owner')))
+        .mockResolvedValueOnce(Response.json({ low_variants: 2 }))
       vi.stubGlobal('fetch', fetcher)
       mount(path)
       expect(await screen.findByRole('heading', { name: 'Your workshop, at a glance.' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Workshop' })).toHaveAttribute('href', '/owner')
       expect(screen.queryByRole('link', { name: /Customer workspace|My projects/ })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Start a project' })).not.toBeInTheDocument()
-      expect(fetcher).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('link', { name: 'Stock' })).toHaveAttribute('href', '/owner/inventory')
+      expect(await screen.findByRole('link', { name: /2 filament variants are low/ })).toHaveAttribute(
+        'href',
+        '/owner/inventory?low=true',
+      )
+      expect(fetcher).toHaveBeenCalledTimes(2)
+      expect(fetcher.mock.calls[1]?.[0]).toBe('/api/v1/owner/inventory?limit=1&low=true')
     },
   )
 
-  it.each(['/', '/owner/requests/123', '/OWNER/designs/123', '/owner/design-requests/123'])(
-    'shows only the customer studio for a customer opening %s',
-    async (path) => {
-      const fetcher = vi.fn().mockResolvedValue(Response.json(testSession()))
-      vi.stubGlobal('fetch', fetcher)
-      mount(path)
-      expect(await screen.findByRole('button', { name: 'Start a project' })).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /Queues|Workshop/ })).not.toBeInTheDocument()
-      expect(fetcher).toHaveBeenCalledTimes(1)
-    },
-  )
+  it.each([
+    '/',
+    '/owner/requests/123',
+    '/OWNER/designs/123',
+    '/owner/design-requests/123',
+    '/owner/inventory',
+    '/owner/inventory/123',
+  ])('shows only the customer studio for a customer opening %s', async (path) => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json(testSession()))
+    vi.stubGlobal('fetch', fetcher)
+    mount(path)
+    expect(await screen.findByRole('button', { name: 'Start a project' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Queues|Workshop|Stock/ })).not.toBeInTheDocument()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
 
   it('revokes logout through the CSRF-protected API and clears private cache without auto-login', async () => {
     telegramLaunch()
