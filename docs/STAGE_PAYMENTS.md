@@ -10,6 +10,18 @@ With Stars disabled, live digital checkout remains unavailable. The MMK design
 exercise is a simulation only. Live physical and combined payments also remain
 disabled pending the [launch checks](PAYMENTS_COMPLIANCE.md).
 
+## Read the payment status
+
+The customer order shows **Transfer → Review → Verified**. Sending a screenshot
+moves the order to review. Only the owner's decision can record a credit. A
+declined screenshot appears under **Previous submission** so the customer can
+correct the proof without making another transfer. A hold, cancellation or
+refund has its own status and explanation in place of the transfer steps.
+
+The owner can select **Needs review** in **Orders & payments** to show only
+orders awaiting a decision. Select it again to clear the filter. Both roles
+can filter by status and see the event history under **Order activity**.
+
 ## Set up the receiving account
 
 1. Sign in as the owner. Open **Orders → Bank details**.
@@ -26,22 +38,32 @@ disabled pending the [launch checks](PAYMENTS_COMPLIANCE.md).
    MMK totals, obligations and approvals.
 2. For design, choose **View bank details**. For printing, choose **Reserve
    stock & capacity**. Check the exact amount, bank, account holder and number.
-   The copy button copies the account number as displayed.
+   Choose **Copy** beside the account number. If clipboard access is blocked,
+   press and hold the number to copy it manually.
 3. Choose **Upload screenshot** and select a synthetic PNG or JPEG up to 8 MB.
-   Check the preview, then choose **Send for review**. The app prepares a
-   smaller image locally. The server validates a static image of at most four
-   megapixels and 512 KiB and stores a sanitized JPEG privately.
-4. The order shows **Under review**. No credit or work authorization exists
-   until the owner verifies the transfer. Check back using **Refresh order**.
+   An enlarged preview opens automatically. Zoom in to check the details,
+   then tap **Back to form**. You can replace the image or reopen it with
+   **View full size**. The screenshot stays on your device until you choose
+   **Send for review**. The app prepares a smaller image locally. The server
+   validates a static image of at most four megapixels and 512 KiB and stores
+   a sanitized JPEG privately.
+4. The order shows **Under review**. Reopen **Payment screenshot** from your
+   order at any time, including after confirmation. Only you and the owner
+   can view this image. If you replace it, the preview shows the newest submission.
+   Check back using **Refresh order**.
    If declined, review the reason and submit a corrected screenshot while
    checkout is open. An expired order requires a new request.
 
 ## Review the transfer
 
-1. As owner, open **Orders** and select an order under review. View the
-   screenshot in **Verify transfer** or download it for inspection.
-2. Compare it against the simulated bank statement. Check the destination and
-   exact amount. Enter the settled MMK amount, unique bank reference and
+1. As owner, open **Orders** and select an order under review. Open **Payment
+   screenshot** from the order or inside **Verify transfer**. Use **Zoom in**
+   to read details. Closing the viewer preserves your entries. Confirmation
+   stays disabled until the screenshot loads. If loading fails, use **Retry
+   preview**. If the order changed, close the form and refresh the order.
+2. In **Verify transfer**, compare the receiving bank, account number and
+   expected amount with the simulated bank statement. Enter the settled MMK
+   amount from the statement, the unique bank reference and
    internal verification note. **Confirm payment** records a single immutable
    credit. Matching a screenshot alone is insufficient. References ignore
    spaces, case and hyphens. Repeated screenshots and credits are blocked.
@@ -84,7 +106,12 @@ Retry an unchanged request with its original key after losing a response.
 | GET `/orders/{rid}`, `/owner/orders/{rid}` | Stage, quotation, actions, bank details when applicable and recent history |
 | POST `/orders/{rid}/checkout` | Customer checkout and mandatory screenshot submission. The create action is limited to still-valid legacy MMK acceptances. |
 | POST `/owner/orders/{rid}/verification` | Owner verification, rejection, hold, resume, cancellation or refund |
-| GET `/owner/orders/{rid}/receipt` | Owner-only download of the current screenshot |
+| GET `/orders/{rid}/receipt` | Customer preview of the current screenshot for their own order |
+| GET `/owner/orders/{rid}/receipt` | Owner preview and download of the current screenshot |
+
+Both endpoints return private JPEGs with `Cache-Control: no-store`. The Mini App
+sends the current order `?version=` on each request. A version mismatch returns
+HTTP 409 so the user can refresh before reviewing a replacement.
 
 Back up retained data before applying `alembic upgrade head` and `alembic check`.
 Revision `0009_manual_transfers` adds immutable account revisions and per-order

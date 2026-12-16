@@ -61,19 +61,46 @@ async def customer_order(
         return await order_views.detail(db, principal.user, False, rid)
 
 
-@router.get("/owner/orders/{rid}/receipt", response_class=Response)
-async def evidence(
-    rid: UUID, principal: PrincipalDependency, factory: FactoryDependency
+async def receipt_response(
+    rid: UUID,
+    principal: PrincipalDependency,
+    factory: FactoryDependency,
+    *,
+    owner: bool,
+    version: int | None,
 ) -> Response:
     async with factory() as db:
-        data = await order_views.receipt(db, principal.user, rid)
-        if not data:
-            raise AuthError(404, "receipt_missing", "No receipt available.")
-        return Response(
-            content=data,
-            media_type="image/jpeg",
-            headers={"Content-Disposition": 'attachment; filename="test-receipt.jpg"'},
-        )
+        data = await order_views.receipt(db, principal.user, rid, owner=owner, version=version)
+    if not data:
+        raise AuthError(404, "receipt_missing", "No receipt available.")
+    return Response(
+        content=data,
+        media_type="image/jpeg",
+        headers={
+            "Content-Disposition": 'inline; filename="transfer-proof.jpg"',
+            "Cross-Origin-Resource-Policy": "same-origin",
+        },
+    )
+
+
+@router.get("/orders/{rid}/receipt", response_class=Response)
+async def customer_receipt(
+    rid: UUID,
+    principal: PrincipalDependency,
+    factory: FactoryDependency,
+    version: int | None = None,
+) -> Response:
+    return await receipt_response(rid, principal, factory, owner=False, version=version)
+
+
+@router.get("/owner/orders/{rid}/receipt", response_class=Response)
+async def evidence(
+    rid: UUID,
+    principal: PrincipalDependency,
+    factory: FactoryDependency,
+    version: int | None = None,
+) -> Response:
+    return await receipt_response(rid, principal, factory, owner=True, version=version)
 
 
 @router.post("/orders/{rid}/checkout")

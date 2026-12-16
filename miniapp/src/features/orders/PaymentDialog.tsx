@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { ImagePlus, LockKeyhole, ShieldCheck, X, Send } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { ApiError, apiRequest } from '../../lib/api/client'
-import { Screenshot } from './Screenshot'
+import { Recipient } from './BankAccount'
+import { ReceiptPreview, Screenshot } from './Screenshot'
 import { prepareScreenshot } from './prepareScreenshot'
 import { numberFor } from '../quotations/shared'
 import { actionName, explain, total, type Action, type Order, type Command } from './workflow'
@@ -40,13 +42,15 @@ export function PaymentDialog({
   const [busy, setBusy] = useState(false)
   const [error, fail] = useState('')
   const [changed, block] = useState(false)
+  const [proofReady, setProofReady] = useState(false)
+  const awaitingProof = (action === 'verify' || action === 'submit_evidence') && !proofReady
   const [screenshot, select] = useState<File>()
   const reference = action === 'verify' || action === 'refund'
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
   async function send(form: FormData) {
-    if (sending.current || stale || changed) return
+    if (sending.current || stale || changed || awaitingProof) return
     sending.current = true
     setBusy(true)
     fail('')
@@ -100,11 +104,13 @@ export function PaymentDialog({
       setBusy(false)
     }
   }
+  const verifying = action === 'verify'
+  const uploading = action === 'submit_evidence'
   const danger = ['cancel', 'reject', 'refund', 'request_refund'].includes(action)
   return (
     <dialog
       ref={dialog}
-      className="sheet quotes"
+      className={'sheet quotes payment-sheet' + (verifying ? ' verification-sheet' : '')}
       aria-labelledby="payment-title"
       onClose={close}
       onCancel={(e) => {
@@ -112,99 +118,147 @@ export function PaymentDialog({
       }}
     >
       <form
-        className="q-stack"
+        className="payment-form"
         onSubmit={(e) => {
           e.preventDefault()
           void send(new FormData(e.currentTarget))
         }}
       >
-        <div>
-          <div className="eyebrow">Simulation · #{numberFor(o.order_id)}</div>
-          <h2 id="payment-title">{actionName(action, o)}</h2>
-        </div>
-        <div className="q-notice">
-          <b>{o.title}</b>
-          <div className="q-amount">{total(o)}</div>
-        </div>
-        <p>{explain(action, o)}</p>
-        {action === 'verify' && <Screenshot orderId={o.order_id} />}
-        {action === 'verify' && (
-          <label>
-            Settled amount in MMK
-            <input
-              name="amount"
-              inputMode="numeric"
-              required
-              pattern="[1-9][0-9]{0,15}"
-              placeholder="Full amount"
-            />
-          </label>
-        )}
-        {reference && (
-          <label>
-            {action === 'refund' ? 'Refund reference' : 'Transfer reference'}
-            <input
-              name="reference"
-              autoComplete="off"
-              placeholder="Test reference"
-              required
-              minLength={6}
-              maxLength={64}
-              pattern="[A-Za-z0-9 \-]+"
-            />
-          </label>
-        )}
-        {action === 'submit_evidence' && (
-          <label>
-            Transfer screenshot
-            <input
-              name="receipt"
-              required
-              type="file"
-              onChange={(event) => {
-                fail('')
-                const file = event.target.files?.[0]
-                if (file && (file.size > 8388608 || !['image/png', 'image/jpeg'].includes(file.type))) {
-                  select(undefined)
-                  fail('Choose a PNG or JPEG screenshot up to 8 MB.')
-                  event.target.value = ''
-                } else select(file)
-              }}
-              accept="image/png,image/jpeg"
-            />
-            <small>PNG or JPEG · Up to 8 MB</small>
-            {screenshot && <Screenshot file={screenshot} />}
-          </label>
-        )}
-        {owner && (
-          <label>
-            {['cancel', 'hold', 'reject', 'request_refund'].includes(action)
-              ? 'Reason visible to customer'
-              : 'Internal verification note'}
-            <textarea name="reason" required minLength={4} maxLength={500} rows={3} />
-          </label>
-        )}
-        {(error || stale) && (
-          <p role="alert">{stale ? 'This order changed. Close and review it again.' : error}</p>
-        )}
-        <div className="q-actions">
-          <Button
-            type="submit"
-            className={danger ? 'q-danger' : ''}
-            disabled={busy || stale || changed || (action === 'submit_evidence' && !screenshot)}
+        <header className="payment-form-heading">
+          <div>
+            <div className="eyebrow">Simulation · Order #{numberFor(o.order_id)}</div>
+            <h2 id="payment-title">{actionName(action, o)}</h2>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close form"
+            disabled={busy}
+            onClick={close}
           >
-            {busy
-              ? 'Recording…'
-              : action === 'submit_evidence'
-                ? 'Send for review'
-                : action === 'verify'
-                  ? 'Confirm payment'
-                  : 'Confirm'}
-          </Button>
-          <Button variant="ghost" disabled={busy} onClick={close}>
-            {changed || stale ? 'Close' : 'Go back'}
-          </Button>
+            <X />
+          </button>
+        </header>
+        <div className="payment-form-body">
+          <div className="payment-evidence">
+            <div className="payment-reference">
+              <small>{verifying ? o.customer : o.title}</small>
+              <strong>{total(o)}</strong>
+              {verifying && o.bank_account && <Recipient account={o.bank_account} />}
+            </div>
+            {verifying && <ReceiptPreview order={o} onReady={setProofReady} />}
+          </div>
+          <div className="payment-inputs">
+            {verifying && (
+              <h3 className="payment-caption">
+                <ShieldCheck size={18} />
+                Statement details
+              </h3>
+            )}
+            <p>{explain(action, o)}</p>
+            {verifying && (
+              <label>
+                Settled amount in MMK
+                <input
+                  name="amount"
+                  inputMode="numeric"
+                  required
+                  pattern="[1-9][0-9]{0,15}"
+                  placeholder="Enter credited amount"
+                  autoComplete="off"
+                />
+              </label>
+            )}
+            {reference && (
+              <label>
+                {action === 'refund' ? 'Refund reference' : 'Transfer reference'}
+                <input
+                  name="reference"
+                  autoComplete="off"
+                  placeholder={verifying ? 'Bank transaction ID' : 'Test reference'}
+                  required
+                  minLength={6}
+                  maxLength={64}
+                  pattern="[A-Za-z0-9 \-]+"
+                />
+              </label>
+            )}
+            {uploading && (
+              <label className={'file-drop' + (screenshot ? ' selected' : '')}>
+                <ImagePlus size={23} />
+                <span>
+                  {screenshot ? 'Replace screenshot' : 'Choose screenshot'}
+                  <small>PNG or JPEG · Up to 8 MB</small>
+                </span>
+                <input
+                  aria-label="Transfer screenshot"
+                  disabled={busy}
+                  name="receipt"
+                  required
+                  type="file"
+                  onChange={(event) => {
+                    fail('')
+                    setProofReady(false)
+                    const file = event.target.files?.[0]
+                    if (file && (file.size > 8388608 || !['image/png', 'image/jpeg'].includes(file.type))) {
+                      select(undefined)
+                      fail('Choose a PNG or JPEG screenshot up to 8 MB.')
+                      event.target.value = ''
+                    } else select(file)
+                  }}
+                  accept="image/png,image/jpeg"
+                />
+              </label>
+            )}
+            {screenshot && <Screenshot beforeSubmit file={screenshot} onReady={setProofReady} />}
+            {owner && (
+              <label>
+                {['cancel', 'hold', 'reject', 'request_refund'].includes(action)
+                  ? 'Reason visible to customer'
+                  : 'Internal verification note'}
+                <textarea
+                  name="reason"
+                  placeholder={verifying ? 'How did you verify this transfer?' : 'Add a reason'}
+                  required
+                  minLength={4}
+                  maxLength={500}
+                  rows={2}
+                />
+              </label>
+            )}
+            {verifying && (
+              <small className="private-hint">
+                <LockKeyhole size={14} />
+                Reference and note are private to the workshop.
+              </small>
+            )}
+          </div>
         </div>
+        <footer className="payment-form-footer">
+          {(error || stale) && (
+            <p role="alert">{stale ? 'This order changed. Close and review it again.' : error}</p>
+          )}
+          <div className="payment-buttons">
+            <Button variant="ghost" disabled={busy} onClick={close}>
+              {changed || stale ? 'Close' : 'Go back'}
+            </Button>
+            <Button
+              type="submit"
+              className={danger ? 'q-danger' : ''}
+              disabled={busy || stale || changed || awaitingProof}
+            >
+              {!busy && verifying && <ShieldCheck size={17} />}
+              {!busy && uploading && <Send size={16} />}
+              {busy
+                ? 'Recording…'
+                : action === 'submit_evidence'
+                  ? 'Send for review'
+                  : action === 'verify'
+                    ? 'Confirm payment'
+                    : 'Confirm'}
+            </Button>
+          </div>
+        </footer>
       </form>
     </dialog>
   )

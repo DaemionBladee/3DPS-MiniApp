@@ -1,0 +1,251 @@
+.sheet.payment-sheet {
+  padding: 0;
+  width: min(94vw, 480px);
+  overflow: hidden;
+  --inset: 24px;
+}
+.sheet.verification-sheet {
+  width: min(94vw, 900px);
+}
+.payment-form {
+  max-height: calc(min(95dvh, var(--tg-viewport-stable-height, 95dvh)) - var(--safe-top));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.payment-form-heading,
+.payment-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.payment-form-heading {
+  padding: 20px var(--inset) 18px;
+  border-bottom: 1px solid var(--app-line);
+}
+.payment-form-heading h2 {
+  font-size: 22px;
+  margin-top: 5px;
+}
+.payment-form-heading button {
+  flex: none;
+}
+.payment-form-body {
+  display: grid;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--inset);
+  gap: 16px;
+}
+.payment-evidence,
+.payment-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.payment-reference {
+  background: var(--app-panel-soft);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 3px;
+}
+.payment-reference > strong {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.recipient-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--app-accent);
+}
+.recipient-line strong {
+  display: block;
+  margin-top: 4px;
+  font:
+    600 16px ui-monospace,
+    monospace;
+  color: var(--app-text);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.payment-body > .recipient-line {
+  border: 1px solid var(--app-line);
+  border-radius: 14px;
+  padding: 14px;
+}
+.payment-reference .recipient-line {
+  border-top: 1px solid var(--app-line);
+  margin-top: 8px;
+  padding-top: 12px;
+}
+.payment-inputs .private-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.payment-inputs :is(input:not([type='file']), textarea),
+.bank-settings input {
+  background: var(--app-panel);
+  border-color: color-mix(in srgb, var(--app-text) 20%, transparent);
+}
+.payment-inputs label.file-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  cursor: pointer;
+  padding: 26px 12px;
+  background: color-mix(in srgb, var(--app-accent-soft) 50%, var(--app-panel));
+  border: 1.5px dashed color-mix(in srgb, var(--app-accent) 60%, var(--app-panel));
+  color: var(--app-accent);
+  text-align: center;
+  border-radius: 14px;
+  gap: 10px;
+}
+.payment-inputs .file-drop.selected {
+  flex-direction: row;
+  text-align: left;
+  padding: 12px;
+}
+.file-drop small {
+  font-weight: 500;
+  margin-top: 2px;
+}
+.file-drop input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.file-drop:focus-within {
+  outline: 3px solid var(--app-accent);
+  outline-offset: 3px;
+}
+.payment-form-footer {
+  border-top: 1px solid var(--app-line);
+  padding: 16px var(--inset) calc(16px + var(--safe-bottom));
+}
+.payment-form-footer [role='alert'] {
+  margin-bottom: 12px;
+}
+.payment-buttons {
+  justify-content: flex-end;
+}
+.payment-buttons .q-danger {
+  background: var(--danger);
+  color: var(--app-panel);
+}
+.payment-buttons .button--ghost {
+  color: var(--app-muted);
+}
+.payment-inputs .proof-card.expanded,
+.payment-evidence .proof-card.expanded {
+  background: var(--app-panel);
+  gap: 10px;
+  padding: 12px;
+}
+.payment-evidence .proof-card img {
+  background: var(--app-panel-soft);
+  max-height: 36dvh;
+}
+@media (min-width: 780px) {
+  .verification-sheet .payment-form-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+  .verification-sheet .payment-inputs {
+    border-left: 1px solid var(--app-line);
+    padding-left: 28px;
+  }
+  .verification-sheet .payment-evidence {
+    align-self: start;
+  }
+}
+@media (max-width: 779px) {
+  .sheet.verification-sheet {
+    width: min(94vw, 520px);
+  }
+  .payment-evidence .proof-card.expanded img {
+    max-height: 22dvh;
+  }
+  .verification-sheet .payment-reference {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+  }
+  .verification-sheet .payment-reference .recipient-line {
+    width: 100%;
+    margin-top: 4px;
+    padding-top: 8px;
+  }
+  .verification-sheet .payment-reference > strong {
+    font-size: 21px;
+  }
+  .payment-evidence .proof-card.expanded {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    padding: 9px;
+  }
+  .payment-evidence .proof-card.expanded img {
+    grid-column: auto;
+    width: 64px;
+    height: 64px;
+  }
+}
+@media (max-width: 600px) {
+  .sheet.payment-sheet {
+    width: 100%;
+    --inset: calc(18px + var(--safe-side));
+    margin-bottom: 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .payment-form-heading {
+    padding-block: 16px;
+  }
+  .payment-form-heading h2 {
+    font-size: 21px;
+  }
+  .payment-inputs,
+  .payment-evidence {
+    gap: 13px;
+  }
+  .payment-form-body {
+    gap: 14px;
+  }
+  .payment-form-footer {
+    padding-top: 12px;
+  }
+  .payment-buttons .button {
+    padding-inline: 12px;
+  }
+  .payment-buttons .button[type='submit'] {
+    flex: 1;
+  }
+  .payment-buttons {
+    gap: 6px;
+  }
+  .payment-reference {
+    padding: 13px;
+  }
+  .payment-inputs .proof-card.expanded img {
+    max-height: 24dvh;
+  }
+}
+@media (max-height: 490px) {
+  .sheet.payment-sheet {
+    overflow: auto;
+  }
+  .payment-form {
+    max-height: none;
+    display: block;
+  }
+}

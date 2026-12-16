@@ -8,7 +8,21 @@ import type { components } from '../../lib/api/schema'
 type Account = components['schemas']['AccountDetails']
 const endpoint = '/owner/payment-account'
 
-export function BankDetails({ account, copyable = false }: { account: Account; copyable?: boolean }) {
+export function Recipient({ account }: { account: Account }) {
+  return (
+    <section className="recipient-line" aria-label="Receiving account">
+      <Landmark size={19} />
+      <div>
+        <small>
+          {account.bank_name} · {account.account_name}
+        </small>
+        <strong>{account.account_number}</strong>
+      </div>
+    </section>
+  )
+}
+
+export function BankDetails({ account }: { account: Account }) {
   const [copy, setCopy] = useState<'idle' | 'ok' | 'manual'>('idle')
   async function copyNumber() {
     try {
@@ -19,10 +33,15 @@ export function BankDetails({ account, copyable = false }: { account: Account; c
     }
   }
   return (
-    <section className="bank-details q-stack" aria-label="Bank transfer details">
+    <section className="bank-details" aria-label="Bank transfer details">
       <div className="bank-title">
-        <Landmark size={18} />
-        {account.bank_name}
+        <span>
+          <Landmark size={20} />
+        </span>
+        <div>
+          <small>Receiving bank</small>
+          {account.bank_name}
+        </div>
       </div>
       <div>
         <small>Account holder</small>
@@ -32,18 +51,17 @@ export function BankDetails({ account, copyable = false }: { account: Account; c
         <small>Account number</small>
         <div className="q-between">
           <strong className="bank-number">{account.account_number}</strong>
-          {copyable && (
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => void copyNumber()}
-              aria-label="Copy account number"
-            >
-              {copy === 'ok' ? <Check /> : <Copy />}
-            </button>
-          )}
+          <button
+            type="button"
+            className="bank-copy"
+            onClick={() => void copyNumber()}
+            aria-label="Copy account number"
+          >
+            {copy === 'ok' ? <Check size={15} /> : <Copy size={15} />}
+            {copy === 'ok' ? 'Copied' : 'Copy'}
+          </button>
         </div>
-        <small role="status">
+        <small className={copy === 'ok' ? 'sr-only' : ''} role="status">
           {copy === 'ok'
             ? 'Account number copied'
             : copy === 'manual'
@@ -146,7 +164,7 @@ function AccountEditor({
   return (
     <dialog
       ref={dialog}
-      className="sheet quotes"
+      className="sheet quotes bank-settings"
       aria-labelledby="bank-heading"
       onCancel={(event) => {
         if (busy) event.preventDefault()

@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.order_schemas import History, OrderDetail, OrderRow, Orders, Status
+from app.core.errors import AuthError
 from app.database.business_models import AuditLog, ServiceRequest
 from app.database.models import User
 from app.database.payment_models import Attempt, Credit, Obligation, OrderEvent, Refund, StageOrder
@@ -119,8 +120,12 @@ async def detail(db: AsyncSession, user: User, owner: bool, rid: UUID) -> OrderD
     )
 
 
-async def receipt(db: AsyncSession, user: User, rid: UUID) -> bytes | None:
-    stage = await load(db, rid, user, True)
+async def receipt(
+    db: AsyncSession, user: User, rid: UUID, *, owner: bool, version: int | None
+) -> bytes | None:
+    stage = await load(db, rid, user, owner)
+    if version is not None and version != stage.order.version:
+        raise AuthError(409, "order_changed", "Refresh this order to view its latest screenshot.")
     if not stage.attempt or not stage.attempt.receipt_hash:
         return None
     return await db.scalar(select(Attempt.receipt).where(Attempt.id == stage.attempt.id))

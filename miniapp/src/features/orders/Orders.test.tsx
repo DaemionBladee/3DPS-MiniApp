@@ -72,6 +72,15 @@ function mount(owner: boolean, detail = true) {
 
 beforeEach(() => {
   fetcher.mockReset()
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:preview') })
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = false
+      this.dispatchEvent(new Event('close'))
+    },
+  })
   vi.stubGlobal('fetch', fetcher)
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -83,11 +92,47 @@ beforeEach(() => {
 })
 
 it('keeps unverified customer evidence distinct from a settled transfer', async () => {
-  fetcher.mockResolvedValueOnce(Response.json({ ...order, actions: [] }))
+  fetcher
+    .mockResolvedValueOnce(Response.json({ ...order, actions: [] }))
+    .mockResolvedValueOnce(new Response(new Blob()))
   mount(false)
   expect(await screen.findByText(/Screenshot received/)).toBeVisible()
-  expect(screen.queryByText('Download screenshot')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Download screenshot' })).toBeNull()
   expect(screen.queryByText('Verify transfer')).toBeNull()
+  fireEvent.load(await screen.findByAltText('Transfer screenshot'))
+  expect(fetcher.mock.calls[1]?.[0]).toBe('/api/v1/orders/order-01/receipt?version=3')
+  fireEvent.click(screen.getByRole('button', { name: 'View payment screenshot' }))
+  const viewer = within(screen.getByRole('dialog', { name: 'Payment screenshot' }))
+  expect(viewer.getByAltText('Full payment screenshot')).toHaveAttribute('src', 'blob:preview')
+  fireEvent.click(viewer.getByRole('button', { name: 'Zoom in' }))
+  fireEvent.click(viewer.getByRole('button', { name: 'Fit screenshot' }))
+  fireEvent.click(viewer.getByRole('button', { name: 'Close screenshot' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('does not show a replacement screenshot against an outdated order', async () => {
+  fetcher
+    .mockResolvedValueOnce(Response.json({ ...order, actions: [] }))
+    .mockResolvedValueOnce(Response.json({ code: 'order_changed' }, { status: 409 }))
+  mount(false)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Refresh it to see the current screenshot')
+  expect(screen.queryByAltText('Transfer screenshot')).toBeNull()
+})
+
+it('keeps confirmation disabled until an unreadable preview is successfully retried', async () => {
+  fetcher
+    .mockResolvedValueOnce(Response.json(order))
+    .mockResolvedValueOnce(new Response(new Blob()))
+    .mockResolvedValueOnce(new Response(new Blob()))
+  mount(true)
+  fireEvent.click(await screen.findByText('Verify transfer'))
+  const dialog = within(screen.getByRole('dialog'))
+  fireEvent.error(await dialog.findByAltText('Transfer screenshot'))
+  expect(dialog.getByText('Confirm payment')).toBeDisabled()
+  fireEvent.click(dialog.getByText('Retry preview'))
+  fireEvent.load(await dialog.findByAltText('Transfer screenshot'))
+  expect(dialog.getByText('Confirm payment')).toBeEnabled()
+  expect(fetcher.mock.calls[2]?.[0]).toBe('/api/v1/owner/orders/order-01/receipt?version=3')
 })
 
 it('requires independent owner input and keeps the form open on a mismatched amount', async () => {
@@ -97,8 +142,12 @@ it('requires independent owner input and keeps the form open on a mismatched amo
     .mockResolvedValueOnce(Response.json({ code: 'amount_mismatch' }, { status: 409 }))
   mount(true)
   fireEvent.click(await screen.findByText('Verify transfer'))
-  expect(screen.getByText('Download screenshot')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Download screenshot' })).toBeVisible()
   const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByText('Confirm payment')).toBeDisabled()
+  fireEvent.load(await dialog.findByAltText('Transfer screenshot'))
+  expect(fetcher.mock.calls[1]?.[0]).toBe('/api/v1/owner/orders/order-01/receipt?version=3')
+  expect(dialog.getByText('Confirm payment')).toBeEnabled()
   const amount = dialog.getByLabelText('Settled amount in MMK')
   expect(amount).toHaveValue('')
   fireEvent.change(amount, { target: { value: '1000' } })
@@ -141,9 +190,25 @@ it('blocks a stale evidence dialog when the server reports an expired reservatio
     .mockResolvedValueOnce(Response.json({ ...pending, hold: 'expired', actions: ['checkout'] }))
   const cache = mount(false)
   expect(await screen.findByText('00123456789')).toBeVisible()
+  expect(screen.queryByText('Payment screenshot')).toBeNull()
   fireEvent.click(screen.getByText('Upload screenshot'))
   expect(screen.getByText('Send for review')).toBeDisabled()
   expect(screen.getByText(/Use invented details only/)).toBeVisible()
+  const input = screen.getByLabelText(/Transfer screenshot/)
+  fireEvent.change(input, { target: { files: [new File(['broken'], 'bad.png', { type: 'image/png' })] } })
+  fireEvent.error(await screen.findByAltText('Transfer screenshot'))
+  expect(screen.getByText(/Choose another screenshot/)).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Payment screenshot' })).toBeNull()
+  expect(screen.getByText('Send for review')).toBeDisabled()
+  fireEvent.change(input, { target: { files: [new File(['image'], 'proof.png', { type: 'image/png' })] } })
+  fireEvent.load(await screen.findByAltText('Transfer screenshot'))
+  const viewer = within(screen.getByRole('dialog', { name: 'Payment screenshot' }))
+  expect(viewer.getByAltText('Full payment screenshot')).toHaveAttribute('src', 'blob:preview')
+  expect(viewer.getByText('Not sent yet')).toBeVisible()
+  fireEvent.click(viewer.getByRole('button', { name: 'Back to form' }))
+  expect(screen.queryByRole('dialog', { name: 'Payment screenshot' })).toBeNull()
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(screen.getByText('Send for review')).toBeEnabled()
   await act(async () => {
     await cache.invalidateQueries({ queryKey: ['orders'] })
   })
@@ -210,4 +275,83 @@ it('explains missing bank details to customers without exposing account editing'
   expect(await screen.findByText(/workshop is setting up bank details/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Bank details' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Upload screenshot' })).toBeNull()
+})
+
+it('labels rejected proof and requests a correction without asking for another transfer', async () => {
+  fetcher
+    .mockResolvedValueOnce(
+      Response.json({
+        ...order,
+        status: 'awaiting_payment',
+        payment: 'unpaid',
+        actions: ['submit_evidence'],
+        history: [
+          { action: 'reject', version: 3, created_at: order.updated_at, reason: 'Reference was cropped' },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce(new Response(new Blob()))
+  mount(false)
+  expect(await screen.findByText('Previous submission')).toBeVisible()
+  expect(screen.getByText(/Do not repeat the transfer/)).toBeVisible()
+  expect(screen.getByText('Transfer')).toHaveAttribute('aria-current', 'step')
+  expect(screen.getByRole('button', { name: 'Upload screenshot' })).toBeEnabled()
+  expect(screen.queryByRole('button', { name: 'Verify transfer' })).toBeNull()
+})
+
+it('keeps the checkout steps out of a paid order on hold', async () => {
+  fetcher
+    .mockResolvedValueOnce(
+      Response.json({
+        ...order,
+        status: 'on_hold',
+        payment: 'paid',
+        credited_at: order.updated_at,
+        actions: [],
+        history: [{ action: 'settlement_held', version: 3, created_at: order.updated_at }],
+      }),
+    )
+    .mockResolvedValueOnce(new Response(new Blob()))
+  mount(false)
+  expect(await screen.findByText('On hold')).toBeVisible()
+  expect(screen.getByText(/credit was recorded/)).toBeVisible()
+  expect(screen.queryByLabelText('Payment progress')).toBeNull()
+  expect(screen.queryByText('Amount due')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Upload screenshot' })).toBeNull()
+})
+
+it('copies the receiving number exactly and offers manual copying if clipboard access fails', async () => {
+  const writeText = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Permission denied'))
+    .mockResolvedValueOnce(undefined)
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+  try {
+    fetcher.mockResolvedValueOnce(
+      Response.json({
+        ...order,
+        status: 'awaiting_payment',
+        payment: 'unpaid',
+        has_receipt: false,
+        actions: ['submit_evidence'],
+        bank_account: {
+          account_number: '00123456789',
+          bank_name: 'Demo Bank',
+          account_name: 'Studio',
+          version: 1,
+        },
+      }),
+    )
+    mount(false)
+    const copy = await screen.findByRole('button', { name: 'Copy account number' })
+    fireEvent.click(copy)
+    expect(await screen.findByText(/Press and hold/)).toBeVisible()
+    fireEvent.click(copy)
+    expect(await screen.findByText('Copied')).toBeVisible()
+    expect(writeText).toHaveBeenLastCalledWith('00123456789')
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
+    else Reflect.deleteProperty(navigator, 'clipboard')
+  }
 })

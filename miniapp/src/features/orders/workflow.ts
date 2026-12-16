@@ -65,9 +65,11 @@ export function guidance(o: Order, owner: boolean) {
           ? 'Add your test bank account before the customer can check out.'
           : 'The workshop is setting up bank details. Please check back later.'
       if (owner) return 'Waiting for the customer to submit a transfer screenshot.'
+      if (o.has_receipt && o.actions.includes('submit_evidence'))
+        return 'Check the reason below and upload a corrected screenshot. Do not repeat the transfer.'
       if (o.bank_account)
-        return 'Use the details below for a simulated transfer of the exact amount. Attach a test screenshot for manual review. Do not send real money.'
-      if (design) return 'Open the workshop’s bank details to prepare your simulated transfer.'
+        return 'Use the exact amount and account below for your test transfer. Then attach the screenshot.'
+      if (design) return 'View the receiving account, then upload a test transfer screenshot.'
       return (
         (o.hold === 'expired' ? 'Your reservation expired. ' : '') +
         'Reserve material and printer time to view bank details.'
@@ -76,8 +78,8 @@ export function guidance(o: Order, owner: boolean) {
       if (owner && !o.has_receipt)
         return 'A screenshot is missing. Reject this submission and ask for a new screenshot.'
       return owner
-        ? 'Review the screenshot, then check your simulated bank statement. Confirm only after the full amount appears.'
-        : 'Screenshot received. The workshop will check the transfer manually. Please do not pay again.'
+        ? 'Check your bank statement for the full amount before verifying.'
+        : 'Screenshot received. The workshop will verify your transfer manually. Please do not pay again.'
     case 'confirmed':
       return design
         ? 'Payment verified. The agreed design scope is ready for proof work.'
@@ -97,7 +99,7 @@ export function guidance(o: Order, owner: boolean) {
 export function explain(action: Action, o: Order) {
   switch (action) {
     case 'verify':
-      return 'Check the screenshot against your simulated bank statement. Enter the settled amount and unique bank reference. Confirming releases the stage if all checks pass.'
+      return 'Check the recipient and full credit on your test statement before releasing this stage.'
     case 'reject':
       return 'The customer can submit corrected evidence while checkout is open.'
     case 'hold':
@@ -111,7 +113,7 @@ export function explain(action: Action, o: Order) {
     case 'cancel':
       return 'Close this unpaid order permanently. The customer will see your reason.'
     case 'submit_evidence':
-      return 'Use invented details only. Do not send money or upload real bank information.'
+      return 'Use invented details only. Show the recipient, amount and transfer reference.'
     case 'checkout':
       return guidance(o, false)
   }

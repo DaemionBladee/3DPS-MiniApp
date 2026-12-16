@@ -8,19 +8,38 @@ export async function runOrderIntegration({ page, ownerPage, customer, origin, f
   async function checkLayout(target, name) {
     for (const width of [320, 375, 412, 768, 1366]) {
       await target.setViewportSize({ width, height: width === 320 ? 640 : 852 })
-      assert(
-        await target.evaluate(() => {
-          const dialog = document.querySelector('dialog[open]')
-          return (
-            document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
-            (!dialog || dialog.scrollWidth <= dialog.clientWidth)
-          )
-        }),
-        'Order overflow at ' + width,
-      )
+      const overflow = await target.evaluate(() => {
+        const regions = document.querySelectorAll(
+          'html,dialog[open],.payment-form-body,.payment-focus,.transfer-progress,.payment-queue',
+        )
+        return Array.from(regions)
+          .filter((region) => region.scrollWidth > region.clientWidth)
+          .map((region) => [region.className || region.tagName, region.scrollWidth, region.clientWidth])
+      })
+      if (overflow.length)
+        await target.screenshot({ path: path.join(frontend, 'test-results', 'm09-overflow.png') })
+      assert.equal(overflow.length, 0, name + ' overflow at ' + width + ' ' + JSON.stringify(overflow))
       if (width === 375 || width === 1366)
         await target.screenshot({ path: path.join(frontend, 'test-results', `m09-${name}-${width}.png`) })
     }
+  }
+  async function inspectProof(target, role) {
+    await target.setViewportSize({ width: 375, height: 812 })
+    const preview = button(target, 'View payment screenshot')
+    await expect(preview).toBeEnabled()
+    await preview.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await target.screenshot({ path: path.join(frontend, 'test-results', 'm09-' + role + '-preview.png') })
+    await preview.click()
+    const viewer = target.getByRole('dialog', { name: 'Payment screenshot' })
+    const image = viewer.getByAltText('Full payment screenshot')
+    await expect(image).toBeVisible()
+    await expect.poll(() => image.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0)
+    await target.screenshot({ path: path.join(frontend, 'test-results', 'm09-' + role + '-viewer.png') })
+    await button(viewer, 'Zoom in').click()
+    await expect.poll(() => image.evaluate((element) => element.clientWidth)).toBeGreaterThan(375)
+    await button(viewer, 'Fit screenshot').click()
+    await button(viewer, 'Close screenshot').click()
+    await expect(viewer).toHaveCount(0)
   }
   const rid = page.url().split('/').at(-1)
   assert.equal((await customer.request.get(`${origin}/api/v1/owner/orders/${rid}`)).status(), 403)
@@ -36,20 +55,42 @@ export async function runOrderIntegration({ page, ownerPage, customer, origin, f
   await button(page, 'View bank details').click()
   await button(page.getByRole('dialog'), 'Confirm').click()
   await expect(page.getByText('00123456789')).toBeVisible()
+  await expect(page.locator('.transfer-progress [aria-current=step]')).toHaveText('1Transfer')
   await checkLayout(page, 'customer')
-  await attachScreenshot(page, 'DEMO-8123')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await attachScreenshot(page, 'DEMO-8123', frontend)
+  await button(page.getByRole('dialog'), 'View payment screenshot').click()
+  await button(page.getByRole('dialog', { name: 'Payment screenshot' }), 'Close screenshot').click()
+  await expect(button(page, 'Send for review')).toBeEnabled()
   await checkLayout(page, 'screenshot')
   await button(page.getByRole('dialog'), 'Send for review').click()
   await expect(page.getByText('Under review', { exact: true })).toBeVisible()
   await expect(page.getByText('Open design workspace')).toHaveCount(0)
+  await page.reload()
+  await expect(button(page, 'View payment screenshot')).toBeEnabled()
+  await checkLayout(page, 'review')
+  await inspectProof(page, 'customer')
+  await expect(page.locator('.transfer-progress [aria-current=step]')).toContainText('Review')
   await button(ownerPage, 'Refresh orders').click()
+  await button(ownerPage, 'Needs review').click()
+  await expect(ownerPage.getByLabel('Filter orders by status')).toHaveValue('payment_under_review')
+  await expect(ownerPage.locator('.order-row').first()).toBeVisible()
+  await checkLayout(ownerPage, 'queue')
   await ownerPage.locator('.order-row').filter({ hasText: 'Desktop mounting bracket' }).first().click()
   await expect(button(ownerPage, 'Verify transfer')).toBeVisible()
   await checkLayout(ownerPage, 'owner')
+  await inspectProof(ownerPage, 'owner')
   await button(ownerPage, 'Verify transfer').click()
-  const dialog = ownerPage.getByRole('dialog')
+  const dialog = ownerPage.getByRole('dialog', { name: 'Verify transfer' })
   await expect(dialog.getByAltText('Transfer screenshot')).toBeVisible()
+  await expect(dialog.getByText('00123456789')).toBeVisible()
+  await expect(dialog.getByLabel('Settled amount in MMK')).toHaveValue('')
+  await expect(button(dialog, 'View payment screenshot')).toBeEnabled()
+  await ownerPage.screenshot({ path: path.join(frontend, 'test-results/m09-verification-start-375.png') })
   await dialog.getByLabel('Settled amount in MMK').fill('110')
+  await button(dialog, 'View payment screenshot').click()
+  await button(ownerPage.getByRole('dialog', { name: 'Payment screenshot' }), 'Close screenshot').click()
+  await expect(dialog.getByLabel('Settled amount in MMK')).toHaveValue('110')
   await dialog.getByLabel('Transfer reference').fill('DEMO-8123')
   await dialog.getByLabel('Internal verification note').fill('Checked the test bank statement.')
   await checkLayout(ownerPage, 'verification')
@@ -58,6 +99,9 @@ export async function runOrderIntegration({ page, ownerPage, customer, origin, f
   await button(page, 'Refresh order').click()
   await expect(page.getByText('Open design workspace')).toBeVisible()
   await expect(page.getByText('Settlement ID')).toHaveCount(0)
+  await expect(button(page, 'View payment screenshot')).toBeEnabled()
+  await expect(page.locator('.transfer-progress [aria-current=step]')).toHaveText('Verified')
+  await checkLayout(page, 'confirmed')
   console.log(
     'PASS M09: bank instructions and required screenshot, owner verification, customer release and responsive order screens.',
   )
@@ -92,7 +136,7 @@ export async function runPrintCheckout({ page, ownerPage, customer, origin, fron
   const confirm = async (target) => button(target.getByRole('dialog'), 'Confirm').click()
   await button(page, 'Reserve stock & capacity').click()
   await confirm(page)
-  await attachScreenshot(page, 'DEMO-8097')
+  await attachScreenshot(page, 'DEMO-8097', frontend)
   await page.screenshot({ path: path.join(frontend, 'test-results/m09-transfer-375.png') })
   await button(page.getByRole('dialog'), 'Send for review').click()
   await expect(page.getByText('Under review', { exact: true })).toBeVisible()
@@ -117,7 +161,7 @@ export async function runPrintCheckout({ page, ownerPage, customer, origin, fron
   )
 }
 
-async function attachScreenshot(page, reference) {
+async function attachScreenshot(page, reference, frontend) {
   const sample = await page.context().newPage()
   const amount = await page.locator('.order-total').textContent()
   await sample.setContent(
@@ -128,8 +172,19 @@ async function attachScreenshot(page, reference) {
   await button(page, 'Upload screenshot').click()
   const dialog = page.getByRole('dialog')
   await expect(button(dialog, 'Send for review')).toBeDisabled()
+  await page.screenshot({ path: path.join(frontend, 'test-results/m09-choose-375.png') })
   await dialog
     .locator('input[type=file]')
     .setInputFiles({ buffer, name: 'test-proof.png', mimeType: 'image/png' })
+  const preview = page.getByRole('dialog', { name: 'Payment screenshot' })
+  const image = preview.getByAltText('Full payment screenshot')
+  await expect(preview.getByText('Not sent yet')).toBeVisible()
+  await expect.poll(() => image.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0)
+  await page.screenshot({ path: path.join(frontend, 'test-results', 'm09-before-submit-375.png') })
+  await button(preview, 'Zoom in').click()
+  await expect.poll(() => image.evaluate((element) => element.clientWidth)).toBeGreaterThan(375)
+  await button(preview, 'Back to form').click()
+  await expect(preview).toHaveCount(0)
   await expect(dialog.getByAltText('Transfer screenshot')).toBeVisible()
+  await expect(button(dialog, 'Send for review')).toBeEnabled()
 }

@@ -284,3 +284,35 @@ async def test_no_stock_blocks_checkout(client, app, sandbox):
     await act_on_order(
         client, o["order_id"], customer, "checkout", 1, quotation_id=o["quotation_id"], code=409
     )
+
+
+async def test_receipt_preview_is_private_and_tracks_the_current_submission(client):
+    rid, customer, quote = await design(client)
+    customer_path = f"{BASE}/{rid}/receipt"
+    owner_path = f"{DESK}/{rid}/receipt"
+    assert (await client.get(customer_path)).status_code == 404
+    await act_on_order(client, rid, customer, "checkout", 1, quotation_id=quote)
+    await act_on_order(client, rid, customer, "submit_evidence", 2, receipt_base64=screenshot())
+    original = await client.get(customer_path, params={"version": 3})
+    assert original.status_code == 200 and original.content.startswith(b"\xff\xd8")
+    assert original.headers["content-type"] == "image/jpeg"
+    assert "no-store" in original.headers["cache-control"]
+    assert original.headers["cross-origin-resource-policy"] == "same-origin"
+    assert (await client.get(owner_path)).status_code == 403
+    await headers(client, CUSTOMER_ID + 15)
+    assert (await client.get(customer_path)).status_code == 404
+    assert (await client.get(owner_path)).status_code == 403
+    owner = await headers(client, OWNER_ID)
+    assert (await client.get(customer_path)).status_code == 403
+    assert (await client.get(owner_path)).content == original.content
+    await act_on_order(client, rid, owner, "reject", 3, reason="Please replace this screenshot")
+    customer = await headers(client)
+    assert (await client.get(customer_path)).content == original.content
+    await act_on_order(
+        client, rid, customer, "submit_evidence", 4, receipt_base64=screenshot("green")
+    )
+    updated = await client.get(customer_path, params={"version": 5})
+    assert updated.status_code == 200 and updated.content != original.content
+    await headers(client, OWNER_ID)
+    assert (await client.get(owner_path, params={"version": 3})).status_code == 409
+    assert (await client.get(owner_path, params={"version": 5})).content == updated.content

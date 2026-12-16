@@ -84,6 +84,8 @@ A customer creates `service_type=custom_design` or `design_and_print` via the st
 | GET | `/api/v1/orders/{id}` | Order status/timeline/payment obligation |
 | POST | `/api/v1/orders/{id}/payment-attempts` | Submit permitted physical-goods payment evidence/reference **only for a checkout-eligible obligation with currently valid stock/capacity hold for printing**, or explicitly mocked simulation payment. Receipt evidence cannot bypass checkout gating; **never a manual receipt workaround for in-Telegram digital goods** |
 | POST | `/api/v1/orders/{id}/checkout` | Revalidate mode, stage/category, approved quote and payment policy; for physical goods first establish/revalidate **real spool and printer-capacity holds** (M09 mocks do not permit live checkout). Start approved category-specific checkout; for live Telegram Stars create an invoice/link tied to one immutable obligation. Idempotent |
+| GET | `/api/v1/orders/{id}/receipt` | Customer preview of the latest screenshot on their own order. Optional order version check returns 409 on mismatch. |
+| GET | `/api/v1/owner/orders/{id}/receipt` | Owner review of the same private JPEG with the same order version check. |
 | GET | `/api/v1/orders/{id}/payments` | Own payment state |
 
 ## Owner operations
