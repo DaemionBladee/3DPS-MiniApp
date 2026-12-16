@@ -117,6 +117,8 @@ remain disabled. See [the operating guide](STAGE_PAYMENTS.md).
 See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPORT.md).
 
 ### M11 — Hybrid printer scheduling and owner assignment
+
+[Scheduling guide](SCHEDULING.md) · [Implementation report](M11_IMPLEMENTATION_REPORT.md)
 **Dependencies:** M06, M09, M10  
 **Deliverables:** Printer profile vs physical asset distinction, **time-bounded printer-class capacity holds and expiry/reconciliation**, compatibility/fit/workload recommendations, proposed split by quantity, owner approval/reassignment history, **conflict-free specific-printer assignment windows**, simulation queue.  
 **Acceptance:** Incompatible/maintenance printers never recommended; overlapping approved printer slots rejected; allocation changes audited; no job released before fully verified payment and approved assignment; simulator supports zero physical machines.

@@ -1,6 +1,7 @@
 /* global document */
 import assert from 'node:assert/strict'
 import path from 'node:path'
+import { setupShift, scheduleOrder } from './scheduling-integration.mjs'
 import { expect } from '@playwright/test'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -108,15 +109,7 @@ export async function runOrderIntegration({ page, ownerPage, customer, origin, f
 }
 
 export async function runPrintCheckout({ page, ownerPage, customer, origin, frontend, id }) {
-  await ownerPage.goto(origin + '/owner')
-  await button(ownerPage, 'Load pricing workspace').click()
-  await button(ownerPage, 'Prepare test capacity').click()
-  await ownerPage.getByLabel('Configuration review reason').fill('Synthetic workshop test schedule')
-  const publish = ownerPage.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/availability-fixtures'),
-  )
-  await button(ownerPage, 'Publish simulation availability version').click()
-  assert.equal((await publish).status(), 201)
+  await setupShift({ ownerPage, origin, frontend })
   await ownerPage.goto(origin + '/owner/requests/' + id)
   const calculate = ownerPage.waitForResponse(
     (r) => r.request().method() === 'POST' && r.url().endsWith('/estimates'),
@@ -156,6 +149,7 @@ export async function runPrintCheckout({ page, ownerPage, customer, origin, fron
   await button(page, 'Refresh order').click()
   await expect(page.getByText('Reserved', { exact: true })).toBeVisible()
   await expect(page.getByText('Matched the synthetic transfer.')).toHaveCount(0)
+  await scheduleOrder({ page, ownerPage, origin, frontend })
   console.log(
     'PASS M09 physical: separate MMK order, ledger stock and simulated time, transfer evidence and owner verification.',
   )

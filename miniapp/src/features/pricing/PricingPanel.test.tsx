@@ -184,7 +184,7 @@ describe('M07 simulation pricing', () => {
     mount(true, false, true)
     expect(api).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Load pricing workspace' }))
-    await screen.findByText('Availability fixture: Unknown; manual review required')
+    await screen.findByText('Printer time comes from the print schedule.')
     expect(screen.getByRole('button', { name: 'Publish simulation policy version' })).toBeDisabled()
   })
 })

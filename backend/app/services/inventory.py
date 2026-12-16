@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.sql.selectable import Exists
 
 from app.api.inventory_schemas import Adjustment, ReceiveSpool, RecordUse, ReorderPoint, StockResult
 from app.core.config import Settings
@@ -18,6 +19,7 @@ from app.database.inventory_models import (
 )
 from app.database.models import User
 from app.database.payment_models import StageOrder
+from app.database.scheduling_models import Assignment, CapacityHold
 from app.pricing.configuration import configuration_lock
 from app.services.auth import Principal, require_owner
 from app.services.order_records import conflict
@@ -81,11 +83,28 @@ async def receive(db: AsyncSession, b: ReceiveSpool) -> Spool:
     return spool
 
 
+def scheduled() -> Exists:
+    return (
+        select(Assignment.id)
+        .join(CapacityHold, CapacityHold.id == Assignment.hold_id)
+        .where(
+            Assignment.order_id == Reservation.order_id,
+            CapacityHold.order_item_id == Reservation.order_item_id,
+            Assignment.status == "approved",
+            CapacityHold.status == "confirmed",
+            CapacityHold.window_end > func.clock_timestamp(),
+        )
+        .correlate(Reservation)
+        .exists()
+    )
+
+
 async def usage(db: AsyncSession, event: StockEvent, b: RecordUse) -> None:
     reservation = await db.scalar(
         select(Reservation)
         .join(StageOrder)
         .where(
+            scheduled(),
             Reservation.id == b.reservation_id,
             Reservation.spool_id == b.spool_id,
             Reservation.status == "firm",

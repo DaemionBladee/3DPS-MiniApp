@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { base, type Schema } from '../features/inventory/stock'
 import { apiRequest } from '../lib/api/client'
 import {
+  CalendarDays,
   AlertTriangle,
   ChevronRight,
   ClipboardList,
@@ -85,6 +86,18 @@ export default function OwnerDashboard() {
         </div>
         <img src="/studio/layers.webp" alt="" />
       </section>
+      {session && (
+        <Link className="schedule-shortcut" to="/owner/production">
+          <span className="tile">
+            <CalendarDays />
+          </span>
+          <span>
+            <strong>Print schedule</strong>
+            <small>Review paid orders, assign printers and manage shifts.</small>
+          </span>
+          <ChevronRight size={20} />
+        </Link>
+      )}
       {low > 0 && (
         <Link className="stock-warning" to={base + '?low=true'}>
           <AlertTriangle size={19} />

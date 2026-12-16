@@ -9,13 +9,7 @@ export type Command =
   | operations['customer_decision_api_v1_quotations__request_id__post']['requestBody']['content']['application/json']
 export type Action = Command['action']
 export type Submit = (body: Command) => Promise<void>
-export const date = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+export { format as date } from '../../lib/datetime'
 export const price = (value: string, currency: string) => {
   const [whole = '', fraction = ''] = value.split('.')
   const rest = fraction.replace(/0+$/, '')

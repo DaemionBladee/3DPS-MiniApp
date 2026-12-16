@@ -286,11 +286,18 @@ function Detail({ id, user, open }: Props & { id: string }) {
                       Item {a.order_item_id.slice(0, 8)} ·{' '}
                       {a.status === 'held'
                         ? 'Held until ' + date(a.expires_at)
-                        : a.order_status === 'confirmed'
-                          ? 'Confirmed'
-                          : 'On hold'}
+                        : a.order_status === 'queued'
+                          ? 'Queued'
+                          : a.order_status === 'confirmed'
+                            ? 'Awaiting assignment'
+                            : 'On hold'}
                     </small>
                     {a.status === 'firm' && a.order_status === 'confirmed' && (
+                      <Link className="stock-link" to={'/owner/jobs/' + a.order_id}>
+                        Review assignment
+                      </Link>
+                    )}
+                    {a.status === 'firm' && a.order_status === 'queued' && (
                       <Button
                         variant="secondary"
                         onClick={() => open({ action: 'usage', spool: r, allocation: a })}

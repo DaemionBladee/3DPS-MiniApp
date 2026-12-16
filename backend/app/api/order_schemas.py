@@ -123,6 +123,9 @@ class History(BaseModel):
 
 
 class OrderDetail(OrderRow):
+    schedule_state: Literal["awaiting_assignment", "queued"] | None = None
+    planned_start: datetime | None = None
+    planned_end: datetime | None = None
     quotation_id: UUID
     quote_version: int
     project_id: UUID

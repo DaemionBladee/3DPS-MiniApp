@@ -580,7 +580,8 @@ async def test_m07_upgrade_preserves_auth_and_prior_history_and_guards_recovery(
         run_migration(migration_database, "upgrade", "head")
         async with engine.begin() as db:
             assert (
-                await db.scalar(text("SELECT version_num FROM alembic_version")) == "0010_inventory"
+                await db.scalar(text("SELECT version_num FROM alembic_version"))
+                == "0011_scheduling"
             )
             assert await db.scalar(text("SELECT token_hash FROM sessions")) == "a" * 64
             assert await db.scalar(text("SELECT id FROM users")) == identity
@@ -683,5 +684,58 @@ async def test_inventory_upgrade_and_populated_downgrade_guard(migration_databas
             )
             assert await db.scalar(text("SELECT sum(delta_grams) FROM inventory_movements")) == 700
             assert await db.scalar(text("SELECT actor_id FROM inventory_events")) == owner
+    finally:
+        await engine.dispose()
+
+
+async def test_schedule_exclusions_and_populated_downgrade_guard(migration_database):
+    run_migration(migration_database, "upgrade", "head")
+    engine = create_async_engine(migration_database, hide_parameters=True)
+    try:
+        async with engine.begin() as db:
+            # Exercise the exact migrated indexes in isolation. No live payment,
+            # real device, production row or disabled business trigger is needed.
+            await db.execute(
+                text("""
+                CREATE TEMP TABLE slot_probe (LIKE job_assignments INCLUDING ALL)
+                ON COMMIT DROP
+            """)
+            )
+            statement = text("""
+                INSERT INTO slot_probe (order_id, hold_id, mode, virtual_printer_id,
+                    physical_printer_id, slicer_profile_id, planned_start_at, planned_end_at,
+                    assigned_by_owner_id, revision, reason, status)
+                VALUES (gen_random_uuid(), gen_random_uuid(), :mode, :virtual, :physical,
+                    gen_random_uuid(), now() + make_interval(mins => :start),
+                    now() + make_interval(mins => :finish), gen_random_uuid(), 1,
+                    'Synthetic slot', 'approved')
+            """)
+            for mode in ("simulation", "live"):
+                params = {
+                    "mode": mode,
+                    "physical": uuid4() if mode == "live" else None,
+                    "virtual": uuid4() if mode == "simulation" else None,
+                }
+                for start in (10, 20):
+                    await db.execute(statement, params | {"start": start, "finish": start + 10})
+                with pytest.raises(IntegrityError) as overlap:
+                    async with db.begin_nested():
+                        await db.execute(statement, params | {"start": 19, "finish": 23})
+                assert overlap.value.orig.sqlstate == "23P01"
+            await db.execute(
+                text("""
+                WITH owner AS (
+                    INSERT INTO users(telegram_id,display_name,role)
+                    VALUES (921,'Test Workshop','owner') RETURNING id
+                )
+                INSERT INTO schedule_events(actor_id,kind,reason)
+                SELECT id,'ready','Synthetic shift history' FROM owner
+            """)
+            )
+        with pytest.raises(subprocess.CalledProcessError) as failure:
+            run_migration(migration_database, "downgrade", "0010_inventory")
+        assert b"Refusing to erase scheduling history" in failure.value.stderr
+        async with engine.begin() as db:
+            assert await db.scalar(text("SELECT count(*) FROM schedule_events")) == 1
     finally:
         await engine.dispose()

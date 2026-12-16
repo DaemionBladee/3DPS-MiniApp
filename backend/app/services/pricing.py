@@ -24,9 +24,10 @@ from app.database.pricing_models import PricingEstimate, PricingEstimateLine, Pr
 from app.pricing.configuration import configuration_lock
 from app.pricing.eligibility import evaluate
 from app.pricing.engine import design_cost, printing_cost
-from app.pricing.policies import PricingPolicyDefinition, checksum
+from app.pricing.policies import AvailabilityDefinition, PricingPolicyDefinition, checksum
 from app.pricing.sources import build_sources
 from app.services.auth import Principal, require_owner
+from app.services.planning import estimate_capacity
 from app.services.requests import locked_request, record_event
 from app.services.stock_levels import estimate_stock
 from app.services.transactions import execute_command
@@ -116,9 +117,11 @@ async def evaluate_request(
             "version": policy_row.version,
             "checksum": policy_row.checksum,
         }
-        if availability and row.stage_kind == "printing":
+        if row.stage_kind == "printing":
             stock = await estimate_stock(db, now)
-            availability = availability.model_copy(update={"stock": stock})
+            capacity = await estimate_capacity(db, source, now)
+            availability = AvailabilityDefinition(ttl_seconds=900, stock=stock, capacity=capacity)
+            source["calendar"] = [c.model_dump(mode="json") for c in capacity]
             source["filament"] = [s.model_dump(mode="json") for s in stock]
         digest = checksum(source)
         previous = await db.scalar(
@@ -268,6 +271,8 @@ async def stale_reasons(
             }
             # The estimate documents point-in-time stock. Stock changes (including
             # this order's own hold) are checked independently at checkout.
+            if "calendar" in estimate.source_snapshot:
+                source["calendar"] = estimate.source_snapshot["calendar"]
             if "filament" in estimate.source_snapshot:
                 source["filament"] = estimate.source_snapshot["filament"]
             if checksum(source) != estimate.source_sha256:

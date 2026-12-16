@@ -1,19 +1,17 @@
-"""Coordinate ledger stock with bounded simulated profile time. Call under configuration_lock."""
+"""Coordinate stock with schedule-backed capacity. Call under configuration_lock."""
 
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.payment_models import MockHold, StageOrder
 from app.database.pricing_models import PricingEstimate
-from app.pricing.policies import AvailabilityDefinition, checksum
-from app.pricing.sources import latest_availability
-from app.services import reservations
+from app.services import capacity, planning, reservations
 from app.services.order_records import conflict
+from app.services.quotations import clock
 
 
 def demand(estimate: PricingEstimate) -> tuple[dict[str, Decimal], list[reservations.Need]]:
@@ -68,51 +66,60 @@ async def available(
 ) -> bool:
     if order.stage != "printing" or order.mode != "simulation":
         return False
-    fixture = await latest_availability(db)
-    if (
-        not fixture
-        or fixture.expires_at <= now
-        or checksum(fixture.configuration) != fixture.checksum
-    ):
+    tasks = await planning.requirements(db, estimate.source_snapshot)
+    if not tasks:
         return False
-    hold = await db.get(MockHold, order.id)
-    if not reserve and (
-        not hold or hold.fixture_id != fixture.id or hold.status != "held" or hold.expires_at <= now
-    ):
-        return False
-    config = AvailabilityDefinition.model_validate(fixture.configuration)
-    free = {"capacity:" + c.profile_id: Decimal(c.available_seconds or 0) for c in config.capacity}
-    active = await db.scalars(
-        select(MockHold).where(
-            MockHold.order_id != order.id,
-            (MockHold.status == "firm")
-            | ((MockHold.status == "held") & (MockHold.expires_at > now)),
-        )
-    )
-    for other in active:
-        for key, value in other.demand.items():
-            free[key] = free.get(key, Decimal(0)) - Decimal(value)
     needs, items = demand(estimate)
-    if any(free.get(key, Decimal(0)) < amount for key, amount in needs.items()):
-        return False
-    if not reserve or (renew and hold and hold.status == "firm"):
-        return bool(
-            hold and await reservations.verify_stock(db, order, items, hold, actor, resume=renew)
-        )
-    expires = min(fixture.expires_at, now + timedelta(minutes=15))
+    hold = await db.get(MockHold, order.id, with_for_update=True)
+    now = await clock(db)
+    if not reserve:
+        if not hold or hold.status != "held" or hold.expires_at <= now:
+            return False
+        rows = await capacity.current(db, order.id)
+        if not await capacity.check(db, tasks, rows, now, hold):
+            return False
+        if not await reservations.verify_stock(db, order, items, hold, actor, resume=False):
+            return False
+        if actor:
+            await capacity.touch_calendars(db, rows)
+            for row in rows:
+                row.status = "confirmed"
+            capacity.event(db, order.id, "confirmed", actor, "Transfer verified")
+        return True
+
+    await capacity.expire(db, now)
+    expires = now + timedelta(minutes=15)
     if not renew:
         if not deadline or min(estimate.expires_at, deadline) <= now:
             return False
         expires = min(expires, estimate.expires_at, deadline)
-    if not hold:
-        hold = MockHold(order_id=order.id, demand={key: str(value) for key, value in needs.items()})
-    elif hold.status == "held" and hold.expires_at > now and not renew:
-        raise conflict()
-    if not await reservations.allocate(db, order, items, expires, actor):
+        if hold and hold.status == "held" and hold.expires_at > now:
+            raise conflict()
+    elif not actor:
         return False
-    db.add(hold)
-    hold.fixture_id = fixture.id
-    hold.status = "held"
+    firm = bool(hold and hold.status == "firm")
+    if firm:
+        if (
+            not renew
+            or not hold
+            or not await reservations.verify_stock(db, order, items, hold, actor, resume=True)
+        ):
+            return False
+        saved = await capacity.current(db, order.id)
+        if await capacity.check(db, tasks, saved, now, hold):
+            return True
+        await capacity.release(db, order.id, actor, "Recheck paid order")
+    slots = planning.plan(tasks, await planning.gaps(db, now, expires))
+    if not slots:
+        return False
+    if not firm and not await reservations.allocate(db, order, items, expires, actor):
+        return False
+    if not hold:
+        hold = MockHold(order_id=order.id, demand={k: str(v) for k, v in needs.items()})
+        db.add(hold)
+    # The M09 summary still drives the payment journal and expiry display.
+    # Only the per-item calendar and spool reservations can authorize settlement.
+    hold.status = "firm" if renew else "held"
     hold.expires_at = expires
-    await db.flush()
+    await capacity.book(db, order, slots, expires, actor)
     return True

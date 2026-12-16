@@ -24,6 +24,7 @@ from app.api.inventory import router as inventory_router
 from app.api.orders import router as orders_router
 from app.api.pricing import router as pricing_router
 from app.api.quotations import router as quotations_router
+from app.api.scheduling import router as scheduling_router
 from app.api.schemas import ErrorResponse
 from app.core.config import Settings
 from app.core.errors import AuthError
@@ -61,6 +62,8 @@ class AuthBodyLimitMiddleware:
                         "/api/v1/orders",
                         "/api/v1/owner/orders",
                         "/api/v1/owner/inventory",
+                        "/api/v1/owner/printers",
+                        "/api/v1/owner/jobs",
                         "/api/v1/owner/payment-account",
                         "/api/v1/requests",
                         "/api/v1/design-projects",
@@ -240,5 +243,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pricing_router)
     app.include_router(quotations_router)
     app.include_router(orders_router)
+    app.include_router(scheduling_router)
     app.include_router(inventory_router)
     return app

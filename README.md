@@ -1,6 +1,10 @@
 # 3DPS-MiniApp
 
-Telegram-first 3D printing and custom design workspace. **M10 adds owner inventory,
+Telegram-first 3D printing and custom design workspace. **M11 adds printer scheduling,
+transactional capacity holds and owner approval for simulated print orders.**
+See the [scheduling guide](docs/SCHEDULING.md) and [M11 report](docs/M11_IMPLEMENTATION_REPORT.md).
+
+**M10 adds owner inventory,
 spool-level holds and audited filament usage.** See the [inventory guide](docs/INVENTORY.md)
 for receipt, checkout and upgrade instructions. The [M10 report](docs/M10_IMPLEMENTATION_REPORT.md)
 records the validation results and remaining release gates.

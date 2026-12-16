@@ -14,6 +14,7 @@ from tests.api_helpers import command, headers
 from tests.inventory_helpers import RECEIPT, STOCK, receive
 from tests.order_helpers import BASE, accept_order, act_on_order, screenshot
 from tests.printing_helpers import submitted
+from tests.scheduling_helpers import approve
 from tests.signing import ORIGIN, OWNER_ID
 from tests.test_orders import prints
 
@@ -210,6 +211,8 @@ async def race_and_reconcile(client, app, attempts, item):
         reason="Measured part and waste",
     )
     path = STOCK + "/usage"
+    assert (await client.post(path, headers=command(owner), json=b)).status_code == 409
+    await approve(client, owner, rid)
     assert (
         await client.post(path, headers=command(owner), json=b | dict(grams=str(part)))
     ).status_code == 409
@@ -225,6 +228,7 @@ async def race_and_reconcile(client, app, attempts, item):
     final = b | dict(version=2, grams=str(remaining), wasted_grams="0")
     assert (await client.post(path, headers=command(owner), json=final)).status_code == 409
     await act_on_order(client, rid, owner, "resume", 5, reason="Approved after review")
+    await approve(client, owner, rid)
     assert (await client.post(path, headers=command(owner), json=final)).status_code == 201
     row = await detail(client, sid)
     assert Decimal(row["on_hand"]) == 0 and not row["reservations"]

@@ -1,5 +1,9 @@
 # HTTP API contract — proposal for FastAPI + React
 
+## Implemented M11 owner scheduling
+
+See the [scheduling API](SCHEDULING.md#owner-api) for shifts, capacity, queue and assignment decisions. Customer order details add nullable `schedule_state`, `planned_start` and `planned_end`.
+
 ## Implemented M10 owner inventory
 
 See the [inventory API](INVENTORY.md#owner-api) for owner-only spool receipts, adjustments,

@@ -73,7 +73,7 @@ async def clean_database(migrated_database: str) -> AsyncIterator[str]:
             raise RuntimeError("Refusing cleanup outside a disposable test database")
         await connection.execute(
             text(
-                "TRUNCATE TABLE material_variants, suppliers, sessions, users, auth_rate_limits CASCADE"
+                "TRUNCATE TABLE virtual_printers,physical_printers,material_variants, suppliers, sessions, users, auth_rate_limits CASCADE"
             )
         )
     try:

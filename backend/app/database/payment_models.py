@@ -82,7 +82,7 @@ class MockHold(Base):
         ),
     )
     order_id: Mapped[UUID] = mapped_column(ForeignKey("stage_orders.id"), primary_key=True)
-    fixture_id: Mapped[UUID] = mapped_column(ForeignKey("pricing_availability_fixtures.id"))
+    fixture_id: Mapped[UUID | None] = mapped_column(ForeignKey("pricing_availability_fixtures.id"))
     demand: Mapped[dict[str, str]] = mapped_column(JSONB)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(10))

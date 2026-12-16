@@ -481,11 +481,11 @@ try {
   console.log('PASS shared WebView: verified account changes replace the previous workspace in both directions.')
   await forged.close()
   await runOpaqueOriginIntegration({ browser, origin, installTelegramPresentation, signedLaunch, observed: opaqueRequests })
-  console.log(`M02–M10 real-stack integration: ${processNext ? 25 : 22} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
+  console.log(`M02–M11 real-stack integration: ${processNext ? 26 : 22} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
   if (useContainerApi) console.log('Container API mode PASS: packaged application used; caller owns container cleanup.')
 } catch (error) {
   // Assertion/selector diagnostics contain no signed proofs or credential values.
-  console.error(`M02–M10 real-stack integration FAILED: ${error instanceof Error ? error.message : 'unknown test failure'}`)
+  console.error(`M02–M11 real-stack integration FAILED: ${error instanceof Error ? error.message : 'unknown test failure'}`)
   process.exitCode = 1
 } finally {
   if (browser) await browser.close().catch(() => {})

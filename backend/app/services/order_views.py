@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.order_schemas import History, OrderDetail, OrderRow, Orders, Status
@@ -11,6 +11,7 @@ from app.core.errors import AuthError
 from app.database.business_models import AuditLog, ServiceRequest
 from app.database.models import User
 from app.database.payment_models import Attempt, Credit, Obligation, OrderEvent, Refund, StageOrder
+from app.database.scheduling_models import Assignment
 from app.services.orders import load
 from app.services.quotation_views import requirements
 from app.services.quotations import authorize, clock
@@ -83,9 +84,23 @@ async def detail(db: AsyncSession, user: User, owner: bool, rid: UUID) -> OrderD
         .limit(50)
     )
     now = await clock(db)
+    state = None
+    start = end = None
+    if o.stage == "printing" and o.status == "confirmed" and p.status == "paid":
+        start, end = (
+            await db.execute(
+                select(
+                    func.min(Assignment.planned_start_at), func.max(Assignment.planned_end_at)
+                ).where(Assignment.order_id == rid, Assignment.status == "approved")
+            )
+        ).one()
+        state = "queued" if start else "awaiting_assignment"
     return OrderDetail.model_validate(
         dict(
             **summary(o, p, row, customer.display_name),
+            schedule_state=state,
+            planned_start=start,
+            planned_end=end,
             quotation_id=o.quotation_id,
             quote_version=s.quote.version,
             project_id=o.project_id,

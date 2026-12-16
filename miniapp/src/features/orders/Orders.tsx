@@ -20,6 +20,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState, LoadingState } from '../../components/ui/States'
 import { ApiError, apiDownload, apiRequest } from '../../lib/api/client'
 import type { components } from '../../lib/api/schema'
+import { period } from '../../lib/datetime'
 import { useAuth, type AuthResponse } from '../auth/context'
 import { date, numberFor, price } from '../quotations/shared'
 import { actionName, guidance, history, status, total, type Action, type Row, type Order } from './workflow'
@@ -293,16 +294,30 @@ function Detail({ id, owner, session }: Props & { id: string }) {
             <dl className="order-summary">
               {!design && (
                 <div>
-                  <dt>Filament & test capacity</dt>
+                  <dt>Filament & printer time</dt>
                   <dd>
                     {o.hold === 'held' && o.hold_until
                       ? 'Until ' + date(o.hold_until)
                       : o.hold === 'firm'
-                        ? 'Reserved'
+                        ? o.status === 'on_hold'
+                          ? 'Filament held · time pending'
+                          : 'Reserved'
                         : o.hold === 'expired'
                           ? 'Expired'
                           : 'No reservation'}
                   </dd>
+                </div>
+              )}
+              {o.schedule_state && (
+                <div>
+                  <dt>Print schedule</dt>
+                  <dd>{o.schedule_state === 'queued' ? 'Queued · simulation' : 'Awaiting assignment'}</dd>
+                </div>
+              )}
+              {o.planned_start && o.planned_end && (
+                <div>
+                  <dt>Planned window</dt>
+                  <dd>{period(o.planned_start, o.planned_end)}</dd>
                 </div>
               )}
               {o.settlement_reference && (
@@ -318,6 +333,12 @@ function Detail({ id, owner, session }: Props & { id: string }) {
                 </div>
               )}
             </dl>
+            {owner && !design && o.schedule_state && (
+              <Link className="button button--secondary" to={'/owner/jobs/' + o.order_id}>
+                {o.schedule_state === 'queued' ? 'View schedule' : 'Review assignment'}
+                <ChevronRight size={17} />
+              </Link>
+            )}
             {o.has_receipt && (
               <div className="payment-proof">
                 <div className="q-between">

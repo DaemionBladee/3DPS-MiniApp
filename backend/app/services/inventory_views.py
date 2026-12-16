@@ -20,6 +20,7 @@ from app.database.inventory_models import (
     Variant,
 )
 from app.database.payment_models import StageOrder
+from app.services.inventory import scheduled
 from app.services.quotations import clock
 from app.services.stock_levels import balances
 
@@ -125,7 +126,7 @@ async def detail(
     if not row:
         raise AuthError(404, "missing_spool", "Spool not found.")
     allocations = await db.execute(
-        select(Reservation, StageOrder.status)
+        select(Reservation, StageOrder.status, scheduled())
         .join(StageOrder)
         .where(
             Reservation.spool_id == sid,
@@ -144,10 +145,10 @@ async def detail(
             grams=r.grams,
             remaining_grams=r.remaining_grams,
             status=r.status,
-            order_status=status,
+            order_status="queued" if approved and status == "confirmed" else status,
             expires_at=r.expires_at,
         )
-        for r, status in allocations
+        for r, status, approved in allocations
     ]
     delta = (
         select(func.coalesce(func.sum(Movement.delta_grams), 0))

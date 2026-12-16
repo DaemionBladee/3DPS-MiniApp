@@ -86,7 +86,7 @@ def evaluate(
     check(
         "availability_fixture",
         availability is not None,
-        "Stock and capacity evidence must be current explicit simulation fixtures.",
+        "Check current filament stock and available printer time before checkout.",
     )
     total_seconds = 0
     stock_needs: dict[tuple[str, str], Decimal] = {}
@@ -231,7 +231,7 @@ def evaluate(
         check(
             "capacity_" + profile,
             None if available_seconds is None else available_seconds >= seconds_needed,
-            "Current mock capacity must cover estimated serial time; no assignment is created.",
+            "Compatible calendar windows must cover every item. The owner approves assignments separately.",
         )
     return Evaluation(
         "pass" if rules and all(r.result == "pass" for r in rules) else "review", rules

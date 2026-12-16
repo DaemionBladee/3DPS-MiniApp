@@ -1,5 +1,22 @@
 # Database design — logical PostgreSQL schema
 
+## Implemented scheduling schema
+
+Revision `0011_scheduling` adds `virtual_printers`, `physical_printers`,
+`capacity_holds`, `job_assignments` and `schedule_events`. See the
+[scheduling guide](SCHEDULING.md) for operational details. Each virtual
+printer is a distinct time resource shared by the model's profiles. Holds
+bind order, customer, item, quantity, profile and model to a provisional
+calendar window. Approval records a new decision for every window of a
+paid printing order. PostgreSQL GiST exclusions protect active reservations
+and both types of approved printer windows. Simulation assignments require
+a null physical printer. The physical asset registry is separate and read-only.
+
+The M09 `simulation_holds` summary retains the payment and expiry contract.
+Its legacy fixture reference is optional. M10 spool reservations and M11
+capacity rows provide the resource evidence. Assignment revisions and the
+M09 order version are independent. Job-level production events belong to M12.
+
 ## Implemented inventory schema
 
 Revision `0010_inventory` adds materials, material_variants, suppliers, filament_spools,

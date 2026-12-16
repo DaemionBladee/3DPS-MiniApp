@@ -42,13 +42,13 @@ from app.database.payment_models import (
 from app.database.pricing_models import PricingEstimate
 from app.database.quotation_models import Quotation
 from app.pricing.configuration import configuration_lock
-from app.services import bank_accounts, simulation_holds
+from app.services import bank_accounts, capacity, simulation_holds
 from app.services.auth import Principal
 from app.services.order_records import conflict, log, materialize
 from app.services.pricing import require_simulation
 from app.services.quotations import authorize, basis, clock
 from app.services.requests import locked_request
-from app.services.reservations import expire, release_stock
+from app.services.reservations import release_stock
 from app.services.transactions import execute_command
 
 
@@ -184,7 +184,7 @@ async def checkout(
     ):
         raise conflict(
             "hold_unavailable",
-            "Filament or test capacity is unavailable. Ask the workshop to review it.",
+            "Filament or compatible printer time is unavailable. Ask the workshop to review it.",
         )
     if isinstance(body, Start):
         if not s.assigned:
@@ -286,11 +286,14 @@ async def review(
         if not await release(db, s, row, user, False):
             pause(o)
             if h:
-                await expire(db, await clock(db))
+                await capacity.expire(db, await clock(db))
+                await capacity.release(db, o.id, user.id, "Settlement on hold")
                 await release_stock(db, o.id, user.id, "Settlement on hold")
                 h.status = "released"
             return "settlement_held"
     elif action == "hold":
+        if h and h.status == "firm":
+            await capacity.release(db, o.id, user.id, body.reason)
         pause(o)
     elif action == "resume":
         if p.status == "paid":
@@ -330,6 +333,7 @@ async def review(
     else:
         raise conflict()
     if h and o.status in {"refund_pending", "cancelled", "refunded"}:
+        await capacity.release(db, o.id, user.id, action)
         await release_stock(db, o.id, user.id, action)
         h.status = "released"
     return action

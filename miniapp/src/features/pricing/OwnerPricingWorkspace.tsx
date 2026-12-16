@@ -8,10 +8,9 @@ import { useAuth } from '../auth/context'
 
 type Configuration = components['schemas']['PricingConfiguration']
 type Policy = components['schemas']['PublishPolicy']
-type Fixture = components['schemas']['PublishAvailability']
 type Command = {
-  path: '/owner/pricing/policies' | '/owner/pricing/availability-fixtures'
-  body: Policy | Fixture
+  path: '/owner/pricing/policies'
+  body: Policy
   key: string
 }
 
@@ -20,7 +19,6 @@ export function OwnerPricingWorkspace() {
   const [open, setOpen] = useState(false),
     [stage, setStage] = useState<'printing' | 'design'>('printing')
   const [policy, setPolicy] = useState(''),
-    [fixture, setFixture] = useState(''),
     [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState<string | null>(null)
@@ -48,36 +46,7 @@ export function OwnerPricingWorkspace() {
       setBusy(false)
     }
   }
-  const prepareResources = async () => {
-    setBusy(true)
-    try {
-      const template = await apiRequest<components['schemas']['PricingPolicyDefinition-Output']>(
-        '/owner/pricing/hypothetical-policy?stage_kind=printing',
-      )
-      const profiles = template.eligibility?.approved_profile_ids ?? []
-      if (!profiles.length) {
-        setMessage('Set up an active simulation slicing profile before reserving printer time.')
-        return
-      }
-      setFixture(
-        JSON.stringify(
-          {
-            simulation_only: true,
-            ttl_seconds: 3600,
-            capacity: profiles.map((profile_id) => ({ profile_id, available_seconds: 28800 })),
-          },
-          null,
-          2,
-        ),
-      )
-      setMessage('Review the mock budget below and enter a reason before publishing. It expires in one hour.')
-    } catch {
-      setMessage('Could not load simulation profiles. Try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-  const publish = async (kind: 'policy' | 'fixture') => {
+  const publish = async () => {
     setBusy(true)
     setMessage(null)
     try {
@@ -87,32 +56,21 @@ export function OwnerPricingWorkspace() {
         // the latest version here would silently accept changes in another tab.
         const data = query.data
         if (!data || query.isError || query.isFetching) return
-        if (kind === 'policy') {
-          const configuration = JSON.parse(policy) as Policy['configuration']
-          if (configuration.stage_kind !== stage) {
-            setMessage('The policy JSON must match the selected pricing stage.')
-            return
-          }
-          const versions = data.policies.filter((p) => p.stage_kind === stage).map((p) => p.version)
-          command = {
-            path: '/owner/pricing/policies',
-            key: crypto.randomUUID(),
-            body: {
-              expected_version: Math.max(0, ...versions),
-              configuration,
-              reason,
-            },
-          }
-        } else {
-          command = {
-            path: '/owner/pricing/availability-fixtures',
-            key: crypto.randomUUID(),
-            body: {
-              expected_version: data.availability?.version ?? 0,
-              configuration: JSON.parse(fixture) as Fixture['configuration'],
-              reason,
-            },
-          }
+
+        const configuration = JSON.parse(policy) as Policy['configuration']
+        if (configuration.stage_kind !== stage) {
+          setMessage('The policy JSON must match the selected pricing stage.')
+          return
+        }
+        const versions = data.policies.filter((p) => p.stage_kind === stage).map((p) => p.version)
+        command = {
+          path: '/owner/pricing/policies',
+          key: crypto.randomUUID(),
+          body: {
+            expected_version: Math.max(0, ...versions),
+            configuration,
+            reason,
+          },
         }
         setPending(command)
       }
@@ -141,7 +99,7 @@ export function OwnerPricingWorkspace() {
   return (
     <Card>
       <h2>Simulation pricing configuration</h2>
-      <p>Set test rates and availability. This cannot authorize checkout or reserve stock.</p>
+      <p>Set test rates. This cannot authorize checkout or reserve stock.</p>
       {!open ? (
         <Button onClick={() => setOpen(true)}>Load pricing workspace</Button>
       ) : (
@@ -169,12 +127,7 @@ export function OwnerPricingWorkspace() {
                   </li>
                 ))}
               </ul>
-              <p>
-                Availability fixture:{' '}
-                {query.data.availability
-                  ? `version ${query.data.availability.version}, expires ${query.data.availability.expires_at}`
-                  : 'Unknown; manual review required'}
-              </p>
+              <p>Printer time comes from the print schedule.</p>
             </>
           )}
           <fieldset className="print-form" disabled={blocked}>
@@ -212,27 +165,6 @@ export function OwnerPricingWorkspace() {
               value={policy}
               onChange={(event) => setPolicy(event.target.value)}
             />
-            <h3>Printing checkout</h3>
-            <p>
-              Receive filament in Stock. Publish simulated printer time before estimating a print. Changing
-              the time budget invalidates open estimates. The sample allows 8 hours per active profile.
-            </p>
-            <Button variant="secondary" onClick={() => void prepareResources()}>
-              Prepare test capacity
-            </Button>
-            <label htmlFor="pricing-fixture-json">Simulation capacity JSON</label>
-            <textarea
-              id="pricing-fixture-json"
-              className="pricing-json"
-              spellCheck={false}
-              placeholder={'{"simulation_only":true,"ttl_seconds":3600,"capacity":[]}'}
-              value={fixture}
-              onChange={(event) => setFixture(event.target.value)}
-            />
-            <p>
-              Each entry needs an approved profile_id and available_seconds. Only the spool ledger supplies
-              stock.
-            </p>
             <label htmlFor="pricing-reason">Configuration review reason</label>
             <textarea
               id="pricing-reason"
@@ -248,7 +180,7 @@ export function OwnerPricingWorkspace() {
               <Button
                 disabled={busy}
                 onClick={() => {
-                  void publish('policy')
+                  void publish()
                 }}
               >
                 Retry exact configuration command
@@ -270,18 +202,10 @@ export function OwnerPricingWorkspace() {
               <Button
                 disabled={blocked || !policy || reason.trim().length < 8}
                 onClick={() => {
-                  void publish('policy')
+                  void publish()
                 }}
               >
                 Publish simulation policy version
-              </Button>
-              <Button
-                disabled={blocked || !fixture || reason.trim().length < 8}
-                onClick={() => {
-                  void publish('fixture')
-                }}
-              >
-                Publish simulation availability version
               </Button>
             </div>
           )}

@@ -359,3 +359,7 @@ input::file-selector-button { border-radius: 10px; background: var(--app-panel);
 }
 .stock-warning { display:flex; gap:12px; align-items:center; border-radius:14px; padding:16px; background:#fff1cf; color:#704806; font-size:14px; font-weight:750; }
 .stock-warning span { flex:1; }
+.schedule-shortcut { display:flex; align-items:center; gap:15px; padding:18px; background:var(--app-panel); border:1px solid var(--app-line); box-shadow:var(--shadow); border-radius:18px; }
+.schedule-shortcut:hover {border-color:var(--app-accent);}
+.schedule-shortcut span:nth-child(2) {flex:1;}
+.schedule-shortcut small {display:block; color:var(--app-muted); margin-top:3px; font-size:13px;}

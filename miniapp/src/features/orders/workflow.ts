@@ -83,7 +83,9 @@ export function guidance(o: Order, owner: boolean) {
     case 'confirmed':
       return design
         ? 'Payment verified. The agreed design scope is ready for proof work.'
-        : 'Payment verified and filament reserved with test capacity. Printer assignment is still required. No job has started.'
+        : o.schedule_state === 'queued'
+          ? 'The workshop approved your simulated print schedule. Printing has not started.'
+          : 'Payment verified. Filament and printer time are reserved. Waiting for the owner to approve the schedule.'
     case 'on_hold':
       return o.history[0]?.action === 'settlement_held'
         ? 'The credit was recorded but resources were unavailable. The workshop must reserve again or refund the full amount.'

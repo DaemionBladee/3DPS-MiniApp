@@ -52,10 +52,10 @@ requirements, noncritical use and ordinary tolerances; adequate lead time; valid
 closed geometry, build fit and no unresolved warnings. Special notes or unknown
 requirements force review. Missing threshold configuration is unknown, never pass.
 
-M10 reads filament availability from the [spool ledger](INVENTORY.md) and
-serial seconds per profile from a versioned simulation capacity fixture with a TTL.
-Legacy fixture stock is ignored. Missing, expired, insufficient or zero availability
-cannot pass. Only checkout can create holds.
+Printing estimates use the [spool ledger](INVENTORY.md) and a whole-order
+[calendar check](SCHEDULING.md). Profiles on one printer share its time.
+Legacy fixture versions remain part of freshness checks. Their budgets cannot
+supply stock or time. Only checkout can create provisional holds.
 
 The M06 `self_intersections_not_checked` warning remains unresolved and forces
 review. Simulation/uncalibrated presentation warnings alone are acknowledged
@@ -98,8 +98,8 @@ original body and idempotency key; explicit reload permits a new command.
 
 Owner dashboard → Load pricing workspace → select stage → explicitly load the
 hypothetical template → review/edit policy JSON and reason → publish a simulation
-version. Decimal values are JSON strings; null means unknown. The same workspace
-publishes capacity fixture JSON, separately from the pricing policy. No
+version. Decimal values are JSON strings; null means unknown. Configure available time under **Print schedule → Printers**.
+The old fixture endpoint remains for API compatibility. No
 commercial policy is activated automatically. Large policy editors are a technical
 Owner tool for this milestone; there is no customer-facing configuration JSON.
 
@@ -131,7 +131,7 @@ removed by guarded downgrade in a disposable database; nonempty pricing or new
 confirmation fields block destructive downgrade. Preserve immutable history.
 
 M08 and M09 provide separate simulated quotation and payment workflows.
-M10 reserves spool stock at checkout. Pricing APIs never initiate checkout,
+Checkout reserves spool stock and printer time together. Pricing APIs never initiate checkout,
 start a printer or convert test estimates into binding offers.
 
 Cost components can be inserted only in the transaction creating their estimate;

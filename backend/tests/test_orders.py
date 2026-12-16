@@ -5,7 +5,6 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.analysis.orchestrator import process_one
-from app.database.analysis_models import SlicerProfile
 from app.database.payment_models import Credit
 from tests.api_helpers import command, headers
 from tests.inventory_helpers import receive
@@ -21,6 +20,7 @@ from tests.order_helpers import (
     view,
 )
 from tests.printing_helpers import submitted
+from tests.scheduling_helpers import printer
 from tests.signing import CUSTOMER_ID, OWNER_ID
 from tests.test_pricing_api import configure
 from tests.test_quotations import issued, send
@@ -155,7 +155,7 @@ async def test_order_isolation_and_cancellation(client):
     await act_on_order(client, rid, customer, "checkout", 2, quotation_id=q, code=409)
 
 
-async def prints(client, app, sandbox, count=1, stock="5000"):
+async def prints(client, app, sandbox, count=1, stock="5000", calendar=True):
     customer = await headers(client)
     ids = []
     for _ in range(count):
@@ -166,24 +166,8 @@ async def prints(client, app, sandbox, count=1, stock="5000"):
     if stock != "0":
         await receive(client, owner, grams=stock)
     await set_account(client, owner)
-    async with app.state.session_factory() as db:
-        profiles = (await db.scalars(select(SlicerProfile.id))).all()
-    response = await client.post(
-        "/api/v1/owner/pricing/availability-fixtures",
-        headers=command(owner),
-        json={
-            "expected_version": 0,
-            "reason": "Explicit simulation resources",
-            "configuration": {
-                "ttl_seconds": 3600,
-                "stock": [
-                    {"material_key": "dev-pla", "color_key": "dev-white", "available_g": "100000"}
-                ],
-                "capacity": [{"profile_id": str(p), "available_seconds": 100000} for p in profiles],
-            },
-        },
-    )
-    assert response.status_code == 201, response.text
+    if calendar:
+        await printer(client, owner)
     orders = []
     for rid in ids:
         owner = await headers(client, OWNER_ID)
