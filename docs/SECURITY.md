@@ -1,5 +1,12 @@
 # Security requirements and verification plan
 
+## M14 release status
+
+Read the [trust boundaries and recovery runbook](STAGING_AUDIT.md) and
+[observed results](M14_IMPLEMENTATION_REPORT.md). The release check blocks
+promotion while critical image findings or missing cgroup evidence remain.
+The simulation environment never opts into real transactions or device control.
+
 ## M05 design file and approval boundary
 
 Design attachments reuse M04 reservations, quotas, quarantine, checksums, recovery
@@ -19,9 +26,9 @@ permissions and M04 private uploads. See [AUTHENTICATION.md](AUTHENTICATION.md),
 [PRINTING_INTAKE.md](PRINTING_INTAKE.md) and ADRs 0002–0004. Uploads are not
 public/static assets. Structural validation runs with cleared environment,
 closed inherited descriptors and resource limits; this is not a full OS sandbox.
-Worker network/filesystem isolation and adversarial parser hardening remain
-explicit prerequisites for M06 and public release. Later payment, production
-and delivery controls below remain contracts, not implemented capabilities.
+The M06 worker and M14 probes check separate native execution restrictions.
+M09–M13 implement simulation workflows. Public release requires the remaining
+isolation, supply chain and client checks recorded in the M14 report.
 
 ## Primary risks
 - Forged Telegram identity; stolen Telegram session; owner impersonation.

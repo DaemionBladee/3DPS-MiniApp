@@ -1,10 +1,13 @@
 # Development, testing and deployment runbook
 
-M05 migration, Pillow validation, simulation fixture and external device testing
-are documented in [DESIGN_INTAKE.md](DESIGN_INTAKE.md). Backend CI now executes
-14 real-stack M02–M05 flows against host and packaged production-mode test APIs.
-Hosted CI status must be observed separately from local checks.
+For isolated simulation tests start with the [M14 staging runbook](STAGING_AUDIT.md).
+It covers CI, image review, recovery, private storage and operational signals.
+[The audit record](M14_IMPLEMENTATION_REPORT.md) distinguishes local checks from
+hosting and device gates. Do not use the development Compose database or a real
+bot for recovery tests.
 
+M05 migration, Pillow validation, simulation fixtures and external device testing
+are documented in [DESIGN_INTAKE.md](DESIGN_INTAKE.md).
 
 M04 private storage, cleanup and Cloud checks are documented in
 [PRINTING_INTAKE.md](PRINTING_INTAKE.md).

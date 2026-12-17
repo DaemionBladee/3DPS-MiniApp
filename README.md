@@ -1,6 +1,13 @@
 # 3DPS-MiniApp
 
-Telegram-first 3D printing and custom design workspace. **M13 adds private notifications,
+Telegram-first 3D printing and custom design workspace.
+
+**M14 security review — staging release blocked.** The isolated simulation rehearsal
+covers encrypted recovery, permissions, load and both workspaces. Critical worker
+image advisories, deployment-host isolation and physical Telegram checks remain open.
+See the [rehearsal and incident guide](docs/STAGING_AUDIT.md) and [M14 evidence](docs/M14_IMPLEMENTATION_REPORT.md).
+
+**M13 adds private notifications,
 request support and owner reports for receipts, refunds and material costs.**
 See the [communications guide](docs/COMMUNICATIONS.md) and [M13 report](docs/M13_IMPLEMENTATION_REPORT.md).
 

@@ -1,5 +1,10 @@
 # M06 isolated worker operations and recovery
 
+**M14 release hold.** Use the [target-host preflight](STAGING_AUDIT.md#release-check)
+before approval. The audited worker image has unresolved critical OS advisories.
+Keep it restricted to synthetic fixtures. Rebuilds require a new approved profile
+revision and fresh isolation evidence.
+
 Status: simulation only. The API never starts a worker automatically. Run the
 trusted orchestrator on a dedicated Linux test host with private PostgreSQL,
 private model storage and access to a local Docker daemon. The API container

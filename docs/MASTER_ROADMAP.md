@@ -140,6 +140,9 @@ See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPO
 **Acceptance:** Events are deduplicated; no customer-specific information is leaked; dead-letter/retry handling recorded; metrics reconcile with DB records.
 
 ### M14 — Security, reliability and end-to-end staging audit
+
+[Audit and recovery guide](STAGING_AUDIT.md) · [Implementation report and outstanding gates](M14_IMPLEMENTATION_REPORT.md)
+
 **Dependencies:** M02–M13  
 **Deliverables:** Threat model; upload and parser hardening; disposable CI/Compose integration-staging setup for restoration and E2E tests; RBAC/IDOR/CSRF/session tests; dependency scans; rate limiting; audit log coverage; backup/restore drills; load tests; migrations from prior versions; log/metrics/alerting; Telegram client regression testing.  
 **Acceptance:** No critical findings open; isolated worker restrictions verified; successful restore in staging; full E2E customer -> quote -> payment -> assignment -> QC -> fulfillment in simulator, including negative tests.

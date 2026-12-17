@@ -104,11 +104,18 @@ class LocalPrivateStorage:
             await asyncio.to_thread(self.sync_directory, area)
 
     def _open(self, key: str, size: int, checksum: str) -> BinaryIO:
-        descriptor = os.open(self.path("ready", key), os.O_RDONLY | os.O_NOFOLLOW)
+        path = self.path("ready", key)
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            descriptor = os.open(
+                path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory
+            )
+        finally:
+            os.close(directory)
         handle = os.fdopen(descriptor, "rb")
         try:
             info = os.fstat(handle.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size != size:
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != size:
                 raise OSError("Stored blob size mismatch")
             digest = hashlib.sha256()
             while chunk := handle.read(CHUNK_BYTES):

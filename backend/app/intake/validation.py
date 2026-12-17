@@ -5,6 +5,7 @@ watertightness, manufacturability and pricing are deliberately not analyzed.
 """
 
 import asyncio
+import io
 import json
 import math
 import os
@@ -145,17 +146,22 @@ def xml(data: bytes, namespace: str, name: str) -> ET.Element:
     declaration = re.match(r'\s*<\?xml[^?]*encoding=[\'"]([^\'"]+)', text, re.I)
     if declaration and declaration[1].lower() not in {"utf-8", "utf8"}:
         raise InvalidModel("unsupported_model_content", 415)
-    root = ET.fromstring(text)
-    if root.tag != f"{{{namespace}}}{name}":
+    # Bound tree growth during parsing, before allocating the entire document.
+    depth = count = 0
+    root: ET.Element | None = None
+    with io.StringIO(text) as stream:
+        for event, node in ET.iterparse(stream, events=("start", "end")):
+            if event == "start":
+                if root is None:
+                    root = node
+                depth += 1
+                count += 1
+                if depth > 32 or count > 500000:
+                    raise InvalidModel("archive_xml_limit")
+            else:
+                depth -= 1
+    if root is None or root.tag != f"{{{namespace}}}{name}":
         raise InvalidModel()
-    depth = [(root, 1)]
-    count = 0
-    while depth:
-        node, level = depth.pop()
-        count += 1
-        if level > 32 or count > 500000:
-            raise InvalidModel("archive_xml_limit")
-        depth.extend((child, level + 1) for child in node)
     return root
 
 
@@ -174,6 +180,8 @@ def validate_3mf(handle: BinaryIO, limits: dict[str, int]) -> dict[str, Any]:
             mode = stat.S_IFMT(info.external_attr >> 16)
             if (
                 not name
+                or name != info.orig_filename
+                or info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
                 or name.startswith("/")
                 or "\\" in name
                 or ":" in name
@@ -195,10 +203,7 @@ def validate_3mf(handle: BinaryIO, limits: dict[str, int]) -> dict[str, Any]:
                 if name not in {"3D/", "_rels/"}:
                     raise InvalidModel("unsupported_model_content", 415)
                 continue
-            if name not in allowed or info.compress_type not in {
-                zipfile.ZIP_STORED,
-                zipfile.ZIP_DEFLATED,
-            }:
+            if name not in allowed:
                 raise InvalidModel("unsupported_model_content", 415)
             expanded += info.file_size
             if (

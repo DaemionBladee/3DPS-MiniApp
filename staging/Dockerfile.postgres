@@ -1,0 +1,5 @@
+# Disposable CI only. Always starts as postgres, so the root-only privilege
+# switching helper and its embedded Go runtime are unnecessary.
+FROM postgres:16-alpine@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585
+RUN unlink /usr/local/bin/gosu
+USER 70:70

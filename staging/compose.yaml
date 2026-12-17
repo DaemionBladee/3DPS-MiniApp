@@ -1,0 +1,21 @@
+# Synthetic data only. No persistent volumes, production credentials or bot.
+services:
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
+    environment:
+      POSTGRES_USER: 3dps_test
+      POSTGRES_PASSWORD: ci-disposable-test-only
+      POSTGRES_DB: 3dps_test_staging
+    ports:
+      - "127.0.0.1::5432"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /var/lib/postgresql/data:uid=70,gid=70,mode=0700,size=1024m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "3dps_test", "-d", "3dps_test_staging"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

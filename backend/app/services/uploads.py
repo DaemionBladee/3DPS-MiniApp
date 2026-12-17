@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.api.design_schemas import DesignDetail
 from app.api.intake_schemas import IntakeDetail
 from app.core.config import Settings
+from app.core.correlation import correlation_id
 from app.core.errors import AuthError
 from app.database.intake_models import RequestItem, UploadedFile
 from app.database.models import User
@@ -111,7 +112,7 @@ async def cleanup_uploads(
         try:
             await storage.delete(key)
         except OSError:
-            logger.warning("intake.cleanup_deferred file_id=%s", identity)
+            logger.warning("intake.cleanup_deferred correlation=%s", correlation_id())
             continue
         async with unit_of_work(factory) as db:
             row = await db.scalar(
@@ -307,7 +308,7 @@ async def abort_upload(
         await cleanup_uploads(factory, storage)
     except (SQLAlchemyError, OSError):
         # The durable, charged reservation survives an outage for later cleanup.
-        logger.warning("intake.upload_cleanup_deferred file_id=%s", identity)
+        logger.warning("intake.upload_cleanup_deferred correlation=%s", correlation_id())
 
 
 async def receive_upload(

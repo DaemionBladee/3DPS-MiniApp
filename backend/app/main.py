@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
@@ -39,6 +41,14 @@ from app.services.auth import consume_auth_rate_limit
 logger = logging.getLogger("app.security")
 
 
+def configure_service_logs() -> None:
+    # Uvicorn configures its own loggers only. Respect an existing host handler.
+    service = logging.getLogger("app")
+    if not service.hasHandlers():
+        service.addHandler(logging.StreamHandler())
+        service.setLevel(logging.INFO)
+
+
 def error_response(status: int, code: str, message: str) -> JSONResponse:
     headers = {"Cache-Control": "no-store", "Pragma": "no-cache"}
     if status == 429:
@@ -52,68 +62,85 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
     )
 
 
-class AuthBodyLimitMiddleware:
-    """Bound authentication and draft-command JSON buffering, including chunks."""
+class RequestBoundary:
+    """Apply a default budget to every write, including future routes."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not (
-            scope.get("path") == "/api/v1/auth/telegram"
-            or (
-                scope.get("path", "").startswith(
-                    (
-                        "/api/v1/orders",
-                        "/api/v1/owner/orders",
-                        "/api/v1/owner/inventory",
-                        "/api/v1/owner/printers",
-                        "/api/v1/owner/jobs",
-                        "/api/v1/owner/payment-account",
-                        "/api/v1/requests",
-                        "/api/v1/design-projects",
-                        "/api/v1/owner/design-projects",
-                        "/api/v1/owner/processing-tasks",
-                        "/api/v1/owner/pricing",
-                        "/api/v1/owner/requests",
-                    )
-                )
-                and scope.get("method") in {"POST", "PATCH", "DELETE"}
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        trace = uuid4()
+        token = request_id.set(trace)
+        started = time.monotonic()
+        status = 500
+
+        async def observed(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                message.setdefault("headers", []).append((b"x-correlation-id", str(trace).encode()))
+            await send(message)
+
+        try:
+            await self.dispatch(scope, receive, observed)
+        finally:
+            # Only server-defined endpoint names. Never log paths, bodies, IDs or headers.
+            endpoint = getattr(scope.get("endpoint"), "__name__", "unrouted")
+            logger.log(
+                logging.WARNING if status == 429 or status >= 500 else logging.INFO,
+                "http_request endpoint=%s status=%d duration_ms=%d correlation=%s",
+                endpoint,
+                status,
+                (time.monotonic() - started) * 1000,
+                trace,
             )
-        ):
+            request_id.reset(token)
+
+    async def dispatch(self, scope: Scope, receive: Receive, send: Send) -> None:
+        path = scope["path"]
+        method = scope["method"]
+        # Binary uploads already have quota, size and timeout checks on their stream.
+        upload = method == "POST" and re.fullmatch(
+            r"/api/v1/requests/[0-9a-fA-F-]{36}/(?:design/)?files", path
+        )
+        if method in {"GET", "HEAD", "OPTIONS"} or upload:
             await self.app(scope, receive, send)
             return
-        # Model uploads are bounded incrementally by their quota-reserved stream.
-        if scope.get("method") == "POST" and re.fullmatch(
-            r"/api/v1/requests/[0-9a-fA-F-]{36}/(?:design/)?files", scope.get("path", "")
-        ):
-            await self.app(scope, receive, send)
+        checkout = method == "POST" and re.fullmatch(
+            r"/api/v1/orders/[0-9a-fA-F-]{36}/checkout", path
+        )
+        limit = 710_000 if checkout else 32_768
+        body = bytearray()
+        try:
+            async with asyncio.timeout(30):
+                while True:
+                    message = await receive()
+                    if message["type"] == "http.disconnect":
+                        return
+                    chunk = message.get("body", b"")
+                    if len(body) + len(chunk) > limit:
+                        await error_response(413, "request_too_large", "Request is too large.")(
+                            scope, receive, send
+                        )
+                        return
+                    body.extend(chunk)
+                    if not message.get("more_body", False):
+                        break
+        except TimeoutError:
+            await error_response(408, "request_timeout", "Request timed out.")(scope, receive, send)
             return
-        limit = 710_000 if scope["path"].startswith("/api/v1/orders/") else 32_768
-        chunks: list[bytes] = []
-        size = 0
-        while True:
-            message = await receive()
-            if message["type"] == "http.disconnect":
-                return
-            chunk = message.get("body", b"")
-            size += len(chunk)
-            if size > limit:
-                await error_response(413, "request_too_large", "Request is too large.")(
-                    scope, receive, send
-                )
-                return
-            chunks.append(chunk)
-            if not message.get("more_body", False):
-                break
-        body = b"".join(chunks)
+
         consumed = False
 
         async def replay() -> Message:
             nonlocal consumed
             if not consumed:
                 consumed = True
-                return {"type": "http.request", "body": body, "more_body": False}
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
             return await receive()
 
         await self.app(scope, replay, send)
@@ -126,6 +153,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     loading a production credential or making import-time DB/network calls.
     """
     settings = settings or Settings()
+    if settings.app_env in {"production", "staging"}:
+        configure_service_logs()
     engine, factory = build_database(settings)
     storage = LocalPrivateStorage(settings.storage_root)
 
@@ -245,24 +274,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
-    @app.middleware("http")
-    async def trace_request(
-        request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        trace = uuid4()
-        token = request_id.set(trace)
-        try:
-            response = await call_next(request)
-            response.headers["X-Correlation-ID"] = str(trace)
-            return response
-        finally:
-            request_id.reset(token)
-
     allowed_hosts = [urlsplit(settings.origin).hostname or "localhost"]
     if settings.app_env in {"development", "test"}:
         allowed_hosts.extend(["localhost", "127.0.0.1", "[::1]"])
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts, www_redirect=False)
-    app.add_middleware(AuthBodyLimitMiddleware)
+    app.add_middleware(RequestBoundary)
     app.include_router(router)
     app.include_router(business_router)
     app.include_router(communications_router)

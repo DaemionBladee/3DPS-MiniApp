@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.schemas import AuthResponse, CsrfResponse, StatusResponse, TelegramLogin, UserResponse
 from app.core.config import Settings
+from app.core.correlation import correlation_id
 from app.core.errors import AuthError
 from app.core.telegram import verify_init_data
 from app.database.models import User
@@ -116,7 +117,7 @@ async def telegram_login(
         samesite="lax",
         path="/",
     )
-    logger.info("auth.login_succeeded user_id=%s role=%s", user.id, user.role)
+    logger.info("auth.login_succeeded correlation=%s role=%s", correlation_id(), user.role)
     return auth_response(user, token, settings)
 
 
@@ -152,7 +153,7 @@ async def logout(
     response.delete_cookie(
         settings.cookie_name, path="/", secure=True, httponly=True, samesite="lax"
     )
-    logger.info("auth.logout_succeeded user_id=%s", principal.user.id)
+    logger.info("auth.logout_succeeded correlation=%s", correlation_id())
 
 
 @router.get("/owner/auth-check", response_model=StatusResponse)

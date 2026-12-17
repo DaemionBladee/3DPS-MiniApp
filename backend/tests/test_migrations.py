@@ -739,3 +739,59 @@ async def test_schedule_exclusions_and_populated_downgrade_guard(migration_datab
             assert await db.scalar(text("SELECT count(*) FROM schedule_events")) == 1
     finally:
         await engine.dispose()
+
+
+async def test_m12_journal_upgrade_and_populated_recovery_guard(migration_database):
+    run_migration(migration_database, "upgrade", "0012_production")
+    engine = create_async_engine(migration_database, hide_parameters=True)
+    try:
+        async with engine.begin() as db:
+            await db.execute(
+                text("""
+                WITH customer AS (
+                  INSERT INTO users(telegram_id, display_name) VALUES (914, 'Test buyer') RETURNING id
+                ), project AS (
+                  INSERT INTO service_projects(customer_id, kind)
+                  SELECT id,'custom_design' FROM customer RETURNING id,customer_id
+                ), request AS (
+                  INSERT INTO service_requests(service_project_id,customer_id,service_type,stage_kind,canonical_spec_sha256)
+                  SELECT id,customer_id,'custom_design','design',repeat('a',64) FROM project
+                  RETURNING id,customer_id
+                ), logs AS (
+                  INSERT INTO audit_logs(actor_user_id, action, entity_id, metadata_snapshot)
+                  SELECT customer_id, action, id, '{}'::jsonb
+                  FROM request CROSS JOIN (VALUES ('design.scope'), ('design.publish'),
+                      ('quotation.published')) AS types(action)
+                  RETURNING id, action, actor_user_id, entity_id
+                )
+                INSERT INTO notification_outbox(audit_log_id,event_type,recipient_user_id,payload_minimized)
+                SELECT id, action, actor_user_id, jsonb_build_object('request_id',entity_id) FROM logs
+            """)
+            )
+        run_migration(migration_database, "upgrade", "head")
+        async with engine.begin() as db:
+            assert dict(
+                (await db.execute(text("SELECT event_type,status FROM notification_outbox"))).all()
+            ) == {
+                "design.scope": "suppressed",
+                "design.publish": "suppressed",
+                "quotation.published": "pending",
+            }
+            assert (
+                await db.scalar(text("SELECT count(DISTINCT correlation_id) FROM audit_logs")) == 3
+            )
+            await db.execute(
+                text("UPDATE notification_outbox SET read_at=now() WHERE event_type='design.scope'")
+            )
+        with pytest.raises(subprocess.CalledProcessError) as failure:
+            run_migration(migration_database, "downgrade", "0012_production")
+        assert b"Refusing to erase communication history" in failure.value.stderr
+        async with engine.begin() as db:
+            assert (
+                await db.scalar(
+                    text("SELECT count(*) FROM notification_outbox WHERE read_at IS NOT NULL")
+                )
+                == 1
+            )
+    finally:
+        await engine.dispose()
