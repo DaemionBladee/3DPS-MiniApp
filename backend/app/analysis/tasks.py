@@ -358,6 +358,7 @@ async def failed(factory: async_sessionmaker[AsyncSession], job: Job, code: str)
         "slicer_failed",
         "worker_memory_limit",
         "worker_io_limit",
+        "worker_limits_unverified",
         "worker_output_limit",
     }
     code = code if code in allowed else "malformed_geometry"

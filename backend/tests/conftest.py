@@ -16,7 +16,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.analysis.registry import seed_profiles
-from app.analysis.sandbox import DockerSandbox, command, container_arguments
+from app.analysis.sandbox import DockerSandbox, command, container_arguments, fixture_allowed
 from app.core.config import Settings
 from app.main import create_app
 from tests.signing import BOT_TOKEN, ORIGIN, OWNER_ID, SESSION_SECRET
@@ -73,7 +73,7 @@ async def clean_database(migrated_database: str) -> AsyncIterator[str]:
             raise RuntimeError("Refusing cleanup outside a disposable test database")
         await connection.execute(
             text(
-                "TRUNCATE TABLE virtual_printers,physical_printers,material_variants, suppliers, sessions, users, auth_rate_limits CASCADE"
+                "TRUNCATE TABLE virtual_printer_models,virtual_printers,physical_printers,material_variants, suppliers, sessions, users, auth_rate_limits CASCADE"
             )
         )
     try:
@@ -136,7 +136,7 @@ async def registry(app: FastAPI, worker_identity: tuple[str, str]) -> str:
 
 
 @pytest.fixture
-def sandbox(registry: str, tmp_path: Path) -> DockerSandbox:
+def sandbox(registry: str, tmp_path: Path, app: FastAPI) -> DockerSandbox:
     if not os.environ.get("M06_TEST_WORKER_IMAGE"):
         pytest.skip("Real sandbox requires explicitly built M06_TEST_WORKER_IMAGE")
-    return DockerSandbox(tmp_path / "jobs")
+    return DockerSandbox(tmp_path / "jobs", synthetic_fixture=fixture_allowed(app.state.settings))

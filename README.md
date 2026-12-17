@@ -2,10 +2,10 @@
 
 Telegram-first 3D printing and custom design workspace.
 
-**M14 security review — staging release blocked.** The isolated simulation rehearsal
-covers encrypted recovery, permissions, load and both workspaces. Critical worker
-image advisories, deployment-host isolation and physical Telegram checks remain open.
-See the [rehearsal and incident guide](docs/STAGING_AUDIT.md) and [M14 evidence](docs/M14_IMPLEMENTATION_REPORT.md).
+**M14 security review — simulation only.** The replacement slicer, API and
+disposable database scanned with zero critical findings. The intended host must
+pass its own isolation check. Telegram integration and device testing are deferred to final polish. See the
+[M14 re-audit](docs/M14_REAUDIT.md) and [staging runbook](docs/STAGING_AUDIT.md).
 
 **M13 adds private notifications,
 request support and owner reports for receipts, refunds and material costs.**

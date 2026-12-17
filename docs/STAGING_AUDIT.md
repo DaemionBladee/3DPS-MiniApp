@@ -1,6 +1,6 @@
 # M14 security, recovery and release checks
 
-**Decision — simulation review only.** A successful rehearsal is necessary for staging. Promotion also requires a clean [release check](#release-check), target-host evidence and actual Telegram client results. See the [latest audit](M14_IMPLEMENTATION_REPORT.md). No staging site, real bot, payment provider or printer is needed for the local exercise.
+**Decision — simulation review only.** A successful rehearsal is necessary for staging. Promotion also requires a clean [release check](#release-check), target-host evidence and actual Telegram client results. See the [latest audit](M14_REAUDIT.md). No staging site, real bot, payment provider or printer is needed for the local exercise.
 
 ## Threat model
 
@@ -38,6 +38,19 @@ staging/rehearse.sh --browser
 ```
 
 The browser uses generated signing fixtures, verified HTTPS sessions, a production frontend build and a second disposable database. Do not activate a test worker image against a business profile. A changed image requires an explicitly approved profile revision. See [worker operations](WORKER_OPERATIONS.md).
+
+### Cloud hosts without cgroup delegation
+
+The normal rehearsal uses the same worker invocation as staging. When the Docker
+driver is `none`, a local synthetic regression can instead be run with
+`M14_SYNTHETIC_FIXTURES=1 staging/rehearse.sh --browser`. Use the same per-command
+prefix for pytest on disposable fixtures only. The trusted CLI additionally
+requires `APP_ENV=test`, a loopback host, no URL query options and a database
+name starting with `3dps_test`. The flag never comes from an API field. The
+worker still uses the normal Docker restrictions, POSIX hard limits, read-only
+input and native parser. Its result carries null cgroup evidence. The release
+script rejects the opt-in and normal dispatch rejects those results. A successful
+fixture run cannot certify a host. Never export the flag in service settings.
 
 ## Recovery drill and incident response
 
@@ -90,8 +103,10 @@ export M06_TEST_WORKER_IMAGE="$(docker image inspect -f '{{.Id}}' audit-slicer)"
 staging/release-check.sh
 ```
 
-Reject scanner failures, high or critical application dependencies, critical image findings or unverified cgroup limits. The preflight reads CPU, memory and PID limits inside the container. Per-process POSIX budgets complement the aggregate checks. Review noncritical findings and patch availability after every rebuild. Never silently exclude unfixed findings.
+Reject scanner failures, high or critical application dependencies, critical image findings or unverified cgroup limits. The preflight reads `cpu.max`, `memory.max`, `pids.max` and `memory.swap.max` inside a private cgroup namespace. It requires at most one CPU, 768 MiB, 32 PIDs and no additional swap. A second container must return matching values and the approved native CLI version. The manual workflow also exercises both workspaces on the verified image. Per-process POSIX budgets complement the aggregate checks. Review noncritical findings and patch availability after every rebuild. Never silently exclude unfixed findings.
 
-## Device evidence still required
+## Telegram checks deferred to final polish
+
+The owner deferred live bot integration and device testing. Keep these checks pending until that stage. Synthetic launch tests provide simulator evidence only.
 
 Use a dedicated staging bot and HTTPS origin only after the release checks pass. Test Telegram iOS, Android, Desktop and Web with two customer accounts and the single owner. Record client versions, UTC time, build SHA and redacted correlation IDs. Check cold start, opaque-Origin sign-in, account switching, logout, expired sessions, denied cross-role links, file picker, interrupted upload, proof enlargement, manual verification, private alerts, muted categories, support replies and back navigation. Verify an interrupted confirmation can be retried without duplicating a credit. An actual private-chat delivery and a blocked-recipient recovery must be witnessed before sign-off.

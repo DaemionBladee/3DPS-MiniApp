@@ -5,8 +5,7 @@ import json
 import math
 from typing import Any
 
-ENGINE_VERSION = "2.5.0+UNKNOWN"
-DEBIAN_PACKAGE = "2.5.0+dfsg-4"
+ENGINE_VERSION = "2.9.4+UNKNOWN"
 PROFILE_KEYS = {
     "build_x_mm",
     "build_y_mm",

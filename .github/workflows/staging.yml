@@ -45,7 +45,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: [recovery, dependencies]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -74,3 +74,13 @@ jobs:
         run: uv run --frozen pytest -q tests/test_worker_sandbox.py
       - name: Require zero critical image findings and cgroup limits
         run: staging/release-check.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: miniapp/.node-version
+      - name: Prepare production frontend and browser
+        working-directory: miniapp
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Rehearse both workspaces against the same verified worker
+        run: staging/rehearse.sh --browser

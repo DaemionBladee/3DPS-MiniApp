@@ -7,6 +7,10 @@ export PATH="$PWD/backend/.venv/bin:$PATH"
 : "${M06_TEST_WORKER_IMAGE:?Set the immutable worker image ID}"
 : "${M14_API_IMAGE:?Set the immutable API image ID}"
 : "${M14_DB_IMAGE:?Set the immutable staging DB image ID}"
+if [[ -n "${M14_SYNTHETIC_FIXTURES:-}" ]]; then
+  echo "BLOCKED: unset M14_SYNTHETIC_FIXTURES before release checks." >&2
+  exit 1
+fi
 command -v trivy >/dev/null
 for image in "$M14_API_IMAGE" "$M14_DB_IMAGE" "$M06_TEST_WORKER_IMAGE"; do
   [[ "$image" =~ ^sha256:[a-f0-9]{64}$ ]] && [[ "$(docker image inspect --format '{{.Id}}' "$image")" == "$image" ]] || exit 2

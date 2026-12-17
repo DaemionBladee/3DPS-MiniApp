@@ -49,7 +49,10 @@ async def seed_profiles(db: AsyncSession, image: str, executable: str, version: 
     ).all()
     if existing:
         if len(existing) != 4 or any(
-            p.worker_image != image or p.executable_sha256 != executable for p in existing
+            p.worker_image != image
+            or p.executable_sha256 != executable
+            or p.engine_version != ENGINE_VERSION
+            for p in existing
         ):
             raise ValueError("Profile revision already exists with different provenance")
         return [p.id for p in existing]

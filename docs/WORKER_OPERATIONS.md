@@ -1,9 +1,9 @@
 # M06 isolated worker operations and recovery
 
-**M14 release hold.** Use the [target-host preflight](STAGING_AUDIT.md#release-check)
-before approval. The audited worker image has unresolved critical OS advisories.
-Keep it restricted to synthetic fixtures. Rebuilds require a new approved profile
-revision and fresh isolation evidence.
+**M14 preflight.** Run the [release check](STAGING_AUDIT.md#release-check)
+on the intended worker host before approval. The old 2.5 image is ineligible.
+Use a new [profile revision](SLICER_PROFILES.md#moving-from-25-to-29) after
+reviewing the simulation and cost regression results.
 
 Status: simulation only. The API never starts a worker automatically. Run the
 trusted orchestrator on a dedicated Linux test host with private PostgreSQL,
@@ -20,9 +20,11 @@ docker build -f worker/Dockerfile -t 3dps-slicer:m06 .
 M06_IMAGE=$(docker image inspect --format '{{.Id}}' 3dps-slicer:m06)
 cd backend
 export PYTHONPATH=.
+# Choose an unused revision after reviewing the registry on this host.
+: "${NEW_REVISION:?Set the new simulation profile revision}"
 # Supply trusted server settings through the private environment, as for FastAPI.
 .venv/bin/alembic upgrade head
-.venv/bin/python scripts/process_tasks.py --seed-image "$M06_IMAGE" --profile-revision 1
+.venv/bin/python scripts/process_tasks.py --seed-image "$M06_IMAGE" --profile-revision "$NEW_REVISION"
 .venv/bin/python scripts/process_tasks.py --once --staging-root .local/analysis_jobs
 # Omit --once for a foreground polling loop; SIGINT/SIGTERM stops between jobs.
 ```
@@ -60,14 +62,17 @@ entrypoint clears all inherited environment variables before Python starts.
   per-file limits bound writes before that final validation. Docker logs rotate
   at 128 KiB. G-code must be complete and at most 64 MiB; record hashes then
   discard it with the container. There is no G-code download endpoint.
-- Docker is also requested to enforce 768 MiB memory/no extra swap, one CPU and
-  32 PIDs. **Cloud's rootless daemon exposed its parent cgroup limits rather
-  than these requested limits. Aggregate cgroup enforcement is unverified here.**
-  Real tests verify POSIX memory/CPU/process limits and tmpfs exhaustion. These
-  are not evidence of an aggregate container RAM/CPU ceiling. Verify cgroup
-  delegation and actual aggregate resource attacks on the intended worker host
-  before public execution. A dedicated VM/microVM boundary remains preferable
-  for hostile public workloads; M06 does not deploy one.
+- Required aggregate budgets in a private cgroup v2 namespace are at most
+  one CPU, 768 MiB of RAM, zero extra swap and 32 PIDs. The release check reads
+  the kernel limits directly, then compares the worker's own probe. Missing
+  controls, unlimited values, invalid quotas and stale probes block approval.
+  Normal jobs check again before reading the manifest and model. The controller
+  rejects unverified results. Each accepted run retains the observed values in
+  its existing private JSON evidence. A host using cgroup driver `none` cannot
+  run the staging or production worker.
+- Only the explicitly opted-in local test environment can run the synthetic
+  fixture path described in the [rehearsal guide](STAGING_AUDIT.md#disposable-rehearsal).
+  Fixtures record null cgroup evidence. Never use that path with private files.
 
 The worker checks UID, capabilities, seccomp, no-new-privileges, read-only mounts,
 network device isolation and scratch size before processing. Failing a check
@@ -99,7 +104,7 @@ provenance. SQL triggers independently fence result insertion/completion and fre
 result/task provenance. Publication atomically inserts analysis/run, updates the
 current result pointer and task/request, and writes **system-attributed** immutable
 audit plus notification-outbox records. A DB failure rolls everything back; an
-expired worker cannot publish later. Outbox delivery remains a later milestone.
+expired worker cannot publish later. M13 handles outbox delivery.
 
 Recovery scans expired leases in bounded batches; repeated scans are idempotent.
 Each polling loop removes only named/labeled M06 containers and matching staging
@@ -124,4 +129,4 @@ PYTHONPATH=. .venv/bin/python scripts/export_openapi.py
 npm --prefix ../tools/api-types run generate
 ```
 
-See `M06_IMPLEMENTATION_REPORT.md` for actual Cloud results and external checks.
+See [the M14 audit](M14_REAUDIT.md) for the worker and isolation evidence.

@@ -10,7 +10,11 @@ import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
+from sqlalchemy.engine import make_url
+
+from app.analysis.cgroups import valid_evidence
 from app.analysis.tasks import Job
+from app.core.config import Settings
 from app.intake.storage import CHUNK_BYTES, PrivateStorage
 
 DOCKER = ("docker", "--host=unix:///var/run/docker.sock")
@@ -75,6 +79,7 @@ async def command(*args: str, timeout: float = 20, limit: int = 32768) -> bytes:
 def container_arguments(image: str, input_dir: Path | None = None) -> list[str]:
     args = [
         "--network=none",
+        "--cgroupns=private",
         "--user=10001:10001",
         "--read-only",
         "--cap-drop=ALL",
@@ -97,8 +102,37 @@ def container_arguments(image: str, input_dir: Path | None = None) -> list[str]:
     return [*args, image]
 
 
+def fixture_allowed(settings: Settings) -> bool:
+    """Explicit opt-in for synthetic, loopback-only test databases without cgroups."""
+    database = make_url(settings.database_url.get_secret_value())
+    return (
+        os.environ.get("M14_SYNTHETIC_FIXTURES") == "1"
+        and settings.app_env == "test"
+        and not database.query
+        and database.host in {"127.0.0.1", "localhost", "::1"}
+        and (database.database or "").startswith("3dps_test")
+    )
+
+
+def check_result_limits(output: bytes) -> None:
+    """Refuse stale workers or results produced in fixture mode before publication."""
+    try:
+        result = json.loads(output)
+    except (ValueError, RecursionError):
+        raise SandboxFailure("output_verification_failed") from None
+    if isinstance(result, dict):
+        if set(result) == {"error", "retryable"}:
+            return
+        evidence = result.get("sandbox")
+        if isinstance(evidence, dict) and valid_evidence(evidence.get("cgroup_limits")):
+            return
+    raise SandboxFailure("worker_limits_unverified")
+
+
 class DockerSandbox:
-    def __init__(self, staging_root: Path, wall_seconds: float = 90) -> None:
+    def __init__(
+        self, staging_root: Path, wall_seconds: float = 90, *, synthetic_fixture: bool = False
+    ) -> None:
         if staging_root.is_symlink():
             raise ValueError("Staging directory cannot be a symlink")
         self.staging_root = staging_root.resolve()
@@ -110,6 +144,7 @@ class DockerSandbox:
             or self.staging_root.is_relative_to(frontend_root)
         ):
             raise ValueError("Private staging must be outside application and frontend directories")
+        self.synthetic_fixture = synthetic_fixture
         self.wall_seconds = min(wall_seconds, 90)
 
     async def execute(
@@ -151,6 +186,8 @@ class DockerSandbox:
             if identity != job.image:
                 raise SandboxFailure("unsafe_profile")
             args = container_arguments(job.image, input_dir)
+            if self.synthetic_fixture:
+                args.append("--synthetic-fixture")
             await command(
                 "create",
                 "--name",
@@ -177,7 +214,10 @@ class DockerSandbox:
                 exit_code = (await command("wait", name, timeout=self.wall_seconds)).strip()
                 if exit_code != b"0":
                     raise SandboxFailure("worker_crashed")
-                return await command("logs", name, limit=32768)
+                output = await command("logs", name, limit=32768)
+                if not self.synthetic_fixture:
+                    check_result_limits(output)
+                return output
         except TimeoutError:
             raise SandboxFailure("worker_timeout") from None
         finally:

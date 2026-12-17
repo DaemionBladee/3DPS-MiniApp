@@ -17,16 +17,19 @@ from worker.geometry import GeometryError, analyze, geometric_signature, load, w
 from worker.limits import apply, probe, require_sandbox
 
 if TYPE_CHECKING:
+    from app.analysis.cgroups import verified_limits
     from app.analysis.profile_config import (
         ENGINE_VERSION,
         canonical_hash,
         configuration,
         validate_profile,
     )
+    from app.intake.validation import InvalidModel, inspect
 else:
-    # Image build copies only the pure numeric configuration module here.
+    # The image includes the standalone validators and numeric configuration only.
+    from worker.cgroups import verified_limits
     from worker.profiles import ENGINE_VERSION, canonical_hash, configuration, validate_profile
-from worker.structural import InvalidModel, inspect  # type: ignore[import-not-found]
+    from worker.structural import InvalidModel, inspect
 
 ENGINE = "/usr/bin/prusa-slicer"
 ANALYZER_VERSION = "3dps-geometry-1"
@@ -93,9 +96,7 @@ def parse_output(path: Path) -> dict[str, Any]:
                 if grams is not None:
                     raise GeometryError("invalid_slicer_output")
                 grams = float(match[1])
-            match = re.fullmatch(
-                r"; estimated printing time \(normal mode\) = (.+)", line
-            )
+            match = re.fullmatch(r"; estimated printing time \(normal mode\) = (.+)", line)
             if match:
                 if seconds is not None:
                     raise GeometryError("invalid_slicer_output")
@@ -128,8 +129,23 @@ def parse_output(path: Path) -> dict[str, Any]:
     }
 
 
-def process() -> dict[str, Any]:
+def check_engine() -> None:
+    version_text = run_engine(["--help"], "version", timeout=10)
+    if f"PrusaSlicer-{ENGINE_VERSION} based on Slic3r" not in version_text:
+        raise GeometryError("slicer_version_mismatch")
+
+
+def require_limits() -> list[str]:
+    limits = verified_limits()
+    if not limits:
+        raise GeometryError("worker_limits_unverified")
+    return limits
+
+
+def process(*, fixture: bool) -> dict[str, Any]:
+    limits = None if fixture else require_limits()
     sandbox = require_sandbox()
+    sandbox["cgroup_limits"] = limits
     manifest_path = Path("/input/job.json")
     if manifest_path.stat().st_size > 32768:
         raise GeometryError("invalid_manifest")
@@ -149,17 +165,12 @@ def process() -> dict[str, Any]:
         or manifest["schema_version"] != 1
     ):
         raise GeometryError("invalid_manifest")
-    version_text = run_engine(["--help"], "version", timeout=10)
-    if f"PrusaSlicer-{ENGINE_VERSION} based on Slic3r" not in version_text:
-        raise GeometryError("slicer_version_mismatch")
+    check_engine()
     profile = validate_profile(manifest["profile"])
     if canonical_hash(profile) != manifest["profile_sha256"]:
         raise GeometryError("unsafe_profile")
     source = Path("/input/model.bin")
-    if (
-        not 0 < source.stat().st_size <= 100 * 1024**2
-        or digest(source) != manifest["input_sha256"]
-    ):
+    if not 0 < source.stat().st_size <= 100 * 1024**2 or digest(source) != manifest["input_sha256"]:
         raise GeometryError("input_checksum_mismatch")
     with source.open("rb") as handle:
         inspected = inspect(
@@ -198,14 +209,13 @@ def process() -> dict[str, Any]:
     config.write_text(configuration(profile), encoding="ascii")
     model = Path("/work/model.stl")
     write_stl(model, triangles)
-    # This CLI implicitly repairs while slicing. Probe its explicit repair first
-    # and reject any topology/geometry change instead of silently adopting it.
+    # 2.9 imports and repairs automatically. Round-trip the imported mesh through
+    # the native STL exporter and reject any topology or geometry change.
     repaired = Path("/work/repair-check.stl")
     run_engine(
         [
             "--loglevel",
             "1",
-            "--repair",
             "--export-stl",
             "--output",
             str(repaired),
@@ -214,9 +224,9 @@ def process() -> dict[str, Any]:
         "repair",
     )
     checked, _, _, _ = load(repaired, "stl")
-    if len(checked) != len(triangles) or geometric_signature(
-        checked
-    ) != geometric_signature(triangles):
+    if len(checked) != len(triangles) or geometric_signature(checked) != geometric_signature(
+        triangles
+    ):
         geometry["review_reasons"].append("slicer_repair_would_change_geometry")
         result["outcome"] = "manual_review"
         return result
@@ -238,10 +248,7 @@ def process() -> dict[str, Any]:
         ],
         "slice",
     )
-    if any(
-        word in text.lower()
-        for word in ["warning", "repairing", "non-manifold", "error:"]
-    ):
+    if any(word in text.lower() for word in ["warning", "repairing", "non-manifold", "error:"]):
         geometry["warnings"].append("slicer_warning_requires_review")
     result["estimate"] = parse_output(Path("/work/slice.gcode"))
     return result
@@ -258,15 +265,21 @@ def main() -> None:
     result: dict[str, Any]
     try:
         if len(sys.argv) == 2 and sys.argv[1].startswith("--probe="):
+            mode = sys.argv[1].split("=", 1)[1]
+            evidence = probe("base" if mode == "limits" else mode)
+            if mode == "limits":
+                evidence["cgroup_limits"] = require_limits()
+            if mode in {"base", "limits"}:
+                check_engine()
             result = {
-                "probe": probe(sys.argv[1].split("=", 1)[1]),
+                "probe": evidence,
                 "engine_version": ENGINE_VERSION,
                 "executable_sha256": digest(Path(ENGINE)),
             }
-        elif len(sys.argv) > 1:
-            raise GeometryError("invalid_arguments")
         else:
-            result = process()
+            if sys.argv[1:] not in ([], ["--synthetic-fixture"]):
+                raise GeometryError("invalid_arguments")
+            result = process(fixture=bool(sys.argv[1:]))
     except (TimeoutError, subprocess.TimeoutExpired):
         result = {"error": "worker_timeout", "retryable": True}
     except (

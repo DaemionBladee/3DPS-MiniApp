@@ -1,19 +1,13 @@
 """Strict release preflight on the target Docker host, in addition to real workload tests."""
 
 import asyncio
+import json
 import re
 import sys
 
+from app.analysis.cgroups import FILES, enforced
+from app.analysis.profile_config import ENGINE_VERSION
 from app.analysis.sandbox import SandboxFailure, command, container_arguments
-
-
-def enforced(raw: bytes) -> bool:
-    try:
-        cpu, memory, pids = raw.splitlines()
-        quota, period = map(int, cpu.split())
-        return 0 < quota <= period and 0 < int(memory) <= 768 * 1024**2 and 0 < int(pids) <= 32
-    except ValueError:
-        return False
 
 
 async def verify(image: str) -> bool:
@@ -26,17 +20,32 @@ async def verify(image: str) -> bool:
             "--pull=never",
             "--entrypoint=/bin/cat",
             *container_arguments(image),
-            "/sys/fs/cgroup/cpu.max",
-            "/sys/fs/cgroup/memory.max",
-            "/sys/fs/cgroup/pids.max",
+            *(f"/sys/fs/cgroup/{name}" for name in FILES),
             timeout=75,
         )
-    except SandboxFailure:
+        if not enforced(values):
+            return False
+        result = json.loads(
+            await command(
+                "run",
+                "--rm",
+                "--pull=never",
+                *container_arguments(image),
+                "--probe=limits",
+                timeout=75,
+            )
+        )
+        return bool(
+            isinstance(result, dict)
+            and result.get("engine_version") == ENGINE_VERSION
+            and isinstance(result.get("probe"), dict)
+            and result["probe"].get("cgroup_limits") == values.decode("ascii").splitlines()
+        )
+    except (SandboxFailure, ValueError, RecursionError):
         return False
-    return enforced(values)
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or not asyncio.run(verify(sys.argv[1])):
-        sys.exit("BLOCKED: cgroup v2 CPU, memory and PID budgets were not verified.")
-    print("Target container has bounded cgroup v2 CPU, memory and PID budgets.")
+        sys.exit("BLOCKED: cgroup v2 CPU, memory, swap and PID budgets were not verified.")
+    print("Target container has bounded cgroup v2 CPU, memory, swap and PID budgets.")

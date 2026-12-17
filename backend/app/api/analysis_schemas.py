@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.analysis.cgroups import valid_evidence
 from app.api.business_schemas import BusinessInput
 from app.api.intake_schemas import ItemSpecification, TaskResponse
 
@@ -67,6 +68,13 @@ class SandboxEvidence(WorkerInput):
     cpu_limit: Literal[60]
     pid_limit: Literal[32]
     file_limit: Literal[67108864]
+    cgroup_limits: list[str] | None
+
+    @model_validator(mode="after")
+    def verify_limits(self) -> "SandboxEvidence":
+        if self.cgroup_limits is not None and not valid_evidence(self.cgroup_limits):
+            raise ValueError("Invalid aggregate worker limits")
+        return self
 
 
 class WorkerResult(WorkerInput):

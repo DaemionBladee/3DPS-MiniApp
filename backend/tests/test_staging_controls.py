@@ -193,18 +193,27 @@ async def test_private_session_ids_are_absent_from_logs(client, caplog):
     assert uid not in caplog.text and auth["X-CSRF-Token"] not in caplog.text
 
 
-def test_release_requires_aggregate_worker_limits():
-    from scripts.check_worker_limits import enforced
+def test_release_requires_aggregate_worker_limits(tmp_path):
+    from app.analysis.cgroups import FILES, enforced, verified_limits
 
-    assert enforced(b"100000 100000\n805306368\n32\n")
+    valid = b"100000 100000\n805306368\n32\n0\n"
+    assert enforced(valid)
+    assert verified_limits(tmp_path) == []
+    for name, line in zip(FILES, valid.splitlines(keepends=True), strict=True):
+        (tmp_path / name).write_bytes(line)
+    assert verified_limits(tmp_path) == valid.decode().splitlines()
     for invalid in (
         b"",
-        b"max 100000\n805306368\n32",
-        b"100000 100000\nmax\n32",
-        b"100000 100000\n805306368\nmax",
-        b"100000 100000\n805306369\n32",
-        b"200000 100000\n805306368\n32",
-        b"100000 100000\n805306368\n33",
+        b"max 100000\n805306368\n32\n0",
+        b"100000 100000\nmax\n32\n0",
+        b"100000 100000\n805306368\nmax\n0",
+        b"100000 100000\n805306369\n32\n0",
+        b"200000 100000\n805306368\n32\n0",
+        b"100000 100000\n805306368\n33\n0",
+        b"100000 100000\n805306368\n32",
+        b"100000 100000\n805306368\n32\nmax",
+        b"100000 100000\n805306368\n32\n1",
+        valid + b"unexpected",
     ):
         assert not enforced(invalid)
 
@@ -249,3 +258,59 @@ def test_staging_rejects_live_or_mock_overrides(setting):
             app_env="staging",
             **{setting: setting != "simulation_mode"},
         )
+
+
+def test_only_disposable_loopback_databases_allow_synthetic_worker_mode(monkeypatch):
+    from app.analysis.sandbox import fixture_allowed
+    from tests.conftest import make_settings
+
+    local = "postgresql+asyncpg://test:test@127.0.0.1/3dps_test_fixture"
+    monkeypatch.delenv("M14_SYNTHETIC_FIXTURES", raising=False)
+    assert not fixture_allowed(make_settings(local))
+    monkeypatch.setenv("M14_SYNTHETIC_FIXTURES", "1")
+    assert fixture_allowed(make_settings(local))
+    for env in ("development", "staging", "production"):
+        assert not fixture_allowed(make_settings(local, app_env=env))
+    for unsafe in (
+        local.replace("127.0.0.1", "db.example"),
+        local.replace("3dps_test_fixture", "workshop"),
+        local + "?host=db.example",
+    ):
+        assert not fixture_allowed(make_settings(unsafe))
+
+
+def test_worker_rejects_missing_or_fixture_only_evidence_before_publication():
+    import json
+
+    from app.analysis.sandbox import SandboxFailure, check_result_limits
+
+    limits = ["100000 100000", "805306368", "32", "0"]
+    check_result_limits(json.dumps({"sandbox": {"cgroup_limits": limits}}).encode())
+    for value in (None, {}, [], limits[:-1], limits[:3] + ["max"], limits[:3] + [0]):
+        with pytest.raises(SandboxFailure, match="worker_limits_unverified"):
+            check_result_limits(json.dumps({"sandbox": {"cgroup_limits": value}}).encode())
+    with pytest.raises(SandboxFailure, match="output_verification_failed"):
+        check_result_limits(b"invalid")
+
+
+async def test_updated_engine_requires_new_profile_revision(app, monkeypatch):
+    from app.analysis import registry
+    from app.database.analysis_models import SlicerProfile
+
+    image = "sha256:" + "a" * 64
+    executable = "b" * 64
+    async with app.state.session_factory() as db, db.begin():
+        with monkeypatch.context() as old:
+            old.setattr(registry, "ENGINE_VERSION", "2.5.0+UNKNOWN")
+            original = await registry.seed_profiles(db, image, executable, 1)
+        with pytest.raises(ValueError, match="different provenance"):
+            await registry.seed_profiles(db, image, executable, 1)
+        latest = await registry.seed_profiles(db, "sha256:" + "c" * 64, "d" * 64, 2)
+        assert len(latest) == 4 and set(original).isdisjoint(latest)
+        for profile_id in original:
+            previous = await db.get(SlicerProfile, profile_id)
+            assert previous.engine_version == "2.5.0+UNKNOWN" and previous.worker_image == image
+            with pytest.raises(ValueError, match="unsafe_profile"):
+                registry.safe_profile(previous)
+        for profile_id in latest:
+            registry.safe_profile(await db.get(SlicerProfile, profile_id))

@@ -19,9 +19,9 @@ checksum and an available immutable worker image/executable.
 
 ## Engine pin and reproducibility
 
-- Base: `python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df`.
-- Debian PrusaSlicer: exact `2.5.0+dfsg-4`; native CLI reports `2.5.0+UNKNOWN`.
-- The real installed CLI was inspected and exercised: `--help`, `--repair`,
+- Base: `ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd`.
+- Ubuntu PrusaSlicer package `2.9.4+dfsg-4` reports `2.9.4+UNKNOWN`. The worker runs the native version check before profile approval and before parsing a job.
+- The real installed CLI was inspected and exercised: `--help`,
   `--export-stl`, `--load`, `--config-compatibility disable`, `--center`,
   `--export-gcode`, `--output`, `--loglevel`. No assumed headless flag is used.
 - Apt transitive libraries are not snapshot-pinned. Therefore source rebuilding
@@ -32,8 +32,8 @@ checksum and an available immutable worker image/executable.
 - Full configuration JSON, configuration SHA-256, virtual model ID, profile
   key/version, original file ID/SHA, item, frozen specification SHA/revision,
   task/lease identity and analyzer version are retained with immutable runs.
-- PrusaSlicer implicitly repairs geometry when slicing. The worker first exports
-  an explicitly repaired STL and compares face count and an order-independent,
+- PrusaSlicer 2.9 imports and repairs automatically. The worker first exports
+  the imported mesh as STL and compares face count and an order-independent,
   winding-preserving geometry signature at 0.00001 mm precision. Changed geometry
   routes to manual review instead of silently adopting repair. Original checksum
   and dimensions always remain attached. Normalization translates to zero origin;
@@ -41,6 +41,16 @@ checksum and an available immutable worker image/executable.
 - The native timestamp header makes raw G-code hashes vary with time. Retain raw
   hash and a canonical hash excluding only that header. Regression fixtures check
   repeated grams, seconds and canonical checksum for a fixed model/profile.
+
+## Moving from 2.5 to 2.9
+
+Keep earlier runs and their image identities for provenance. The controller rejects
+old engine revisions for new work. Pause dispatch, review outstanding jobs, then
+approve a fresh, unused revision after the exact image passes its host checks.
+Review estimate changes and cost assumptions before rescheduling stale work.
+Recheck assignments and unresolved holds against the new virtual printer model.
+Do not relabel, reprice or silently reissue existing offers or orders. No profile
+approved in a disposable test database grants business authorization.
 
 ## Meaning and limits of results
 

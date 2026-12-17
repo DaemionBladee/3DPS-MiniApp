@@ -2,7 +2,9 @@
 
 Branch `MiniApp` · Base `2cc30e1` · [Threat model, rehearsal and incident procedures](STAGING_AUDIT.md)
 
-## Decision
+**Historical baseline.** The [M14 re-audit](M14_REAUDIT.md) supersedes the worker version, image findings and isolation evidence in this initial report.
+
+## Original decision
 
 **Hold staging release.** The simulator can be reviewed with synthetic data. The worker image still has eight critical package findings, this Docker host cannot attest aggregate resource limits and physical Telegram clients have not been exercised. No deployment, real message, binding quotation, live payment or printer action was performed. No real bank verification or Stars integration was added.
 
