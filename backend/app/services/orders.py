@@ -40,6 +40,7 @@ from app.database.payment_models import (
     StageOrder,
 )
 from app.database.pricing_models import PricingEstimate
+from app.database.production_models import Run
 from app.database.quotation_models import Quotation
 from app.pricing.configuration import configuration_lock
 from app.services import bank_accounts, capacity, simulation_holds
@@ -96,7 +97,14 @@ class Stage:
     account: AccountDetails | None
     assigned: bool
 
-    def actions(self, owner: bool, now: datetime) -> list[str]:
+    def actions(self, owner: bool, now: datetime, run: Run | None = None) -> list[str]:
+        # Only a fully stopped, unresolved print can return to the refund workflow.
+        if run:
+            if not owner or run.phase != "review_required":
+                return []
+            return {"confirmed": ["request_refund"], "refund_pending": ["refund"]}.get(
+                self.order.status, []
+            )
         o, p, a, h = self.order, self.due, self.attempt, self.hold
         if p.currency != "MMK":
             return []
@@ -376,8 +384,9 @@ async def command(
         else:
             stage = await load(db, rid, user, owner)
             order = stage.order
+            run = await db.get(Run, rid)
             if order.version != body.version or body.action not in stage.actions(
-                owner, await clock(db)
+                owner, await clock(db), run
             ):
                 raise conflict()
             if isinstance(body, (Start, Evidence)):

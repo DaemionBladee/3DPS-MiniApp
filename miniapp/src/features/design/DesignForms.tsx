@@ -118,7 +118,7 @@ export function BriefEditor({
         value={value.delivery_kind}
         onChange={(event) => change({ delivery_kind: event.target.value as DesignBrief['delivery_kind'] })}
       >
-        {!combined && <option value="digital">Digital design files (future authorized delivery)</option>}
+        {!combined && <option value="digital">Digital design files</option>}
         {combined && (
           <>
             <option value="printing">Manufacturing design + physical print; no digital source rights</option>
@@ -159,7 +159,7 @@ export function DesignFilePicker({
       />
       <span className="request-meta">
         {purpose === 'design_manufacturing'
-          ? 'STL, Core 3MF or OBJ. Owner only; no digital release.'
+          ? 'STL, Core 3MF or OBJ. Private until authorized release.'
           : 'PNG/JPEG images or plain UTF-8 TXT documents. No PDF, SVG or Office files.'}
       </span>
     </label>
@@ -227,7 +227,7 @@ export function ScopeEditor({
               setValue((previous) => ({ ...previous, includes_digital_delivery: event.target.checked }))
             }
           />
-          Scope includes future digital-file delivery rights
+          Scope includes digital-file delivery rights
         </label>
         <label htmlFor="scope-reason">Reason for scope proposal</label>
         <input
@@ -246,10 +246,12 @@ export function ScopeEditor({
 }
 
 export function PublishForm({
+  finalProof,
   files,
   disabled,
   publish,
 }: {
+  finalProof: boolean
   files: DesignFile[]
   disabled: boolean
   publish: (preview: string, model: string | null, notes: string) => void
@@ -283,9 +285,14 @@ export function PublishForm({
               </option>
             ))}
         </select>
-        <label htmlFor="proof-manufacturing">Manufacturing-ready model (optional)</label>
-        <select id="proof-manufacturing" value={model} onChange={(event) => setModel(event.target.value)}>
-          <option value="">No manufacturing model yet</option>
+        <label htmlFor="proof-manufacturing">Final model (required for handoff)</label>
+        <select
+          required={finalProof}
+          id="proof-manufacturing"
+          value={model}
+          onChange={(event) => setModel(event.target.value)}
+        >
+          <option value="">{finalProof ? 'Select the final model' : 'Review only · No handoff'}</option>
           {files
             .filter((file) => file.purpose === 'design_manufacturing')
             .map((file) => (
@@ -294,6 +301,13 @@ export function PublishForm({
               </option>
             ))}
         </select>
+        {!model && (
+          <small>
+            {finalProof
+              ? 'This is the last proof in scope. Attach a model to allow handoff.'
+              : 'A preview alone uses a proof version. Handoff will require another version and approval.'}
+          </small>
+        )}
         <label htmlFor="proof-notes">Proof release notes</label>
         <textarea
           id="proof-notes"

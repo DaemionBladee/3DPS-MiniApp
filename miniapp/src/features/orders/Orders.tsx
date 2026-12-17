@@ -27,6 +27,7 @@ import { actionName, guidance, history, status, total, type Action, type Row, ty
 import { AccountSettings, BankDetails, Recipient } from './BankAccount'
 import { ReceiptPreview } from './Screenshot'
 import { Badge, PaymentOverview } from './PaymentOverview'
+import { Tracker } from '../production/Tracker'
 import { PaymentDialog } from './PaymentDialog'
 import '../quotations/quotations.css'
 import './orders.css'
@@ -281,7 +282,11 @@ function Detail({ id, owner, session }: Props & { id: string }) {
         <section className="q-panel payment-focus">
           <PaymentOverview order={o} owner={owner} />
           <div className="payment-body q-stack">
-            <p aria-live="polite">{guidance(o, owner)}</p>
+            {o.progress ? (
+              <Tracker p={o.progress} id={o.order_id} owner={owner} />
+            ) : (
+              <p aria-live="polite">{guidance(o, owner)}</p>
+            )}
             {reason &&
               ['reject', 'hold', 'cancel', 'request_refund'].includes(o.history[0]?.action ?? '') && (
                 <p className="q-notice">{reason}</p>
@@ -292,7 +297,7 @@ function Detail({ id, owner, session }: Props & { id: string }) {
               <AccountSettings csrf={session.csrf_token} user={session.user.id} />
             )}
             <dl className="order-summary">
-              {!design && (
+              {!design && !o.progress && (
                 <div>
                   <dt>Filament & printer time</dt>
                   <dd>
@@ -333,6 +338,11 @@ function Detail({ id, owner, session }: Props & { id: string }) {
                 </div>
               )}
             </dl>
+            {owner && o.schedule_state === 'queued' && (
+              <Link className="button button--primary" to={'/owner/work/' + id}>
+                Open production <ArrowRight size={16} />
+              </Link>
+            )}
             {owner && !design && o.schedule_state && (
               <Link className="button button--secondary" to={'/owner/jobs/' + o.order_id}>
                 {o.schedule_state === 'queued' ? 'View schedule' : 'Review assignment'}

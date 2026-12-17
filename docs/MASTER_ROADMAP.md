@@ -124,6 +124,9 @@ See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPO
 **Acceptance:** Incompatible/maintenance printers never recommended; overlapping approved printer slots rejected; allocation changes audited; no job released before fully verified payment and approved assignment; simulator supports zero physical machines.
 
 ### M12 — Production lifecycle, failures, QC and fulfillment
+
+[Production guide](PRODUCTION.md) · [Implementation report](M12_IMPLEMENTATION_REPORT.md)
+
 **Dependencies:** M11  
 **Deliverables:** Owner production board; manual start/pause/complete logging; actual material capture; print failure and owner decision; **linked reprint attempts with partial quantity-level QC reconciliation**; pickup/shipping details and handover confirmation; **scope-conditional secure digital design-deliverable release** after design payment and exact-version approval; combined design+print does not necessarily transfer downloadable files.  
 **Acceptance:** Failed job does not auto-reprint; passed QC quantities cover ordered output before fulfillment; contracted digital design delivery requires approved version and paid design stage; job/order statuses independent and transition-validated; customer sees meaningful status without simulated progress fabricated as actual machine data.

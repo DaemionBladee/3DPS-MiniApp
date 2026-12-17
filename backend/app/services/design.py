@@ -31,6 +31,7 @@ from app.database.design_models import DesignProject, DesignReview, DesignScope,
 from app.database.intake_models import RequestItem, UploadedFile
 from app.database.models import User
 from app.database.payment_models import StageOrder
+from app.database.production_models import DesignDelivery, Run
 from app.intake.storage import PrivateStorage
 from app.services.auth import Principal, require_owner
 from app.services.order_records import design_released
@@ -201,6 +202,8 @@ async def detail(
             if user.role == "owner" and file.purpose != "design_reference" and file.id not in used
         ],
         order_exists=order is not None,
+        handoff_completed=bool(await db.get(Run, row.id)),
+        digital_release_available=bool(await db.get(DesignDelivery, row.id)),
         work_released=design_released(order)
         and project.fixture_scope_id is not None
         and project.fixture_scope_id == project.approved_scope_id,
@@ -386,6 +389,8 @@ async def design_command(
             project.state = "awaiting_payment"
             metadata["scope_id"] = str(latest.id)
         elif action == "publish":
+            if await db.get(Run, row.id):
+                raise AuthError(409, "delivered", "This approved design has been delivered.")
             assert isinstance(body, PublishProof)
             await ensure_no_print(db, project)
             if (

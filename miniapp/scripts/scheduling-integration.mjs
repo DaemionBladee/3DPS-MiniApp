@@ -3,16 +3,22 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
-async function layouts(page, frontend, name) {
+export async function layouts(page, frontend, name, milestone = 'm11') {
   for (const width of [320, 375, 412, 768, 1366]) {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 852 })
     const overflow = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('html,.sc-sheet[open],.sc-panel,.sc-slot,.sc-tabs,.sc-fields'))
+      Array.from(
+        document.querySelectorAll(
+          'html,.sc-sheet[open],.sc-panel,.sc-slot,.sc-tabs,.sc-fields,.work-tracker,.work-numbers',
+        ),
+      )
         .filter((el) => el.scrollWidth > el.clientWidth + 1)
         .map((el) => el.className),
     )
     if (width === 375 || width === 1366 || overflow.length)
-      await page.screenshot({ path: path.join(frontend, 'test-results/m11-' + name + '-' + width + '.png') })
+      await page.screenshot({
+        path: path.join(frontend, 'test-results/' + milestone + '-' + name + '-' + width + '.png'),
+      })
     assert.deepEqual(overflow, [], name + ' overflow at ' + width)
   }
 }

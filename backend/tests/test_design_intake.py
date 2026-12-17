@@ -52,14 +52,16 @@ async def upload(
     )
 
 
-async def published(client: AsyncClient, combined: bool = False) -> tuple[dict, dict, dict]:
-    data, customer, owner = await scoped(client, combined)
+async def published(
+    client: AsyncClient, combined: bool = False, with_model: bool = False, *, both: bool = False
+) -> tuple[dict, dict, dict]:
+    data, customer, owner = await scoped(client, combined, both=both)
     data, owner = await pay_design(client, data)
     proof = await upload(client, owner, data, "design_proof", image_bytes(), "proof.png")
     assert proof.status_code == 201, proof.text
     data = proof.json()
     preview = data["working_files"][-1]["id"]
-    if combined:
+    if combined or with_model:
         model = await upload(
             client, owner, data, "design_manufacturing", BINARY_STL, "manufacturing.stl"
         )

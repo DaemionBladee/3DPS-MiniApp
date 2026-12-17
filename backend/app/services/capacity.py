@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.analysis_models import SlicerProfile
 from app.database.business_models import AuditLog
 from app.database.payment_models import MockHold, OrderEvent, StageOrder
+from app.database.production_models import Run
 from app.database.scheduling_models import Assignment, CapacityHold, ScheduleEvent, VirtualPrinter
 from app.services import reservations
 from app.services.planning import Slot, Task
@@ -207,6 +208,7 @@ async def reconcile(db: AsyncSession, now: datetime) -> None:
         )
         .where(
             CapacityHold.status.in_(("held", "confirmed")),
+            ~CapacityHold.order_id.in_(select(Run.order_id)),
             (VirtualPrinter.status != "ready")
             | (~SlicerProfile.active)
             | (CapacityHold.window_end <= now)

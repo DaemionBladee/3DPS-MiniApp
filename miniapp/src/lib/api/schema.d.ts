@@ -839,6 +839,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/owner/production": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Board */
+        get: operations["board_api_v1_owner_production_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner/production/{rid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work */
+        get: operations["work_api_v1_owner_production__rid__get"];
+        put?: never;
+        /** Decide */
+        post: operations["decide_api_v1_owner_production__rid__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/owner/quotations": {
         parameters: {
             query?: never;
@@ -1302,6 +1337,18 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Advance */
+        Advance: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "close" | "handover" | "prepare";
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+        };
         /** Allocation */
         Allocation: {
             /**
@@ -1542,6 +1589,11 @@ export interface components {
             end: string;
             /** Expires At */
             expires_at: string | null;
+            /**
+             * In Production
+             * @default false
+             */
+            in_production: boolean;
             /**
              * Item Id
              * Format: uuid
@@ -1876,9 +1928,13 @@ export interface components {
             /**
              * Digital Release Available
              * @default false
-             * @constant
              */
-            digital_release_available: false;
+            digital_release_available: boolean;
+            /**
+             * Handoff Completed
+             * @default false
+             */
+            handoff_completed: boolean;
             /**
              * Id
              * Format: uuid
@@ -2008,6 +2064,20 @@ export interface components {
             y: number;
             /** Z */
             z: number;
+        };
+        /** Dispatch */
+        Dispatch: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "dispatch";
+            /** Details */
+            details: string;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
         };
         /** Document */
         Document: {
@@ -2354,6 +2424,29 @@ export interface components {
             /** More */
             more: boolean;
         };
+        /** Inspect */
+        Inspect: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "inspect";
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Passed */
+            passed: number;
+            /** Reason */
+            reason: string;
+            /** Rejected */
+            rejected: number;
+            /** Rework */
+            rework: number;
+            /** Version */
+            version: number;
+        };
         /** IntakeDetail */
         IntakeDetail: {
             /** Customer Display Name */
@@ -2542,6 +2635,70 @@ export interface components {
             /** Token */
             token: string | null;
         };
+        /** JobView */
+        JobView: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Attempt */
+            attempt: number;
+            /** Available */
+            available: string;
+            /**
+             * Can Start
+             * @default false
+             */
+            can_start: boolean;
+            /** Completed */
+            completed: number;
+            /** Cost */
+            cost: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Grams */
+            grams: string;
+            /** Item */
+            item: string;
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Needs Retry
+             * @default false
+             */
+            needs_retry: boolean;
+            /** Parent */
+            parent: number | null;
+            /** Passed */
+            passed: number | null;
+            /** Printer */
+            printer: string;
+            /** Quantity */
+            quantity: number;
+            /** Rejected */
+            rejected: number;
+            retry?: components["schemas"]["Proposal"] | null;
+            /** Rework */
+            rework: number;
+            /** Spools */
+            spools: string[];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "paused" | "failed" | "completed" | "cancelled";
+            /** Waste */
+            waste: string;
+        };
         /** MaterialOption */
         MaterialOption: {
             /** Color Keys */
@@ -2550,6 +2707,19 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /** Milestone */
+        Milestone: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "queued" | "paused" | "in_production" | "quality_control" | "review_required" | "ready_for_fulfillment" | "preparing" | "ready_for_pickup" | "shipped" | "fulfilled" | "completed" | "design_review" | "design_approved";
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
         };
         /** ModelInfo */
         ModelInfo: {
@@ -2593,6 +2763,23 @@ export interface components {
              * Format: date-time
              */
             window_start: string;
+        };
+        /** Operate */
+        Operate: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "pause" | "resume" | "start";
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
         };
         /** OrderDetail */
         OrderDetail: {
@@ -2653,6 +2840,7 @@ export interface components {
             planned_end?: string | null;
             /** Planned Start */
             planned_start?: string | null;
+            progress?: components["schemas"]["Progress"] | null;
             /**
              * Project Id
              * Format: uuid
@@ -2758,6 +2946,31 @@ export interface components {
             items: components["schemas"]["OrderRow"][];
             /** More */
             more: boolean;
+        };
+        /** Output */
+        Output: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "cancel" | "fail" | "finish";
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Completed */
+            completed: number;
+            /** Downtime Minutes */
+            downtime_minutes?: number | null;
+            /** Grams */
+            grams: string;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+            /** Wasted Grams */
+            wasted_grams: string;
         };
         /** OwnerEstimate */
         OwnerEstimate: {
@@ -3349,6 +3562,39 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Progress */
+        Progress: {
+            /** Design Version */
+            design_version?: number | null;
+            /** Details */
+            details?: string | null;
+            /** File Id */
+            file_id?: string | null;
+            /** File Name */
+            file_name?: string | null;
+            /** Method */
+            method?: ("pickup" | "delivery") | null;
+            /**
+             * Milestones
+             * @default []
+             */
+            milestones: components["schemas"]["Milestone"][];
+            /**
+             * Passed
+             * @default 0
+             */
+            passed: number;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "queued" | "paused" | "in_production" | "quality_control" | "review_required" | "ready_for_fulfillment" | "preparing" | "ready_for_pickup" | "shipped" | "fulfilled" | "completed" | "design_review" | "design_approved";
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
         /** ProjectPage */
         ProjectPage: {
             /** Items */
@@ -3388,6 +3634,27 @@ export interface components {
              * @constant
              */
             mode: "simulation";
+        };
+        /** Proposal */
+        Proposal: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Grams */
+            grams: string;
+            /** Printer */
+            printer: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Token */
+            token: string;
         };
         /** PublicLine */
         PublicLine: {
@@ -3602,6 +3869,23 @@ export interface components {
             /** Wasted Grams */
             wasted_grams: string;
         };
+        /** ReleaseDesign */
+        ReleaseDesign: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "release_design";
+            /**
+             * Design Version Id
+             * Format: uuid
+             */
+            design_version_id: string;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+        };
         /** RemoveReference */
         RemoveReference: {
             /** Expected Version */
@@ -3726,6 +4010,25 @@ export interface components {
              * @enum {string}
              */
             status: "awaiting_payment" | "payment_under_review" | "confirmed" | "on_hold" | "refund_pending" | "refunded" | "cancelled";
+            /** Version */
+            version: number;
+        };
+        /** Retry */
+        Retry: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "reprint";
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Reason */
+            reason: string;
+            /** Token */
+            token: string;
             /** Version */
             version: number;
         };
@@ -4297,6 +4600,94 @@ export interface components {
              * Format: date-time
              */
             start: string;
+        };
+        /** WorkDetail */
+        WorkDetail: {
+            /** Customer */
+            customer: string;
+            /** Design Id */
+            design_id?: string | null;
+            /**
+             * Digital
+             * @default false
+             */
+            digital: boolean;
+            /** Events */
+            events: components["schemas"]["WorkEvent"][];
+            /** Jobs */
+            jobs: components["schemas"]["JobView"][];
+            /** More */
+            more: boolean;
+            /** Notes */
+            notes: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            progress: components["schemas"]["Progress"];
+            /** Release Name */
+            release_name?: string | null;
+            /** Release Version */
+            release_version?: string | null;
+            /** Scope */
+            scope?: string | null;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
+        /** WorkEvent */
+        WorkEvent: {
+            /** Action */
+            action: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Downtime Minutes */
+            downtime_minutes?: number | null;
+            /** Job Id */
+            job_id: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /** WorkPage */
+        WorkPage: {
+            /** Items */
+            items: components["schemas"]["WorkRow"][];
+            /** More */
+            more: boolean;
+        };
+        /** WorkResult */
+        WorkResult: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "queued" | "paused" | "in_production" | "quality_control" | "review_required" | "ready_for_fulfillment" | "preparing" | "ready_for_pickup" | "shipped" | "fulfilled" | "completed" | "design_review" | "design_approved";
+            /** Version */
+            version: number;
+        };
+        /** WorkRow */
+        WorkRow: {
+            /** Customer */
+            customer: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "queued" | "paused" | "in_production" | "quality_control" | "review_required" | "ready_for_fulfillment" | "preparing" | "ready_for_pickup" | "shipped" | "fulfilled" | "completed" | "design_review" | "design_approved";
+            /** Stage */
+            stage: string;
+            /** Title */
+            title: string;
         };
         /** Entry */
         app__api__inventory_schemas__Entry: {
@@ -9629,6 +10020,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    board_api_v1_owner_production_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                closed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    work_api_v1_owner_production__rid__get: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_api_v1_owner_production__rid__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Operate"] | components["schemas"]["Output"] | components["schemas"]["Inspect"] | components["schemas"]["Retry"] | components["schemas"]["Dispatch"] | components["schemas"]["Advance"] | components["schemas"]["ReleaseDesign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkResult"];
                 };
             };
             /** @description Unauthorized */

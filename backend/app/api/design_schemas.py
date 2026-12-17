@@ -163,7 +163,8 @@ class DesignDetail(BaseModel):
     linked_print_request: RequestResponse | None
     linked_print_item_id: ApiUUID | None
     customer_display_name: str
-    digital_release_available: Literal[False] = False
+    handoff_completed: bool = False
+    digital_release_available: bool = False
     notice: str = "Simulation only. Scope agreement and proof approval do not create a quotation, payment, live work authorization or digital delivery."
 
 

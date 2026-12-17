@@ -23,6 +23,7 @@ from app.database.business_models import ServiceRequest
 from app.database.models import User
 from app.database.payment_models import Credit, Obligation, StageOrder
 from app.database.pricing_models import PricingEstimate
+from app.database.production_models import Run
 from app.database.scheduling_models import Assignment, CapacityHold, VirtualPrinter
 from app.pricing.policies import checksum
 from app.services import capacity, planning, reservations, scheduling
@@ -70,6 +71,7 @@ async def queue(db: AsyncSession, user: User, limit: int, offset: int) -> QueueP
         .join(User, User.id == StageOrder.customer_id)
         .outerjoin(windows, windows.c.order_id == StageOrder.id)
         .where(
+            ~StageOrder.id.in_(select(Run.order_id)),
             StageOrder.stage == "printing",
             StageOrder.mode == "simulation",
             StageOrder.status.in_(("confirmed", "on_hold")),
@@ -102,7 +104,8 @@ async def queue(db: AsyncSession, user: User, limit: int, offset: int) -> QueueP
 async def holds(db: AsyncSession, limit: int, offset: int) -> HoldPage:
     now = await clock(db)
     rows = await db.execute(
-        select(CapacityHold, VirtualPrinter.display_name, SlicerProfile.key)
+        select(CapacityHold, VirtualPrinter.display_name, SlicerProfile.key, Run.order_id)
+        .outerjoin(Run, Run.order_id == CapacityHold.order_id)
         .join(VirtualPrinter, VirtualPrinter.id == CapacityHold.lane_id)
         .join(SlicerProfile, SlicerProfile.id == CapacityHold.profile_id)
         .where(
@@ -124,9 +127,10 @@ async def holds(db: AsyncSession, limit: int, offset: int) -> HoldPage:
             start=h.window_start,
             end=h.window_end,
             status=h.status,
+            in_production=bool(run_id),
             expires_at=h.expires_at if h.status == "held" else None,
         )
-        for h, name, key in rows
+        for h, name, key, run_id in rows
     ]
     return HoldPage(items=items[:limit], more=len(items) > limit)
 
@@ -178,6 +182,8 @@ async def propose(
 ) -> tuple[JobPlan, list[planning.Slot]]:
     stage = await load(db, rid, user, True)
     order = stage.order
+    if await db.get(Run, rid):
+        raise conflict("production_started", "Manage this order in Production.")
     request = await db.get(ServiceRequest, rid)
     customer = await db.get(User, order.customer_id)
     if (

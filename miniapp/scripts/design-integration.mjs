@@ -69,7 +69,7 @@ export async function runProofIntegration({page,ownerPage,customer,owner,origin,
   const modelId = modelData.working_files.find(file => file.purpose === 'design_manufacturing').id
   await expect(ownerPage.getByLabel('Review proof file', { exact: true })).toBeEnabled()
   await ownerPage.getByLabel('Review proof file', { exact: true }).selectOption(previewId)
-  await ownerPage.getByLabel('Manufacturing-ready model (optional)', { exact: true }).selectOption(modelId)
+  await ownerPage.getByLabel('Final model (required for handoff)', { exact: true }).selectOption(modelId)
   await ownerPage.getByLabel('Proof release notes', { exact: true }).fill('Simulation manufacturing proof version one')
   const publication = ownerPage.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith(`/design-projects/${designId}/versions`))
   await ownerPage.getByRole('button', { name: 'Publish simulation proof', exact: true }).click()

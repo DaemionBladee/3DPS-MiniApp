@@ -21,6 +21,7 @@ from app.api.scheduling_schemas import (
 from app.core.config import Settings
 from app.database.analysis_models import SlicerProfile, VirtualPrinterModel
 from app.database.models import User
+from app.database.production_models import Run
 from app.database.scheduling_models import CapacityHold, PhysicalPrinter, VirtualPrinter
 from app.pricing.configuration import configuration_lock
 from app.services import capacity
@@ -162,6 +163,10 @@ async def change(db: AsyncSession, user: User, b: NewPrinter | ChangePrinter) ->
         ).all()
         if b.status == "maintenance":
             for rid in affected:
+                if await db.get(Run, rid):
+                    raise conflict(
+                        "active_work", "Finish or cancel production attempts before maintenance."
+                    )
                 await capacity.invalidate(db, rid, now, user.id)
         else:
             assert b.window_start and b.window_end

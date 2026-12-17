@@ -87,16 +87,18 @@ function Work({ user, calendar }: { user: string; calendar: boolean }) {
               key={item.printer_id + item.start}
               className="sc-row"
               to={
-                item.status === 'confirmed'
-                  ? '/owner/jobs/' + item.order_id
-                  : '/owner/orders/' + item.order_id
+                item.in_production
+                  ? '/owner/work/' + item.order_id
+                  : item.status === 'confirmed'
+                    ? '/owner/jobs/' + item.order_id
+                    : '/owner/orders/' + item.order_id
               }
             >
               <div className="sc-slot">
                 <div className="sc-flex">
                   <b>{period(item.start, item.end)}</b>
                   <span className="sc-tag" data-state={item.status}>
-                    {item.status === 'held' ? 'Checkout' : 'Confirmed'}
+                    {item.status === 'held' ? 'Checkout' : item.in_production ? 'In production' : 'Confirmed'}
                   </span>
                 </div>
                 <strong>

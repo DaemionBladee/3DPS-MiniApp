@@ -55,6 +55,7 @@ export function designData(): DesignDetail {
     linked_print_request: null,
     linked_print_item_id: null,
     customer_display_name: 'Test Customer',
+    handoff_completed: false,
     digital_release_available: false,
     notice: 'Simulation only. No quotation, payment, live work or digital release.',
   }

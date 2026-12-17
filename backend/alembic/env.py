@@ -15,6 +15,7 @@ from app.database import (
     inventory_models,  # noqa: F401 - M10 stock and reservations
     payment_models,  # noqa: F401 - M09 stage orders and ledger
     pricing_models,  # noqa: F401 - register M07 metadata
+    production_models,  # noqa: F401 - M12 operations
     quotation_models,  # noqa: F401 - register quotation metadata
     scheduling_models,  # noqa: F401 - M11 calendar
 )

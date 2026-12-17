@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.sql.selectable import Exists
 
@@ -19,6 +19,7 @@ from app.database.inventory_models import (
 )
 from app.database.models import User
 from app.database.payment_models import StageOrder
+from app.database.production_models import Run
 from app.database.scheduling_models import Assignment, CapacityHold
 from app.pricing.configuration import configuration_lock
 from app.services.auth import Principal, require_owner
@@ -91,6 +92,7 @@ def scheduled() -> Exists:
             Assignment.order_id == Reservation.order_id,
             CapacityHold.order_item_id == Reservation.order_item_id,
             Assignment.status == "approved",
+            ~select(Run.order_id).where(Run.order_id == Assignment.order_id).exists(),
             CapacityHold.status == "confirmed",
             CapacityHold.window_end > func.clock_timestamp(),
         )
@@ -99,12 +101,14 @@ def scheduled() -> Exists:
     )
 
 
-async def usage(db: AsyncSession, event: StockEvent, b: RecordUse) -> None:
+async def usage(
+    db: AsyncSession, event: StockEvent, b: RecordUse, *, production: bool = False
+) -> None:
     reservation = await db.scalar(
         select(Reservation)
         .join(StageOrder)
         .where(
-            scheduled(),
+            true() if production else scheduled(),
             Reservation.id == b.reservation_id,
             Reservation.spool_id == b.spool_id,
             Reservation.status == "firm",

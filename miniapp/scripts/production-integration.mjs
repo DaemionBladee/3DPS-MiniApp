@@ -1,0 +1,67 @@
+import { expect } from '@playwright/test'
+import { layouts } from './scheduling-integration.mjs'
+
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+export async function production({ ownerPage: o, page, origin, frontend, id }) {
+  const shot = (name, target = o) => layouts(target, frontend, name, 'm12')
+  const dialog = o.getByRole('dialog')
+  const decide = async (name, fields = {}, capture = '') => {
+    await button(o, name).click()
+    for (const [key, value] of Object.entries(fields))
+      await dialog.locator('input[name="' + key + '"]').fill(value)
+    await dialog.getByLabel('Decision note').fill('Private check for ' + name)
+    if (capture) await shot(capture)
+    const result = o.waitForResponse(
+      (r) => r.url().includes('/api/v1/owner/production/') && r.request().method() === 'POST',
+    )
+    await button(dialog, 'Confirm decision').click()
+    const response = await result
+    expect(response.status(), await response.text()).toBe(200)
+    await expect(dialog).toHaveCount(0)
+  }
+  await o.goto(origin + '/owner')
+  await o.getByRole('link', { name: /Production & delivery/ }).click()
+  await expect(o.locator('.sc-row')).toHaveCount(2)
+  await shot('board')
+  await o.locator('.sc-row').filter({ hasText: 'Design ·' }).click()
+  await decide('Complete design', {}, 'design')
+  await expect(o.getByText('Completed', { exact: true })).toBeVisible()
+  await o.goto(origin + '/owner/work/' + id)
+  await expect(button(o, 'Start simulation')).toBeVisible()
+  await shot('job')
+  await decide('Start simulation')
+  await o.goto(origin + '/owner/production')
+  await o.getByRole('link', { name: 'Calendar', exact: true }).click()
+  await o.locator('.sc-row').filter({ hasText: 'In production' }).click()
+  await expect(button(o, 'Pause job')).toBeVisible()
+  await o.goto(origin + '/owner/inventory')
+  await o.locator('.stock-row').filter({ hasText: 'W-01' }).click()
+  await o.getByRole('link', { name: 'Open production', exact: true }).click()
+  await decide('Pause job')
+  await decide('Resume job')
+  await decide('Report failure', { completed: '0', downtime: '12', grams: '0', waste: '0' }, 'failure')
+  await expect(button(o, 'Start simulation')).toHaveCount(0)
+  await expect(o.getByText('Downtime · 12 min')).toBeVisible()
+  await decide('Approve reprint', {}, 'reprint')
+  await decide('Start simulation')
+  await decide('Record output', { grams: '0.01', waste: '0.001' })
+  const total = await o.locator('.work-hero progress').getAttribute('max')
+  await decide('Record inspection', { passed: total }, 'inspection')
+  await decide('Start packing')
+  await decide('Mark ready for pickup', { details: 'Studio reception · Friday, 10 am to 4 pm' }, 'pickup')
+  await button(page, 'Refresh order').click()
+  await expect(page.locator('.work-tracker')).toContainText('Studio reception')
+  await expect(page.getByText(/Private check|Studio 01|Downtime/)).toHaveCount(0)
+  await page.getByText('Progress history').click()
+  await expect(page.locator('.work-timeline time').first()).toBeVisible()
+  await shot('customer', page)
+  await decide('Confirm handover')
+  await decide('Complete order')
+  await button(page, 'Refresh order').click()
+  await expect(page.locator('.work-tracker')).toContainText('Completed')
+  await expect(o.locator('.work-hero')).toContainText('Completed')
+  await shot('complete')
+  console.log(
+    'PASS M12 design handoff, production, owner-approved reprint, QC, pickup and private customer tracking at five widths.',
+  )
+}

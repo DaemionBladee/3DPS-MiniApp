@@ -1,5 +1,9 @@
 # Database design — logical PostgreSQL schema
 
+## Implemented production schema
+
+Revision `0012_production` adds `production_runs` (one independently versioned progress record per stage), `production_jobs` (one attempt per assignment, unique parent for reprints), `production_events` (owner decisions by run version), `job_usage` (unique link from consumption to attempt with cost), `quality_inspections` (one per attempt), `deliveries` (pickup or shipping details) and `design_deliveries` (paid version, file and SHA-256). [Production](PRODUCTION.md) describes the transitions. The original order remains the authority for payment.
+
 ## Implemented scheduling schema
 
 Revision `0011_scheduling` adds `virtual_printers`, `physical_printers`,

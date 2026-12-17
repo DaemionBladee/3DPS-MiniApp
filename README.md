@@ -1,6 +1,11 @@
 # 3DPS-MiniApp
 
-Telegram-first 3D printing and custom design workspace. **M11 adds printer scheduling,
+Telegram-first 3D printing and custom design workspace. **M12 adds owner-run production,
+linked reprints, quality checks, pickup and shipping confirmation, and secure design delivery.**
+See the [production guide](docs/PRODUCTION.md) and [M12 report](docs/M12_IMPLEMENTATION_REPORT.md).
+All workshop workflows remain in simulation.
+
+**M11 adds printer scheduling,
 transactional capacity holds and owner approval for simulated print orders.**
 See the [scheduling guide](docs/SCHEDULING.md) and [M11 report](docs/M11_IMPLEMENTATION_REPORT.md).
 

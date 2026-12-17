@@ -9,6 +9,7 @@ mounting the requested page. Neither workspace has a role switcher.
 
 - At `/app`, select **Start a project** or choose a service directly. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
 - **My projects** jumps to the draft and design lists. Open a list to retrieve private records. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
+- **Production & delivery** opens `/owner/work` and `/owner/work/:orderId`. Customers see [progress, pickup or shipping instructions and authorized files](PRODUCTION.md) in their own order details.
 - **Print schedule** opens the owner queue at `/owner/production`. Use `?view=calendar` for reserved time, `/owner/printers` for shifts and `/owner/jobs/:orderId` for review and history. Customers see only their own scheduling progress and planned time in Orders. See [scheduling](SCHEDULING.md).
 - At `/owner`, **Queues** leads to submitted prints, design reviews, processing, customer drafts and simulation pricing. **How it works** gives role-specific guidance. Future operational modules stay off the dashboard until available.
 - **Stock** opens [owner inventory](INVENTORY.md) with low-stock filters, reviewed receipts, counts, reservations and usage. The customer shell has no inventory route.

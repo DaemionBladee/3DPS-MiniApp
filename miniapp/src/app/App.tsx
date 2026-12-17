@@ -13,6 +13,7 @@ import { PresentationGate } from './PresentationGate'
 import { ServiceConnection } from './ServiceConnection'
 
 const CustomerDashboard = lazy(() => import('../pages/CustomerDashboard'))
+const Production = lazy(() => import('../features/production/Production'))
 const Schedule = lazy(() => import('../features/scheduling/Schedule'))
 const Inventory = lazy(() => import('../features/inventory/Inventory'))
 const Orders = lazy(() => import('../features/orders/Orders'))
@@ -73,6 +74,7 @@ function RoutePresentation() {
   const goBack = useCallback(() => {
     const sheet = document.querySelector<HTMLDialogElement>('dialog[open]')
     if (sheet) return sheet.close()
+    if (location.pathname.startsWith('/owner/work/')) return void navigate('/owner/work')
     if (location.pathname.startsWith('/owner/jobs/')) return void navigate('/owner/production')
     const section = location.pathname.split('/')[2]
     void navigate(
@@ -135,6 +137,14 @@ function RoutePresentation() {
         />
         {owner ? (
           <>
+            <Route
+              path="owner/work/:orderId?"
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <Production />
+                </Suspense>
+              }
+            />
             {['owner/printers', 'owner/production', 'owner/jobs/:orderId'].map((path) => (
               <Route
                 key={path}

@@ -155,11 +155,11 @@ async def test_order_isolation_and_cancellation(client):
     await act_on_order(client, rid, customer, "checkout", 2, quotation_id=q, code=409)
 
 
-async def prints(client, app, sandbox, count=1, stock="5000", calendar=True):
+async def prints(client, app, sandbox, count=1, stock="5000", calendar=True, *, delivery=False):
     customer = await headers(client)
     ids = []
     for _ in range(count):
-        data = await submitted(client, customer)
+        data = await submitted(client, customer, delivery=delivery)
         ids.append(data["request"]["id"])
         assert await process_one(app.state.session_factory, app.state.storage, sandbox, "m09-test")
     owner, _ = await configure(client)

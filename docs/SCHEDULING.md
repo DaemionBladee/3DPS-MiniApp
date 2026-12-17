@@ -27,7 +27,7 @@ The scheduler checks authoritative slice provenance, active profile, model, nozz
 
 - **Maintenance** shows how many orders may be affected. Enter a reason to confirm. A calendar change since review blocks a stale confirmation. The entire affected order loses its time, including parallel windows on other printers.
 - An unpaid order needs a fresh checkout. An already paid order moves to **On hold**, keeping the credit and outstanding firm filament. The owner can restore availability, use **Recheck & release** in Orders, then review a fresh assignment. Never request another transfer for a credited obligation.
-- Keep the bot sweep running. It expires provisional reservations and checks maintenance, inactive profiles, missed approval deadlines and elapsed windows. M11 has no completion events. An elapsed simulation booking goes to owner review. Approval alone never completes work.
+- Keep the bot sweep running. It expires provisional reservations and checks maintenance, inactive profiles, missed approval deadlines and elapsed windows. Before production an elapsed booking goes to owner review. Once a [production run](PRODUCTION.md) exists, the owner must resolve its attempts. Expired windows block starting or resuming. Approval alone never completes work.
 - Pausing a paid print releases the schedule. Cancellation or a refund request releases outstanding reservations under the [payment rules](STAGE_PAYMENTS.md). Usage requires a confirmed print with an approved, unexpired item assignment.
 
 ## Owner API

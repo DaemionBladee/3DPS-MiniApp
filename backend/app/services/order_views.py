@@ -11,8 +11,10 @@ from app.core.errors import AuthError
 from app.database.business_models import AuditLog, ServiceRequest
 from app.database.models import User
 from app.database.payment_models import Attempt, Credit, Obligation, OrderEvent, Refund, StageOrder
+from app.database.production_models import Run
 from app.database.scheduling_models import Assignment
 from app.services.orders import load
+from app.services.production_views import progress
 from app.services.quotation_views import requirements
 from app.services.quotations import authorize, clock
 
@@ -84,9 +86,10 @@ async def detail(db: AsyncSession, user: User, owner: bool, rid: UUID) -> OrderD
         .limit(50)
     )
     now = await clock(db)
+    run = await db.get(Run, rid)
     state = None
     start = end = None
-    if o.stage == "printing" and o.status == "confirmed" and p.status == "paid":
+    if not run and o.stage == "printing" and o.status == "confirmed" and p.status == "paid":
         start, end = (
             await db.execute(
                 select(
@@ -130,7 +133,10 @@ async def detail(db: AsyncSession, user: User, owner: bool, rid: UUID) -> OrderD
                 )
                 for e, reason in events
             ],
-            actions=s.actions(owner, now),
+            progress=await progress(db, row, run)
+            if (run or o.stage == "design") and o.status == "confirmed" and p.status == "paid"
+            else None,
+            actions=s.actions(owner, now, run),
         )
     )
 

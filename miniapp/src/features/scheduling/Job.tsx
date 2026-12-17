@@ -76,6 +76,11 @@ export function Job({ id, user }: { id: string; user: string }) {
               {held ? 'On hold' : queued ? 'Queued' : 'Needs approval'}
             </span>
           </header>
+          {queued && (
+            <Link className="button button--primary" to={'/owner/work/' + id}>
+              Open production <ChevronRight size={16} />
+            </Link>
+          )}
           {held ? (
             <section className="sc-panel">
               <h2>Resolve the hold</h2>

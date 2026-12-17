@@ -104,6 +104,7 @@ class Window(BaseModel):
 
 
 class CapacityInfo(Window):
+    in_production: bool = False
     order_id: UUID
     status: str
     expires_at: datetime | None

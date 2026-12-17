@@ -14,6 +14,8 @@ type ReviewProps = {
 }
 
 function OwnerDesignTools({ data, disabled, run, transfer }: ReviewProps) {
+  const agreed = data.scopes.find((scope) => scope.id === data.approved_scope_id)
+  const published = data.versions.filter((version) => version.scope_id === data.approved_scope_id).length
   const files = [
     ...data.working_files,
     ...data.versions.flatMap((version) =>
@@ -33,11 +35,15 @@ function OwnerDesignTools({ data, disabled, run, transfer }: ReviewProps) {
         </Card>
       )}
       {data.work_released &&
+        !data.handoff_completed &&
         !data.linked_print_request &&
         ['designing', 'customer_review', 'approved'].includes(data.state) && (
           <Card>
             <h2>Simulation proof workspace</h2>
-            <p>Upload a safe review preview; manufacturing models stay private to the Owner.</p>
+            <p>
+              Include the final model for handoff. Downloads require digital rights and a separate owner
+              release.
+            </p>
             <DesignFilePicker
               disabled={disabled}
               purpose="design_proof"
@@ -53,6 +59,7 @@ function OwnerDesignTools({ data, disabled, run, transfer }: ReviewProps) {
               }}
             />
             <PublishForm
+              finalProof={!agreed || published >= agreed.scope.permitted_revisions}
               files={fileChoices}
               disabled={disabled}
               publish={(preview, model, notes) =>
@@ -93,7 +100,7 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
             <p>Exclusions: {scope.scope.exclusions || 'None stated'}</p>
             <p>
               {scope.scope.includes_digital_delivery
-                ? 'Includes digital delivery rights. File release is unavailable in simulation.'
+                ? 'Includes a model download after approval and owner release.'
                 : 'Manufacturing-only scope; no downloadable source-file rights.'}
             </p>
             {!owner && data.state === 'scoping' && scope.id === data.scopes.at(-1)?.id && (
@@ -187,6 +194,18 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
           </div>
           <p>This approves only this published version, without live work, payment or digital release.</p>
         </Card>
+      )}
+      {data.state === 'approved' && data.order_exists && (
+        <Link
+          className="button button--primary"
+          to={owner ? '/owner/work/' + data.request.id : '/app/orders/' + data.request.id}
+        >
+          {owner
+            ? 'Review design handoff'
+            : data.digital_release_available
+              ? 'Open delivered file'
+              : 'Track design order'}
+        </Link>
       )}
       {data.request.service_type === 'design_and_print' && (
         <Card id="printing">

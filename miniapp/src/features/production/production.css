@@ -1,0 +1,136 @@
+.work-stack,
+.work-hero,
+.work-results,
+.work-numbers {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.work .work-hero {
+  background: radial-gradient(ellipse at right top, #24606c, transparent 82%), #13244b;
+  gap: 12px;
+}
+.work .work-hero p {
+  color: #dbe9ff;
+}
+.work-hero progress,
+.work-tracker progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #57daba;
+  border: 0;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.work-hero progress::-webkit-progress-bar {
+  background: #ffffff33;
+}
+.work-hero progress::-webkit-progress-value {
+  background: #57daba;
+}
+.work-tabs {
+  grid-template-columns: 1fr 1fr;
+}
+.work-tabs button {
+  min-height: 44px;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--app-muted);
+}
+.work-tabs button[aria-pressed='true'] {
+  background: var(--app-panel);
+  color: var(--app-accent);
+  box-shadow: var(--shadow);
+}
+.work-icon {
+  padding: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  border-radius: 14px;
+}
+.work-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.work-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.work-actions .button {
+  flex: 1 1 auto;
+}
+.work-actions .work-danger {
+  color: #a73321;
+  background: #ffebe8;
+}
+.work-results {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.work-results span {
+  display: block;
+  color: var(--app-muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.work-numbers {
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 8px;
+}
+.work-numbers label,
+.work-numbers input {
+  min-width: 0;
+}
+.work-count {
+  color: var(--app-accent);
+  font-weight: 700;
+}
+.work-tracker {
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  background: var(--app-panel-soft);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.work-tracker progress {
+  accent-color: var(--app-accent);
+}
+.work-tracker small {
+  color: var(--app-muted);
+}
+@media (max-width: 380px) {
+  .work-icon {
+    display: none;
+  }
+  .work .sc-row .sc-flex {
+    gap: 6px;
+  }
+  .work .work-hero h1 {
+    font-size: 23px;
+  }
+}
+
+.work-timeline summary {
+  cursor: pointer;
+  color: var(--app-accent);
+  font-weight: 600;
+  padding: 12px 0;
+}
+.work-timeline div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: space-between;
+  padding: 9px 0;
+  font-size: 14px;
+  border-top: 1px solid var(--app-border);
+}
+.work-timeline time {
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}

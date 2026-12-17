@@ -21,7 +21,7 @@ Printing commands, inventory commands and the expiry sweep share a PostgreSQL tr
 
 The earlier of 15 minutes, checkout deadline and estimate expiry bounds checkout. Uploading proof does not confirm payment. Manual verification records the credit and promotes the exact unexpired allocations atomically. If the resources are unavailable the order stays paid and on hold. **Recheck & release** can reserve fresh stock after the owner resolves the shortage. A pause preserves firm quantities, including partial usage. Cancellation or a refund request releases outstanding grams only. Design stages bypass stock and capacity entirely.
 
-An immutable inventory event identifies actor, reason and time. Each usage event has one consumption record with the same ID and up to two negative ledger entries, one for part weight and one for waste. Only signed ledger entries change on-hand stock. Partial use reduces the outstanding reservation by the same combined weight. PostgreSQL checks initial credits, signed movement identity, balances and usage totals at commit. The reservation and item identify usage until a later production milestone adds jobs.
+An immutable inventory event identifies actor, reason and time. Each usage event has one consumption record with the same ID and up to two negative ledger entries, one for part weight and one for waste. Only signed ledger entries change on-hand stock. Partial use reduces the outstanding reservation by the same combined weight. PostgreSQL checks initial credits, signed movement identity, balances and usage totals at commit. Once [production](PRODUCTION.md) starts, use the attempt to record additional usage. The first attempt for an item links any earlier consumption without another stock debit.
 
 ## Owner API
 

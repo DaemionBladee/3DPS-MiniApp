@@ -112,6 +112,38 @@
         "title": "Adjustment",
         "type": "object"
       },
+      "Advance": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "prepare",
+              "handover",
+              "close"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "action"
+        ],
+        "title": "Advance",
+        "type": "object"
+      },
       "Allocation": {
         "properties": {
           "expires_at": {
@@ -658,6 +690,11 @@
               }
             ],
             "title": "Expires At"
+          },
+          "in_production": {
+            "default": false,
+            "title": "In Production",
+            "type": "boolean"
           },
           "item_id": {
             "format": "uuid",
@@ -1362,9 +1399,13 @@
             "type": "string"
           },
           "digital_release_available": {
-            "const": false,
             "default": false,
             "title": "Digital Release Available",
+            "type": "boolean"
+          },
+          "handoff_completed": {
+            "default": false,
+            "title": "Handoff Completed",
             "type": "boolean"
           },
           "id": {
@@ -1724,6 +1765,41 @@
           "z"
         ],
         "title": "Dimensions",
+        "type": "object"
+      },
+      "Dispatch": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "dispatch",
+            "title": "Action",
+            "type": "string"
+          },
+          "details": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Details",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "action",
+          "details"
+        ],
+        "title": "Dispatch",
         "type": "object"
       },
       "Document": {
@@ -2817,6 +2893,61 @@
         "title": "HoldPage",
         "type": "object"
       },
+      "Inspect": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "inspect",
+            "title": "Action",
+            "type": "string"
+          },
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "passed": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Passed",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "rejected": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "rework": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Rework",
+            "type": "integer"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "action",
+          "assignment_id",
+          "passed",
+          "rejected",
+          "rework"
+        ],
+        "title": "Inspect",
+        "type": "object"
+      },
       "IntakeDetail": {
         "properties": {
           "customer_display_name": {
@@ -3326,6 +3457,169 @@
         "title": "JobPlan",
         "type": "object"
       },
+      "JobView": {
+        "properties": {
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "available": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Available",
+            "type": "string"
+          },
+          "can_start": {
+            "default": false,
+            "title": "Can Start",
+            "type": "boolean"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "cost": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cost",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "grams": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Grams",
+            "type": "string"
+          },
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "needs_retry": {
+            "default": false,
+            "title": "Needs Retry",
+            "type": "boolean"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "printer": {
+            "title": "Printer",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "retry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rework": {
+            "title": "Rework",
+            "type": "integer"
+          },
+          "spools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spools",
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "failed",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "waste": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Waste",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "job_id",
+          "item",
+          "printer",
+          "start",
+          "end",
+          "status",
+          "attempt",
+          "parent",
+          "quantity",
+          "completed",
+          "passed",
+          "rejected",
+          "rework",
+          "grams",
+          "waste",
+          "cost",
+          "available",
+          "spools"
+        ],
+        "title": "JobView",
+        "type": "object"
+      },
       "MaterialOption": {
         "properties": {
           "color_keys": {
@@ -3350,6 +3644,40 @@
           "color_keys"
         ],
         "title": "MaterialOption",
+        "type": "object"
+      },
+      "Milestone": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "queued",
+              "paused",
+              "in_production",
+              "quality_control",
+              "review_required",
+              "ready_for_fulfillment",
+              "preparing",
+              "ready_for_pickup",
+              "shipped",
+              "fulfilled",
+              "completed",
+              "design_review",
+              "design_approved"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "recorded_at"
+        ],
+        "title": "Milestone",
         "type": "object"
       },
       "ModelInfo": {
@@ -3442,6 +3770,44 @@
           "reason"
         ],
         "title": "NewPrinter",
+        "type": "object"
+      },
+      "Operate": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "start",
+              "pause",
+              "resume"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "action",
+          "assignment_id"
+        ],
+        "title": "Operate",
         "type": "object"
       },
       "OrderDetail": {
@@ -3616,6 +3982,16 @@
               }
             ],
             "title": "Planned Start"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "project_id": {
             "format": "uuid",
@@ -3869,6 +4245,78 @@
           "more"
         ],
         "title": "Orders",
+        "type": "object"
+      },
+      "Output": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "finish",
+              "fail",
+              "cancel"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "completed": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "downtime_minutes": {
+            "anyOf": [
+              {
+                "maximum": 10080.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Minutes"
+          },
+          "grams": {
+            "ge": 0,
+            "le": "1000000000000000",
+            "title": "Grams",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "wasted_grams": {
+            "ge": 0,
+            "le": "1000000000000000",
+            "title": "Wasted Grams",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "action",
+          "assignment_id",
+          "completed",
+          "grams",
+          "wasted_grams"
+        ],
+        "title": "Output",
         "type": "object"
       },
       "OwnerEstimate": {
@@ -5583,6 +6031,112 @@
         "title": "Proceed",
         "type": "object"
       },
+      "Progress": {
+        "properties": {
+          "design_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Version"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pickup",
+                  "delivery"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "milestones": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Milestone"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "passed": {
+            "default": 0,
+            "title": "Passed",
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "queued",
+              "paused",
+              "in_production",
+              "quality_control",
+              "review_required",
+              "ready_for_fulfillment",
+              "preparing",
+              "ready_for_pickup",
+              "shipped",
+              "fulfilled",
+              "completed",
+              "design_review",
+              "design_approved"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase"
+        ],
+        "title": "Progress",
+        "type": "object"
+      },
       "ProjectPage": {
         "properties": {
           "items": {
@@ -5667,6 +6221,47 @@
           "created_at"
         ],
         "title": "ProjectResponse",
+        "type": "object"
+      },
+      "Proposal": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "grams": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Grams",
+            "type": "string"
+          },
+          "printer": {
+            "title": "Printer",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quantity",
+          "grams",
+          "printer",
+          "start",
+          "end",
+          "token"
+        ],
+        "title": "Proposal",
         "type": "object"
       },
       "PublicLine": {
@@ -6256,6 +6851,40 @@
         "title": "RecordUse",
         "type": "object"
       },
+      "ReleaseDesign": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "release_design",
+            "title": "Action",
+            "type": "string"
+          },
+          "design_version_id": {
+            "format": "uuid",
+            "title": "Design Version Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "action",
+          "design_version_id"
+        ],
+        "title": "ReleaseDesign",
+        "type": "object"
+      },
       "RemoveReference": {
         "additionalProperties": false,
         "properties": {
@@ -6537,6 +7166,46 @@
           "status"
         ],
         "title": "Result",
+        "type": "object"
+      },
+      "Retry": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "reprint",
+            "title": "Action",
+            "type": "string"
+          },
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "type": "string"
+          },
+          "token": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Token",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "action",
+          "assignment_id",
+          "token"
+        ],
+        "title": "Retry",
         "type": "object"
       },
       "RetryResponse": {
@@ -8003,6 +8672,267 @@
           "end"
         ],
         "title": "Window",
+        "type": "object"
+      },
+      "WorkDetail": {
+        "properties": {
+          "customer": {
+            "title": "Customer",
+            "type": "string"
+          },
+          "design_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Id"
+          },
+          "digital": {
+            "default": false,
+            "title": "Digital",
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/WorkEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobView"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "release_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Name"
+          },
+          "release_version": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Version"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "title",
+          "customer",
+          "version",
+          "progress",
+          "jobs",
+          "notes",
+          "events",
+          "more"
+        ],
+        "title": "WorkDetail",
+        "type": "object"
+      },
+      "WorkEvent": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "downtime_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Minutes"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason",
+          "created_at",
+          "job_id"
+        ],
+        "title": "WorkEvent",
+        "type": "object"
+      },
+      "WorkPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "title": "WorkPage",
+        "type": "object"
+      },
+      "WorkResult": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "queued",
+              "paused",
+              "in_production",
+              "quality_control",
+              "review_required",
+              "ready_for_fulfillment",
+              "preparing",
+              "ready_for_pickup",
+              "shipped",
+              "fulfilled",
+              "completed",
+              "design_review",
+              "design_approved"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "phase"
+        ],
+        "title": "WorkResult",
+        "type": "object"
+      },
+      "WorkRow": {
+        "properties": {
+          "customer": {
+            "title": "Customer",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "queued",
+              "paused",
+              "in_production",
+              "quality_control",
+              "review_required",
+              "ready_for_fulfillment",
+              "preparing",
+              "ready_for_pickup",
+              "shipped",
+              "fulfilled",
+              "completed",
+              "design_review",
+              "design_approved"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "customer",
+          "title",
+          "phase",
+          "stage"
+        ],
+        "title": "WorkRow",
         "type": "object"
       },
       "app__api__inventory_schemas__Entry": {
@@ -14961,6 +15891,472 @@
         "summary": "Reschedule",
         "tags": [
           "simulation-analysis"
+        ]
+      }
+    },
+    "/api/v1/owner/production": {
+      "get": {
+        "operationId": "board_api_v1_owner_production_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "closed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Closed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Board",
+        "tags": [
+          "production"
+        ]
+      }
+    },
+    "/api/v1/owner/production/{rid}": {
+      "get": {
+        "operationId": "work_api_v1_owner_production__rid__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Work",
+        "tags": [
+          "production"
+        ]
+      },
+      "post": {
+        "operationId": "decide_api_v1_owner_production__rid__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "cancel": "#/components/schemas/Output",
+                    "close": "#/components/schemas/Advance",
+                    "dispatch": "#/components/schemas/Dispatch",
+                    "fail": "#/components/schemas/Output",
+                    "finish": "#/components/schemas/Output",
+                    "handover": "#/components/schemas/Advance",
+                    "inspect": "#/components/schemas/Inspect",
+                    "pause": "#/components/schemas/Operate",
+                    "prepare": "#/components/schemas/Advance",
+                    "release_design": "#/components/schemas/ReleaseDesign",
+                    "reprint": "#/components/schemas/Retry",
+                    "resume": "#/components/schemas/Operate",
+                    "start": "#/components/schemas/Operate"
+                  },
+                  "propertyName": "action"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Operate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Inspect"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Retry"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Dispatch"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Advance"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReleaseDesign"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Decide",
+        "tags": [
+          "production"
         ]
       }
     },

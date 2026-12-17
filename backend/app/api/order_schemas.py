@@ -9,6 +9,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.api.business_schemas import BusinessInput, CreateRequest
 from app.api.pricing_schemas import ApiUUID
+from app.api.progress import Progress
 from app.api.quotation_schemas import PublicLine
 from app.pricing.policies import Amount, Currency
 
@@ -123,6 +124,7 @@ class History(BaseModel):
 
 
 class OrderDetail(OrderRow):
+    progress: Progress | None = None
     schedule_state: Literal["awaiting_assignment", "queued"] | None = None
     planned_start: datetime | None = None
     planned_end: datetime | None = None

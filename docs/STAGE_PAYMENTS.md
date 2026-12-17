@@ -1,5 +1,9 @@
 # M09 · Manually verified bank transfers
 
+## Production boundary
+
+See [production and handover](PRODUCTION.md). A paid stage keeps its payment state while work progresses. Once production starts, only a stopped print with an unresolved shortfall can enter the full test refund flow. Requesting a refund blocks further production.
+
 The Mini App simulates one payment method for new orders. The owner administers
 the receiving account and checks every transfer. There is no automated payment
 verification, payment bot, live bank connection, invoice or provider callback.

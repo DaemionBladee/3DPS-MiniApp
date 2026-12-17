@@ -98,6 +98,18 @@ export default function OwnerDashboard() {
           <ChevronRight size={20} />
         </Link>
       )}
+      {session && (
+        <Link className="schedule-shortcut" to="/owner/work">
+          <span className="tile">
+            <Layers3 />
+          </span>
+          <span>
+            <strong>Production & delivery</strong>
+            <small>Run print jobs, check quality and release orders.</small>
+          </span>
+          <ChevronRight size={20} />
+        </Link>
+      )}
       {low > 0 && (
         <Link className="stock-warning" to={base + '?low=true'}>
           <AlertTriangle size={19} />

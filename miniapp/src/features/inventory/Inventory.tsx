@@ -288,10 +288,17 @@ function Detail({ id, user, open }: Props & { id: string }) {
                         ? 'Held until ' + date(a.expires_at)
                         : a.order_status === 'queued'
                           ? 'Queued'
-                          : a.order_status === 'confirmed'
-                            ? 'Awaiting assignment'
-                            : 'On hold'}
+                          : a.order_status === 'in_production'
+                            ? 'In production'
+                            : a.order_status === 'confirmed'
+                              ? 'Awaiting assignment'
+                              : 'On hold'}
                     </small>
+                    {a.status === 'firm' && a.order_status === 'in_production' && (
+                      <Link className="stock-link" to={'/owner/work/' + a.order_id}>
+                        Open production
+                      </Link>
+                    )}
                     {a.status === 'firm' && a.order_status === 'confirmed' && (
                       <Link className="stock-link" to={'/owner/jobs/' + a.order_id}>
                         Review assignment

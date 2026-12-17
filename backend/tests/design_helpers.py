@@ -65,7 +65,9 @@ async def step(
     return response.json()
 
 
-async def scoped(client: AsyncClient, combined: bool = False) -> tuple[dict, dict, dict]:
+async def scoped(
+    client: AsyncClient, combined: bool = False, *, both: bool = False
+) -> tuple[dict, dict, dict]:
     customer = await headers(client)
     data = await new_design(client, customer, "design_and_print" if combined else "custom_design")
     data = await step(
@@ -73,7 +75,12 @@ async def scoped(client: AsyncClient, combined: bool = False) -> tuple[dict, dic
         customer,
         data,
         "brief",
-        {"brief": {**BRIEF, "delivery_kind": "printing" if combined else "digital"}},
+        {
+            "brief": {
+                **BRIEF,
+                "delivery_kind": "both" if both else "printing" if combined else "digital",
+            }
+        },
     )
     data = await step(client, customer, data, "submit")
     owner = await headers(client, OWNER_ID)
@@ -83,7 +90,7 @@ async def scoped(client: AsyncClient, combined: bool = False) -> tuple[dict, dic
         data,
         "scopes",
         {
-            "scope": {**SCOPE, "includes_digital_delivery": not combined},
+            "scope": {**SCOPE, "includes_digital_delivery": both or not combined},
             "reason": "Simulation scope proposal",
         },
         True,

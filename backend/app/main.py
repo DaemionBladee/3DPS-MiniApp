@@ -23,6 +23,7 @@ from app.api.intake import router as intake_router
 from app.api.inventory import router as inventory_router
 from app.api.orders import router as orders_router
 from app.api.pricing import router as pricing_router
+from app.api.production import router as production_router
 from app.api.quotations import router as quotations_router
 from app.api.scheduling import router as scheduling_router
 from app.api.schemas import ErrorResponse
@@ -244,5 +245,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(quotations_router)
     app.include_router(orders_router)
     app.include_router(scheduling_router)
+    app.include_router(production_router)
     app.include_router(inventory_router)
     return app

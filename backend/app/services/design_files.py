@@ -14,6 +14,7 @@ from app.database.design_models import DesignProject, DesignVersion
 from app.database.intake_models import UploadedFile
 from app.database.models import User
 from app.database.payment_models import StageOrder
+from app.database.production_models import Run
 from app.intake.storage import PrivateStorage
 from app.services.auth import Principal, require_owner
 from app.services.design import (
@@ -22,6 +23,7 @@ from app.services.design import (
     ensure_no_print,
     project_for_request,
 )
+from app.services.design_delivery import released
 from app.services.order_records import design_released
 from app.services.requests import locked_request
 
@@ -64,6 +66,10 @@ async def upload_request(
         require_owner(user)
         if not replay:
             await ensure_no_print(db, project)
+            if await db.get(Run, row.id):
+                raise AuthError(
+                    409, "handoff_completed", "This design has already been handed over."
+                )
             if (
                 row.status != "submitted"
                 or project.state not in {"designing", "customer_review", "approved"}
@@ -110,7 +116,7 @@ async def file_access(
     row = await locked_request(db, user, file.request_id, None)
     allowed = True
     if file.purpose == "design_manufacturing":
-        allowed = user.role == "owner"
+        allowed = user.role == "owner" or await released(db, file, user.id)
         if not allowed:
             raise AuthError(404, "file_not_found", "This design source file is not released.")
     elif file.purpose == "design_proof" and user.role != "owner":
@@ -125,7 +131,7 @@ async def file_access(
             raise AuthError(
                 403,
                 "digital_release_unavailable",
-                "Manufacturing files are private; M05 does not release digital deliverables.",
+                "Download authorized files from the original design order.",
             )
     return allowed
 

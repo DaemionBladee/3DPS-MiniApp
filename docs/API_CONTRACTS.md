@@ -1,5 +1,9 @@
 # HTTP API contract — proposal for FastAPI + React
 
+## Implemented M12 production and delivery
+
+See [production API and safeguards](PRODUCTION.md#api-and-safeguards). Order details add the optional customer-safe progress projection. Design details distinguish a completed handoff from a downloadable release. Calendar bookings identify orders already in production.
+
 ## Implemented M11 owner scheduling
 
 See the [scheduling API](SCHEDULING.md#owner-api) for shifts, capacity, queue and assignment decisions. Customer order details add nullable `schedule_state`, `planned_start` and `planned_end`.

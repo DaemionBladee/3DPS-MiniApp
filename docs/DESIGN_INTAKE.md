@@ -51,8 +51,9 @@ gateway for real test Telegram authentication. UI mock grants no API identity.
    the customer uploads a simulated MMK transfer screenshot. The owner manually verifies and releases
    the agreed scope. See [stage payments](STAGE_PAYMENTS.md). The prototype
    payment shortcut was retired in M09.
-5. Owner uploads a safe preview and optional private manufacturing STL/Core 3MF/
-   OBJ, then publishes an immutable numbered proof. Customer views the authorized
+5. Owner uploads a safe preview and publishes an immutable numbered proof.
+   A private manufacturing STL, Core 3MF or OBJ is optional for early reviews.
+   The Mini App requires the model on the last permitted proof for handoff. Customer views the authorized
    preview and approves or requests revisions to that exact current version.
    Revision feedback is required. New proof publication clears old approval;
    old scope/proof/review history remains. Scope revision limit counts published
@@ -65,12 +66,7 @@ gateway for real test Telegram authentication. UI mock grants no API identity.
    independently. It receives no design-stage paid state or production permission.
 
 Standalone design requires digital delivery in requested/agreed scope; combined
-service requires printing with optional digital rights. **No digital delivery is
-implemented**: only review previews can be read by the customer. Manufacturing
-models and their derived print copies remain non-downloadable to the customer,
-even when a scope includes future delivery rights. Owner access is authenticated.
-Approved manufacturing-only design stays `approved`; no fake `delivered` state
-or file entitlement is created. M12 must define its completion/handoff policy.
+service requires printing with optional digital rights. See [design handoff](PRODUCTION.md#design-handoff) for the paid, approved version and separate owner release required for a customer download. Manufacturing-only handoff preserves the approved version without granting file access.
 
 ## File policy and recovery
 
@@ -85,9 +81,8 @@ apply; total receiving and delete-pending bytes remain charged until deletion.
 
 Raw bytes use opaque keys in private incoming/quarantine/ready directories, with
 0600 blobs and 0700 directories. No static serving or public URL exists. Every
-metadata/download request rechecks access. Unpublished proof and manufacturing
-metadata/downloads are denied to customers; published preview does not grant
-source-file rights. Source keys and server secrets never reach React.
+metadata/download request rechecks access. Customers cannot access unpublished proofs or unreleased manufacturing
+files. Publishing a preview grants no source-file rights. Source keys and server secrets never reach React.
 
 Customers can remove their own draft references; removal updates revision and
 queues lease-safe deletion. Submitted references and published proof provenance
