@@ -20,6 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.correlation import correlation_id as current_correlation
 from app.database import pricing_models  # noqa: F401 -- register audit target foreign keys
 from app.database.models import Base
 from app.domain.types import RequestStatus, ServiceType, StageKind
@@ -149,6 +150,9 @@ class AuditLog(Base):
             name="ck_audit_actor",
         ),
     )
+    correlation_id: Mapped[UUID] = mapped_column(
+        default=current_correlation, server_default=text("gen_random_uuid()")
+    )
     actor_kind: Mapped[str] = mapped_column(String(16), nullable=False, server_default="user")
     system_actor: Mapped[str | None] = mapped_column(String(64))
     entity_kind: Mapped[str] = mapped_column(String(24), nullable=False, server_default="request")
@@ -179,15 +183,19 @@ class NotificationOutbox(Base):
     __tablename__ = "notification_outbox"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending','sent') AND attempts>=0 AND (recipient_user_id IS NOT NULL OR event_type LIKE 'quotation.%')",
+            "status IN ('pending','sent','suppressed','dead') AND attempts>=0 AND failures BETWEEN 0 AND attempts",
             name="ck_outbox_delivery",
         ),
         Index(
-            "ix_quote_delivery",
+            "ix_outbox_due",
             "next_attempt_at",
-            postgresql_where=text("status='pending' AND event_type LIKE 'quotation.%'"),
+            postgresql_where=text("status='pending'"),
         ),
     )
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failures: Mapped[int] = mapped_column(server_default="0")
+    last_error: Mapped[str | None] = mapped_column(String(32))
     attempts: Mapped[int] = mapped_column(Integer, server_default="0")
     next_attempt_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

@@ -9,6 +9,7 @@ from app.database.business_models import AuditLog, ServiceRequest
 from app.database.models import User
 from app.database.payment_models import Attempt, Obligation, OrderEvent, StageOrder
 from app.database.quotation_models import Quotation
+from app.services import alerts
 
 
 def conflict(
@@ -43,6 +44,17 @@ async def log(
     )
     db.add(audit)
     await db.flush()
+    if audit.action in alerts.ALERTS:
+        alerts.enqueue(db, audit, order.customer_id)
+    if action in ("verify", "settlement_held", "hold"):
+        follow_up = (
+            "work.hold"
+            if action != "verify"
+            else "work.assignment"
+            if order.stage == "printing"
+            else "work.design"
+        )
+        await alerts.notify(db, order.id, order.customer_id, user.id, follow_up, order.version)
     db.add(
         OrderEvent(
             order_id=order.id,

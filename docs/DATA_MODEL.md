@@ -1,5 +1,9 @@
 # Database design — logical PostgreSQL schema
 
+## Implemented communications schema
+
+Revision `0013_communications` adds `notification_preferences` by user and role, `support_threads` by submitted request, immutable `support_messages` by request and sequence, and immutable `notification_delivery_log` by delivery record. It adds `audit_logs.correlation_id` and extends `notification_outbox` with `read_at`, `delivered_at`, `failures`, `last_error`, a pending index and a trigger protecting event identity. Reports read the existing financial and inventory ledgers. See [communications](COMMUNICATIONS.md).
+
 ## Implemented production schema
 
 Revision `0012_production` adds `production_runs` (one independently versioned progress record per stage), `production_jobs` (one attempt per assignment, unique parent for reprints), `production_events` (owner decisions by run version), `job_usage` (unique link from consumption to attempt with cost), `quality_inspections` (one per attempt), `deliveries` (pickup or shipping details) and `design_deliveries` (paid version, file and SHA-256). [Production](PRODUCTION.md) describes the transitions. The original order remains the authority for payment.

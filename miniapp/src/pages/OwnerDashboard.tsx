@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { base, type Schema } from '../features/inventory/stock'
 import { apiRequest } from '../lib/api/client'
 import {
+  ChartColumn,
+  MessagesSquare,
   CalendarDays,
   AlertTriangle,
   ChevronRight,
@@ -109,6 +111,30 @@ export default function OwnerDashboard() {
           </span>
           <ChevronRight size={20} />
         </Link>
+      )}
+      {session && (
+        <div className="desk-shortcuts">
+          <Link className="schedule-shortcut" to="/owner/support">
+            <span className="tile">
+              <MessagesSquare />
+            </span>
+            <span>
+              <strong>Support</strong>
+              <small>Reply to customer questions.</small>
+            </span>
+            <ChevronRight size={20} />
+          </Link>
+          <Link className="schedule-shortcut" to="/owner/reports">
+            <span className="tile">
+              <ChartColumn />
+            </span>
+            <span>
+              <strong>Reports</strong>
+              <small>Review receipts, refunds and material costs.</small>
+            </span>
+            <ChevronRight size={20} />
+          </Link>
+        </div>
       )}
       {low > 0 && (
         <Link className="stock-warning" to={base + '?low=true'}>

@@ -1,6 +1,10 @@
 # 3DPS-MiniApp
 
-Telegram-first 3D printing and custom design workspace. **M12 adds owner-run production,
+Telegram-first 3D printing and custom design workspace. **M13 adds private notifications,
+request support and owner reports for receipts, refunds and material costs.**
+See the [communications guide](docs/COMMUNICATIONS.md) and [M13 report](docs/M13_IMPLEMENTATION_REPORT.md).
+
+**M12 adds owner-run production,
 linked reprints, quality checks, pickup and shipping confirmation, and secure design delivery.**
 See the [production guide](docs/PRODUCTION.md) and [M12 report](docs/M12_IMPLEMENTATION_REPORT.md).
 All workshop workflows remain in simulation.

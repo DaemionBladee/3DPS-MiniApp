@@ -13,6 +13,9 @@ import { PresentationGate } from './PresentationGate'
 import { ServiceConnection } from './ServiceConnection'
 
 const CustomerDashboard = lazy(() => import('../pages/CustomerDashboard'))
+const Notifications = lazy(() => import('../features/communications/Notifications'))
+const Reports = lazy(() => import('../features/communications/Reports'))
+const Support = lazy(() => import('../features/communications/Support'))
 const Production = lazy(() => import('../features/production/Production'))
 const Schedule = lazy(() => import('../features/scheduling/Schedule'))
 const Inventory = lazy(() => import('../features/inventory/Inventory'))
@@ -79,7 +82,7 @@ function RoutePresentation() {
     const section = location.pathname.split('/')[2]
     void navigate(
       section &&
-        ['quotations', 'orders', 'payments', 'inventory'].includes(section) &&
+        ['quotations', 'orders', 'payments', 'inventory', 'support'].includes(section) &&
         location.pathname.startsWith(home + '/' + section + '/')
         ? home + '/' + section
         : home,
@@ -112,6 +115,36 @@ function RoutePresentation() {
             </>
           }
         />
+        {session && (
+          <>
+            <Route
+              path={home + '/notifications'}
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <Notifications owner={owner} />
+                </Suspense>
+              }
+            />
+            <Route
+              path={home + '/support/:requestId?'}
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <Support owner={owner} />
+                </Suspense>
+              }
+            />
+            {owner && (
+              <Route
+                path="/owner/reports"
+                element={
+                  <Suspense fallback={<LoadingState />}>
+                    <Reports />
+                  </Suspense>
+                }
+              />
+            )}
+          </>
+        )}
         <Route path={home + '/orders/new'} element={<NotFound home={home} />} />
         {[
           home + '/orders/:orderId?',

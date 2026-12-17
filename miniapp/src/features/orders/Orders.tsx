@@ -422,6 +422,9 @@ function Detail({ id, owner, session }: Props & { id: string }) {
               </div>
             ))}
             {o.notes && <p>{o.notes}</p>}
+            <Link className="q-link" to={home(owner) + '/support/' + id}>
+              Order support <ArrowRight size={16} />
+            </Link>
           </section>
           <section className="q-panel q-pad">
             <h2 className="payment-caption">

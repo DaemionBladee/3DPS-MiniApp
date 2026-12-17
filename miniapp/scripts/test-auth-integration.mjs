@@ -1,3 +1,4 @@
+import { communications } from './communications-integration.mjs'
 import { production } from './production-integration.mjs'
 import {runInventoryIntegration,runUsageIntegration} from './inventory-integration.mjs'
 import { runQuotationIntegration } from './quotation-integration.mjs'
@@ -450,6 +451,7 @@ try {
     await runPrintCheckout({ page, ownerPage, customer, origin, frontend, id: linked })
     await runUsageIntegration({ownerPage,origin,frontend})
     await production({ ownerPage, page, origin, frontend, id: linked })
+    await communications({ ownerPage, page, origin, frontend, id: linked })
   }
   await customer.close()
   await owner.close()
@@ -483,11 +485,11 @@ try {
   console.log('PASS shared WebView: verified account changes replace the previous workspace in both directions.')
   await forged.close()
   await runOpaqueOriginIntegration({ browser, origin, installTelegramPresentation, signedLaunch, observed: opaqueRequests })
-  console.log(`M02–M12 real-stack integration: ${processNext ? 27 : 22} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
+  console.log(`M02–M13 real-stack integration: ${processNext ? 28 : 22} flows PASS; no API mocks, production frontend + HTTPS + FastAPI + PostgreSQL.`)
   if (useContainerApi) console.log('Container API mode PASS: packaged application used; caller owns container cleanup.')
 } catch (error) {
   // Assertion/selector diagnostics contain no signed proofs or credential values.
-  console.error(`M02–M12 real-stack integration FAILED: ${error instanceof Error ? error.message : 'unknown test failure'}`)
+  console.error(`M02–M13 real-stack integration FAILED: ${error instanceof Error ? error.message : 'unknown test failure'}`)
   process.exitCode = 1
 } finally {
   if (browser) await browser.close().catch(() => {})

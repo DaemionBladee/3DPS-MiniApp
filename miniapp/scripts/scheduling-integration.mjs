@@ -9,7 +9,7 @@ export async function layouts(page, frontend, name, milestone = 'm11') {
     const overflow = await page.evaluate(() =>
       Array.from(
         document.querySelectorAll(
-          'html,.sc-sheet[open],.sc-panel,.sc-slot,.sc-tabs,.sc-fields,.work-tracker,.work-numbers',
+          'html,.sc-sheet[open],.sc-panel,.sc-slot,.sc-tabs,.sc-fields,.work-tracker,.work-numbers,.desk,.desk-panel,.desk-row,.desk-tabs,.desk-compose',
         ),
       )
         .filter((el) => el.scrollWidth > el.clientWidth + 1)

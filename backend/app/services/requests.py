@@ -23,6 +23,7 @@ from app.database.business_models import (
 )
 from app.database.models import User
 from app.domain.requests import initial_stage, specification_hash, transition
+from app.services import alerts
 from app.services.auth import Principal
 from app.services.specifications import refresh_spec
 from app.services.transactions import execute_command
@@ -59,13 +60,13 @@ async def record_event(
     )
     database.add(audit)
     await database.flush()
-    review = action == "quotation.review"
+    review = action in alerts.ALERTS and alerts.ALERTS[action].owner
     database.add(
         NotificationOutbox(
             audit_log_id=audit.id,
             recipient_user_id=None if review else row.customer_id,
             event_type=action,
-            payload_minimized={"request_id": str(row.id)} if review else snapshot,
+            payload_minimized={"request_id": str(row.id)} if action in alerts.ALERTS else snapshot,
         )
     )
     await database.flush()

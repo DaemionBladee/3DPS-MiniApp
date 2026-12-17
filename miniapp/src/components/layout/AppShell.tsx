@@ -1,4 +1,5 @@
 import {
+  Bell,
   Boxes,
   ClipboardList,
   CircleHelp,
@@ -99,6 +100,14 @@ export function AppShell({ owner }: { owner: boolean }) {
           )}
           {auth.session && (
             <div className="account">
+              <Link
+                to={home + '/notifications'}
+                className="icon-button"
+                aria-label="Notifications"
+                title="Notifications"
+              >
+                <Bell />
+              </Link>
               <span className="account-name">{auth.session.user.display_name}</span>
               <button
                 className="icon-button"
@@ -130,6 +139,15 @@ export function AppShell({ owner }: { owner: boolean }) {
             <X />
           </button>
         </div>
+        {auth.session && (
+          <Link
+            className="button button--secondary"
+            to={home + '/support'}
+            onClick={() => guide.current?.close()}
+          >
+            Open support
+          </Link>
+        )}
         <ol className="guide">
           {(owner
             ? [

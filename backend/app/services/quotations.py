@@ -28,14 +28,12 @@ from app.database.pricing_models import PricingEstimate, PricingEstimateLine
 from app.database.quotation_models import Quotation, QuotationReview
 from app.pricing.configuration import configuration_lock
 from app.pricing.engine import MAX_TOTAL
+from app.services.alerts import ALERTS
 from app.services.auth import Principal, require_owner
 from app.services.order_records import materialize
 from app.services.pricing import require_simulation, stale_reasons
 from app.services.requests import locked_request
 from app.services.transactions import execute_command
-
-OWNER_ALERTS = {"accepted", "declined", "reply", "request_change", "review"}
-CUSTOMER_ALERTS = {"clarify", "reject", "published", "reissued", "expired", "superseded"}
 
 
 def authorize(user: User, owner: bool) -> None:
@@ -125,12 +123,12 @@ async def record(
                 audit_id=audit.id,
             )
         )
-    if action in OWNER_ALERTS | CUSTOMER_ALERTS:
+    if event in ALERTS:
         db.add(
             NotificationOutbox(
                 audit_log_id=audit.id,
                 event_type=event,
-                recipient_user_id=None if action in OWNER_ALERTS else row.customer_id,
+                recipient_user_id=None if ALERTS[event].owner else row.customer_id,
                 payload_minimized={"request_id": str(row.id), "version": doc.version if doc else 0},
             )
         )

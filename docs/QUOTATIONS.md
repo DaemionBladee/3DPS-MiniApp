@@ -56,14 +56,14 @@ Send the current sequence and item version, an action from the table, an Idempot
 
 Apply `alembic upgrade head` against a reviewed simulation database before starting the current backend and bot. The downgrade to 0006 restores the M03 outbox and M06 audit constraints on an unused installation. The downgrade refuses to erase M08 history or alerts. Retain a backup before migrating business data.
 
-The existing Aiogram process runs the expiry sweep and M03 outbox consumer alongside polling. The Compose bot profile now joins the internal database network. Only quotation event types are selected. Customer recipients must match the request owner and remain active. A null recipient is reserved for a quotation owner alert. Delivery resolves the first active configured owner by Telegram ID, excluding the customer. The intended deployment has one operator. Both parties need to have started the bot privately.
+The existing Aiogram process runs the expiry sweep and M03 outbox consumer alongside polling. The Compose bot profile now joins the internal database network. Quotation alerts share the [M13 delivery worker](COMMUNICATIONS.md) with other eligible events. Customer recipients must match the request owner and remain active. A null recipient denotes the owner audience. Delivery resolves the first active configured owner by Telegram ID, excluding the customer. The intended deployment has one operator. Both parties need to have started the bot privately.
 
 | Recipient | Events |
 |---|---|
 | Owner | review, reply, request_change, accepted, declined |
 | Customer | clarify, reject, published, reissued, superseded, expired |
 
-Only a generic event message and authorized Mini App link go to a positive private chat ID. Outbox payloads contain request ID and optionally version. The consumer locks one due row with SKIP LOCKED, bounds the provider call, marks sent on success and backs off failed sends up to an hour. Provider failure cannot roll back the committed business command. Telegram does not support exactly-once send acknowledgements. A crash or lost acknowledgement after provider acceptance can repeat an alert. Opening a link never performs a decision. There is no pre-expiry Telegram reminder, preference management or dead-letter dashboard in M08.
+Only a generic event message and authorized Mini App link go to a positive private chat ID. Outbox payloads contain request ID and optionally version. The consumer locks one due row with SKIP LOCKED, bounds the provider call, marks sent on success and applies bounded retries and records failed sends. Provider failure cannot roll back the committed business command. Telegram does not support exactly-once send acknowledgements. A crash or lost acknowledgement after provider acceptance can repeat an alert. Opening a link never performs a decision. M13 provides preferences and an owner delivery review. There is no pre-expiry Telegram reminder.
 
 ## Handoff to M09
 

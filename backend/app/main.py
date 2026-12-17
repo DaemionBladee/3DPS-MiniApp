@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.api.analysis import router as analysis_router
 from app.api.auth import require_csrf_session, require_session, router
 from app.api.business import router as business_router
+from app.api.communications import router as communications_router
 from app.api.design import router as design_router
 from app.api.intake import router as intake_router
 from app.api.inventory import router as inventory_router
@@ -28,6 +29,7 @@ from app.api.quotations import router as quotations_router
 from app.api.scheduling import router as scheduling_router
 from app.api.schemas import ErrorResponse
 from app.core.config import Settings
+from app.core.correlation import correlation_id, request_id
 from app.core.errors import AuthError
 from app.core.request_security import check_browser_headers
 from app.database.session import build_database
@@ -43,7 +45,9 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
         headers["Retry-After"] = "60"
     return JSONResponse(
         status_code=status,
-        content=ErrorResponse(code=code, message=message, correlation_id=str(uuid4())).model_dump(),
+        content=ErrorResponse(
+            code=code, message=message, correlation_id=str(correlation_id())
+        ).model_dump(),
         headers=headers,
     )
 
@@ -165,7 +169,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(AuthError)
     async def handle_auth_error(_request: Request, error: AuthError) -> JSONResponse:
-        logger.info("auth.request_rejected code=%s status=%s", error.code, error.status)
+        logger.info(
+            "auth.request_rejected code=%s status=%s correlation=%s",
+            error.code,
+            error.status,
+            correlation_id(),
+        )
         return error_response(error.status, error.code, error.message)
 
     @app.exception_handler(RequestValidationError)
@@ -177,7 +186,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(SQLAlchemyError)
     async def handle_database_error(_request: Request, _error: SQLAlchemyError) -> JSONResponse:
-        logger.error("auth.database_unavailable")
+        logger.error("auth.database_unavailable correlation=%s", correlation_id())
         return error_response(
             503, "service_unavailable", "The service is unavailable. Please try again."
         )
@@ -218,10 +227,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 # verification before any user/session mutation can occur.
             response = await call_next(request)
         except AuthError as error:
-            logger.info("auth.request_rejected code=%s status=%s", error.code, error.status)
+            logger.info(
+                "auth.request_rejected code=%s status=%s correlation=%s",
+                error.code,
+                error.status,
+                correlation_id(),
+            )
             response = error_response(error.status, error.code, error.message)
         except SQLAlchemyError:
-            logger.error("auth.database_unavailable")
+            logger.error("auth.database_unavailable correlation=%s", correlation_id())
             response = error_response(
                 503, "service_unavailable", "The service is unavailable. Please try again."
             )
@@ -231,6 +245,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
+    @app.middleware("http")
+    async def trace_request(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        trace = uuid4()
+        token = request_id.set(trace)
+        try:
+            response = await call_next(request)
+            response.headers["X-Correlation-ID"] = str(trace)
+            return response
+        finally:
+            request_id.reset(token)
+
     allowed_hosts = [urlsplit(settings.origin).hostname or "localhost"]
     if settings.app_env in {"development", "test"}:
         allowed_hosts.extend(["localhost", "127.0.0.1", "[::1]"])
@@ -238,6 +265,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(AuthBodyLimitMiddleware)
     app.include_router(router)
     app.include_router(business_router)
+    app.include_router(communications_router)
     app.include_router(intake_router)
     app.include_router(design_router)
     app.include_router(analysis_router)

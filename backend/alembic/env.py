@@ -10,6 +10,7 @@ from alembic import context
 from app.database import (
     analysis_models,  # noqa: F401 - register M06 metadata
     business_models,  # noqa: F401 -- register M03 metadata
+    communication_models,  # noqa: F401 - M13 notifications and support
     design_models,  # noqa: F401 - register M05 metadata
     intake_models,  # noqa: F401 - register M04 metadata
     inventory_models,  # noqa: F401 - M10 stock and reservations

@@ -149,7 +149,7 @@ async def test_checkout_race_expiry_partial_usage_and_refund(client, app, sandbo
 async def race_and_reconcile(client, app, attempts, item):
     owner = await headers(client, OWNER_ID)
     part = (item.grams / 2).quantize(Decimal("0.001"))
-    sid = await receive(client, owner, grams=str(part))
+    sid = await receive(client, owner, grams=str(part), minimum_g="0")
     other = await receive(client, owner, label="A-102", grams=str(item.grams - part))
 
     async def checkout(buyer, customer, o):
@@ -161,6 +161,9 @@ async def race_and_reconcile(client, app, attempts, item):
 
     results = await asyncio.gather(*(checkout(*args) for args in attempts))
     assert sorted(r.status_code for r in results) == [200, 409], [r.text for r in results]
+    notices = (await client.get("/api/v1/notifications")).json()["items"]
+    low = [item for item in notices if item["path"] == "/owner/inventory?low=true"]
+    assert len(low) == 1 and low[0]["priority"]
     buyer, customer, loser = attempts[
         next(i for i, r in enumerate(results) if r.status_code == 409)
     ]

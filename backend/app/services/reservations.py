@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.inventory_models import Reservation, Spool, StockEvent, Variant
 from app.database.payment_models import MockHold, StageOrder
+from app.services.alerts import notify
 from app.services.quotations import clock
 from app.services.stock_levels import balances
 
@@ -114,6 +115,9 @@ async def allocate(
             lots[variant].append(spool)
             free[spool.id] = grams
     # Build the entire plan before posting any events, including paid retries.
+    above_minimum = {
+        v for v, spools in lots.items() if sum(free[s.id] for s in spools) > v.minimum_g
+    }
     plan: list[Reservation] = []
     for need in sorted(items, key=lambda n: n.grams, reverse=True):
         left = need.grams
@@ -143,6 +147,16 @@ async def allocate(
             break
         if left:
             return False
+    # One alert per transaction, only when a reservation crosses the reorder point.
+    if any(sum(free[s.id] for s in lots[v]) <= v.minimum_g for v in above_minimum):
+        await notify(
+            db,
+            order.id,
+            order.customer_id,
+            actor or order.customer_id,
+            "work.low_stock",
+            order.version,
+        )
     db.add_all(plan)
     await db.flush()
     for r in plan:

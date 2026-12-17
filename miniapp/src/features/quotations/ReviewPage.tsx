@@ -472,6 +472,9 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
           {stageName(item)} · Simulation {item.version ? ' / v' + item.version : ''}
         </div>
         <h1>{item.title}</h1>
+        <Link className="q-link" to={(owner ? '/owner' : '/app') + '/support/' + id}>
+          Quotation support
+        </Link>
       </header>
       {notice && (
         <div role="status" className="q-success">

@@ -26,7 +26,7 @@ from app.database.pricing_models import PricingEstimate
 from app.database.production_models import Run
 from app.database.scheduling_models import Assignment, CapacityHold, VirtualPrinter
 from app.pricing.policies import checksum
-from app.services import capacity, planning, reservations, scheduling
+from app.services import alerts, capacity, planning, reservations, scheduling
 from app.services.order_records import conflict
 from app.services.orders import load
 from app.services.quotation_views import requirements
@@ -332,6 +332,7 @@ async def approve(db: AsyncSession, user: User, rid: UUID, b: ApprovePlan) -> Sc
                 status="approved",
             )
         )
+    await alerts.notify(db, rid, order.customer_id, user.id, "work.scheduled", revision)
     capacity.event(db, rid, "assigned" if not plan.revision else "reassigned", user.id, b.reason)
     await db.flush()
     return ScheduleResult(id=rid, version=revision)

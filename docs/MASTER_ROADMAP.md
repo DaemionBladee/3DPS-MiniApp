@@ -132,6 +132,9 @@ See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPO
 **Acceptance:** Failed job does not auto-reprint; passed QC quantities cover ordered output before fulfillment; contracted digital design delivery requires approved version and paid design stage; job/order statuses independent and transition-validated; customer sees meaningful status without simulated progress fabricated as actual machine data.
 
 ### M13 — Notifications, support and reports
+
+[Communications guide](COMMUNICATIONS.md) · [Implementation report](M13_IMPLEMENTATION_REPORT.md)
+
 **Dependencies:** M08–M12  
 **Deliverables:** Expand the M03 transactional outbox and M08 initial owner alerts into robust notification delivery: retries, dead-letter handling, preferences, customer milestones, support/thread linkage, and revenue/cost/inventory summaries. Do not replace the earlier outbox with a parallel messaging implementation.  
 **Acceptance:** Events are deduplicated; no customer-specific information is leaked; dead-letter/retry handling recorded; metrics reconcile with DB records.

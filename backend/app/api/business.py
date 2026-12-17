@@ -182,6 +182,9 @@ async def project_detail(
 async def readiness(principal: PrincipalDependency, factory: FactoryDependency) -> StatusResponse:
     require_owner(principal.user)
     async with factory() as db:
-        if await db.scalar(text("SELECT version_num FROM alembic_version")) != "0012_production":
+        if (
+            await db.scalar(text("SELECT version_num FROM alembic_version"))
+            != "0013_communications"
+        ):
             raise AuthError(503, "schema_not_ready", "The service schema is not ready.")
     return StatusResponse()

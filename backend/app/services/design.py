@@ -33,6 +33,7 @@ from app.database.models import User
 from app.database.payment_models import StageOrder
 from app.database.production_models import DesignDelivery, Run
 from app.intake.storage import PrivateStorage
+from app.services import alerts
 from app.services.auth import Principal, require_owner
 from app.services.order_records import design_released
 from app.services.requests import locked_request, record_event
@@ -544,6 +545,15 @@ async def design_command(
         else:
             raise ValueError("Unknown design command")
         await changed(db, user, row, f"design.{action}", reason, metadata)
+        if action in ("review", "agree"):
+            await alerts.notify(
+                db,
+                row.id,
+                row.customer_id,
+                user.id,
+                "design.feedback" if action == "review" else "design.agreed",
+                row.version,
+            )
         return await detail(db, project, row, user)
 
     return await execute_command(

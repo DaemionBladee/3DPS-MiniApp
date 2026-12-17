@@ -24,10 +24,17 @@ from app.database.business_models import ServiceRequest
 from app.database.models import User
 from app.database.payment_models import Credit
 from app.database.pricing_models import PricingEstimate
-from app.database.production_models import Delivery, Inspection, JobUsage, Run, RunEvent
+from app.database.production_models import (
+    Delivery,
+    DesignDelivery,
+    Inspection,
+    JobUsage,
+    Run,
+    RunEvent,
+)
 from app.intake.storage import PrivateStorage
 from app.pricing.configuration import configuration_lock
-from app.services import attempts, design_delivery, planning, production_stock
+from app.services import alerts, attempts, design_delivery, planning, production_stock
 from app.services.auth import Principal, require_owner
 from app.services.order_records import conflict
 from app.services.orders import Stage, load
@@ -211,6 +218,7 @@ async def command(
             raise conflict(
                 "production_changed", "Refresh this order to review the latest decision."
             )
+        previous_phase = run.phase if run else None
         if not run:
             run = Run(
                 order_id=rid,
@@ -253,6 +261,20 @@ async def command(
             )
         )
         await db.flush()
+        milestone = "work." + run.phase
+        if isinstance(body, ReleaseDesign):
+            milestone = "work.download" if await db.get(DesignDelivery, rid) else "work.designed"
+        if previous_phase != run.phase and milestone in alerts.ALERTS:
+            await alerts.notify(db, rid, row.customer_id, user.id, milestone, run.version)
+        attention = None
+        if body.action == "fail":
+            attention = "work.failure"
+        elif body.action == "finish":
+            attention = "work.inspection"
+        elif run.phase == "review_required":
+            attention = "work.shortfall"
+        if attention:
+            await alerts.notify(db, rid, row.customer_id, user.id, attention, run.version)
         return WorkResult.model_validate(dict(version=run.version, phase=run.phase))
 
     try:

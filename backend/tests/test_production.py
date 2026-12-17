@@ -1,6 +1,7 @@
 """M12 real PostgreSQL and authenticated HTTP, including stale owner decisions."""
 
 import asyncio
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -206,7 +207,19 @@ async def test_partial_failures_and_two_reprints(client, app, sandbox):
     await act("close")
     assert [j["parent"] for j in (await work(client, rid))["jobs"]] == [None, 1, 2]
     async with app.state.session_factory() as db:
+        report = (await client.get("/api/v1/owner/reports/summary?mode=simulation")).json()
+        assert Decimal(report["total_grams"]) == Decimal("0.33")
+        assert Decimal(report["waste_grams"]) == Decimal("0.03")
+        assert Decimal(report["total_cost_mmk"]) == await db.scalar(
+            text("SELECT sum(cost_mmk) FROM job_usage")
+        )
         assert await db.scalar(text("SELECT count(*) FROM job_usage")) == 3
+        assert (
+            await db.scalar(
+                text("SELECT count(*) FROM notification_outbox WHERE event_type='work.failure'")
+            )
+            == 1
+        )
         assert (
             float(
                 await db.scalar(text("SELECT sum(grams+wasted_grams) FROM material_consumptions"))
@@ -229,6 +242,9 @@ async def test_partial_failures_and_two_reprints(client, app, sandbox):
                 await db.execute(text(statement))
     await headers(client)
     public = await view(client, rid)
+    notices = (await client.get("/api/v1/notifications")).json()
+    assert notices["items"][0]["title"] == "Print order completed"
+    assert "Print failure" not in str(notices)
     assert public["progress"]["phase"] == "completed" and public["progress"]["passed"] == 2
     assert "Internal inspection" not in str(public) and "Test A" not in str(public)
 

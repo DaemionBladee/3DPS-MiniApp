@@ -352,6 +352,12 @@ async def test_private_alerts_retry(client, app):
     bot.send_message.side_effect = [TimeoutError(), None, None]
     factory = app.state.session_factory
     async with factory.begin() as db:
+        # Isolate the quotation retry sequence from design-scope updates.
+        await db.execute(
+            text(
+                "UPDATE notification_outbox SET next_attempt_at=now()+interval '1 day' WHERE event_type LIKE 'design.%'"
+            )
+        )
         assert await deliver_one(db, bot, app.state.settings)
     async with factory.begin() as db:
         await db.execute(

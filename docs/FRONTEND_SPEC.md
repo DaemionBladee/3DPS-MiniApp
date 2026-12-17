@@ -1,5 +1,9 @@
 # React + TypeScript Telegram Mini App — frontend specification
 
+## M13 notifications, support and reporting
+
+The bell opens the current role's notifications with All, Unread and Settings. Owners also get Delivery issues with confirmation before requeue. The routes `/app/support/:requestId?` and `/owner/support/:requestId?` open a queue or an authorized request conversation. Order and quotation links preserve context. Only the owner workspace exposes `/owner/reports`. Reports separate modes and currencies, show the date range and label waste as part of consumption. See [workflow and examples](COMMUNICATIONS.md).
+
 ## Current studio navigation
 
 The bot opens one Mini App. After sign-in, the server's verified role selects

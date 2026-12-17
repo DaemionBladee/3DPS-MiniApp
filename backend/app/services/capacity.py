@@ -12,7 +12,7 @@ from app.database.business_models import AuditLog
 from app.database.payment_models import MockHold, OrderEvent, StageOrder
 from app.database.production_models import Run
 from app.database.scheduling_models import Assignment, CapacityHold, ScheduleEvent, VirtualPrinter
-from app.services import reservations
+from app.services import alerts, reservations
 from app.services.planning import Slot, Task
 
 
@@ -185,6 +185,8 @@ async def invalidate(db: AsyncSession, rid: UUID, now: datetime, actor: UUID | N
     )
     db.add(audit)
     await db.flush()
+    alerts.enqueue(db, audit, order.customer_id)
+    await alerts.notify(db, rid, order.customer_id, None, "work.hold", order.version)
     db.add(
         OrderEvent(
             order_id=rid,

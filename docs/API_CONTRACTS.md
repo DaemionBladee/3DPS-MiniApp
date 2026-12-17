@@ -1,5 +1,23 @@
 # HTTP API contract — proposal for FastAPI + React
 
+## Implemented M13 communications and reporting
+
+All paths below use `/api/v1` and the authenticated session. POST requires the existing origin checks, CSRF token and idempotency key. Use the same key and body after a lost response. Lists use 20 entries and an offset. The [generated OpenAPI](../backend/openapi.json) and [client types](../miniapp/src/lib/api/schema.d.ts) define the payloads.
+
+| Method and path | Contract |
+|---|---|
+| GET /notifications | Role-scoped inbox with unread count and preferences. Supports unread and offset |
+| POST /notifications/preferences | Supply current version and four switches for quotations, orders, production and support |
+| POST /notifications/{identity}/read | Acknowledge one visible alert |
+| GET /owner/notifications/failures | Owner-only retrying and stopped alerts, safe codes and correlation IDs |
+| POST /owner/notifications/{identity}/retry | Owner-only requeue of a stopped event. Version equals lifetime attempt count |
+| GET /support | Filter by view (open, waiting, resolved or new) and offset |
+| GET /support/{rid} | Latest 30 messages or the page preceding an exclusive sequence supplied as before |
+| POST /support/{rid} | Supply thread version (initially zero), action reply with 1–1500 characters or resolve without text |
+| GET /owner/reports/summary | Owner-only. Mode live (default) or simulation. Days 1–366, default 30, zero for all time |
+
+Another customer's request or notification returns 404. Customer access to owner operations returns 403. Stale writes return 409. Invalid filters or messages return 422. See [accounting and recovery](COMMUNICATIONS.md).
+
 ## Implemented M12 production and delivery
 
 See [production API and safeguards](PRODUCTION.md#api-and-safeguards). Order details add the optional customer-safe progress projection. Design details distinguish a completed handoff from a downloadable release. Calendar bookings identify orders already in production.
