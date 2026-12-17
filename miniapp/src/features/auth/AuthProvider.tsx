@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PropsWithChildren,
+} from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api/client'
 import { useTelegram } from '../../integrations/telegram/TelegramProvider'
@@ -152,7 +160,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       })
   }, [telegram.source, restoreSession, clearPrivateState, queryClient])
 
-  useEffect(() => {
+  // Subscribe before the signed-in screen can paint and receive a resume event.
+  useLayoutEffect(() => {
     if (state.status !== 'authenticated') return
     const verifyCurrentSession = () => {
       if (document.visibilityState === 'visible') refreshSession()

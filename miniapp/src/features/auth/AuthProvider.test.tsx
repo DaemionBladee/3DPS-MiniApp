@@ -44,6 +44,13 @@ function telegramLaunch(raw = 'raw=exact%2Blaunch&user=%7B%22id%22%3A12345%7D') 
   return { raw, unsafeRead }
 }
 
+function resumeApp() {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  fireEvent(document, new Event('visibilitychange'))
+  visibility.mockReturnValue('visible')
+  fireEvent(document, new Event('visibilitychange'))
+}
+
 function SessionTestControls() {
   const auth = useAuth()
   return <button onClick={auth.refreshSession}>Recheck test session</button>
@@ -221,12 +228,12 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(Response.json(testSession()))
       .mockResolvedValueOnce(unauthorized())
     vi.stubGlobal('fetch', fetcher)
-    mount()
+    const { client } = mount()
     await screen.findByRole('button', { name: 'Sign out' })
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
-    fireEvent(document, new Event('visibilitychange'))
+    resumeApp()
     expect(await screen.findByRole('heading', { name: 'Open in Telegram' })).toBeInTheDocument()
-    expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(0)
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/v1/auth/me', '/api/v1/auth/me'])
+    expect(client.getQueryData(['private', 'test-records'])).toBeUndefined()
   })
 
   it('recovers after an initial cookie-read outage using a launch proof that was never submitted', async () => {
@@ -294,7 +301,6 @@ describe('real cookie authentication and role boundaries', () => {
   })
 
   it('accepts a fresh Telegram proof after session expiry without replaying the expired launch', async () => {
-    const subscriptions = vi.spyOn(document, 'addEventListener')
     telegramLaunch('launch=expired-session')
     const fetcher = vi
       .fn()
@@ -305,9 +311,7 @@ describe('real cookie authentication and role boundaries', () => {
     vi.stubGlobal('fetch', fetcher)
     mount()
     await screen.findByRole('button', { name: 'Sign out' })
-    await waitFor(() => expect(subscriptions).toHaveBeenCalledWith('visibilitychange', expect.any(Function)))
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
-    fireEvent(document, new Event('visibilitychange'))
+    resumeApp()
     await screen.findByRole('heading', { name: 'Sign-in required' })
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(0)
     window.Telegram!.WebApp!.initData = 'launch=fresh-after-expiry'
