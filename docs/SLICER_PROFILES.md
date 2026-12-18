@@ -20,14 +20,18 @@ checksum and an available immutable worker image/executable.
 ## Engine pin and reproducibility
 
 - Base: `ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd`.
-- Ubuntu PrusaSlicer package `2.9.4+dfsg-4` reports `2.9.4+UNKNOWN`. The worker runs the native version check before profile approval and before parsing a job.
+- The CLI is built from the Ubuntu `slic3r-prusa` source release `2.9.4+dfsg-4`.
+  The worker checks the native `2.9.4+UNKNOWN` banner including `(without GUI support)`
+  before approval and before processing model data. Its profile identity is
+  `2.9.4+UNKNOWN.headless`. Existing GUI profiles require a new revision.
 - The real installed CLI was inspected and exercised: `--help`,
   `--export-stl`, `--load`, `--config-compatibility disable`, `--center`,
   `--export-gcode`, `--output`, `--loglevel`. No assumed headless flag is used.
 - Apt transitive libraries are not snapshot-pinned. Therefore source rebuilding
   is not claimed byte-identical. Each approved profile binds the **built image
   SHA-256 and native executable SHA-256**, plus exact engine version. The image
-  retains `debian-packages.txt` for its package inventory. New builds require
+  retains `debian-packages.txt` for installed OS packages. The Dockerfile pins
+  the separately compiled engine archives by SHA-256. New builds require
   explicit new approval/version; execution never substitutes a mutable tag.
 - Full configuration JSON, configuration SHA-256, virtual model ID, profile
   key/version, original file ID/SHA, item, frozen specification SHA/revision,

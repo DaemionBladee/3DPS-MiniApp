@@ -50,8 +50,14 @@ async def test_actual_isolated_analysis_full_api_privacy_and_provenance(client, 
     assert result["outcome"] == "estimated" and result["simulation_only"]
     assert result["geometry"]["dimensions_mm"] == dict(x=20, y=20, z=20)
     assert result["geometry"]["volume_mm3"] == pytest.approx(8000)
-    assert result["geometry"]["watertight"] and result["estimate"]["filament_g"] > 0
-    assert result["estimate"]["print_seconds"] > 0 and result["estimate"]["support_g"] is None
+    assert result["geometry"]["watertight"]
+    # Reference from the prior Ubuntu 2.9.4 package for the same virtual PLA cube.
+    assert result["estimate"]["filament_g"] == 3.7
+    assert result["estimate"]["print_seconds"] == 1160
+    assert result["estimate"]["support_g"] is None
+    assert result["estimate"]["canonical_gcode_sha256"] == (
+        "1629386d1e91bef0a0ea70b329cfff053d95f84a41c2f378f9723b90470d7501"
+    )
     assert result["input_sha256"] == data["items"][0]["model_file"]["sha256"]
     assert result["spec_sha256"] == data["request"]["canonical_spec_sha256"]
     assert result["profile_snapshot"]["config_sha256"] == result["profile"]["config_sha256"]
@@ -332,7 +338,11 @@ async def test_real_repeatability_and_profile_specific_results(client, app, sand
     assert a["profile"]["config_sha256"] == b["profile"]["config_sha256"]
     assert fine["profile"]["id"] != a["profile"]["id"]
     assert fine["profile"]["config_sha256"] != a["profile"]["config_sha256"]
-    assert fine["estimate"]["print_seconds"] > a["estimate"]["print_seconds"]
+    assert fine["estimate"]["filament_g"] == 3.59
+    assert fine["estimate"]["print_seconds"] == 1799
+    assert fine["estimate"]["canonical_gcode_sha256"] == (
+        "e6263f658d028cb0406c5f2f10b0463689a606f8d11412f647db1dfa1778ba77"
+    )
 
 
 async def test_worker_revalidates_malicious_archives_in_real_sandbox(client, app, sandbox):

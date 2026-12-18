@@ -3,8 +3,8 @@
 ## M14 release status
 
 Read the [trust boundaries and recovery runbook](STAGING_AUDIT.md) and
-[observed results](M14_REAUDIT.md). The release check blocks
-promotion while critical image findings or missing cgroup evidence remain.
+[observed results](M14_HEADLESS.md). The release check blocks
+promotion for critical image findings, high worker findings or missing cgroup evidence.
 The simulation environment never opts into real transactions or device control.
 
 ## M05 design file and approval boundary

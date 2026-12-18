@@ -15,14 +15,16 @@ command -v trivy >/dev/null
 for image in "$M14_API_IMAGE" "$M14_DB_IMAGE" "$M06_TEST_WORKER_IMAGE"; do
   [[ "$image" =~ ^sha256:[a-f0-9]{64}$ ]] && [[ "$(docker image inspect --format '{{.Id}}' "$image")" == "$image" ]] || exit 2
 done
-# Never promote with a failed scanner or an unresolved critical advisory.
+# Block scanner failures, critical image findings and high worker findings.
 status=0
 trivy fs --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --exit-code 1 \
     --skip-dirs .venv --skip-dirs node_modules --skip-dirs .local --skip-dirs .git \
     --db-repository ghcr.io/aquasecurity/trivy-db:2 . || status=1
 for image in "$M14_API_IMAGE" "$M14_DB_IMAGE" "$M06_TEST_WORKER_IMAGE"; do
   echo "Checking $image"
-  trivy image --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 \
+  severity=CRITICAL
+  if [[ "$image" == "$M06_TEST_WORKER_IMAGE" ]]; then severity=HIGH,CRITICAL; fi
+  trivy image --image-src docker --scanners vuln --severity "$severity" --exit-code 1 \
       --db-repository ghcr.io/aquasecurity/trivy-db:2 "$image" || status=1
 done
 python backend/scripts/check_worker_limits.py "$M06_TEST_WORKER_IMAGE" || status=1

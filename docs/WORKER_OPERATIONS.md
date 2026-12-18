@@ -1,7 +1,7 @@
 # M06 isolated worker operations and recovery
 
 **M14 preflight.** Run the [release check](STAGING_AUDIT.md#release-check)
-on the intended worker host before approval. The old 2.5 image is ineligible.
+on the intended worker host before approval. Both the old 2.5 image and the GUI-linked 2.9 image are ineligible.
 Use a new [profile revision](SLICER_PROFILES.md#moving-from-25-to-29) after
 reviewing the simulation and cost regression results.
 
@@ -13,7 +13,10 @@ secrets or the whole model store into the slicer container.
 
 ## Build and explicitly approve a simulation profile revision
 
-From the repository root (Python dependencies installed in `backend/.venv`):
+Build from the repository root with BuildKit and Python dependencies in
+`backend/.venv`. The first build compiles the CLI from verified source. Allow
+additional time and use `--build-arg BUILD_JOBS=2` on small hosts. Rebuild with
+an empty build cache for independent source verification.
 
 ```sh
 docker build -f worker/Dockerfile -t 3dps-slicer:m06 .
@@ -129,4 +132,4 @@ PYTHONPATH=. .venv/bin/python scripts/export_openapi.py
 npm --prefix ../tools/api-types run generate
 ```
 
-See [the M14 audit](M14_REAUDIT.md) for the worker and isolation evidence.
+See [the M14 audit](M14_HEADLESS.md) for the worker and isolation evidence.

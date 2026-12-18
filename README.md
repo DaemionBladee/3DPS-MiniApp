@@ -2,10 +2,11 @@
 
 Telegram-first 3D printing and custom design workspace.
 
-**M14 security review — simulation only.** The replacement slicer, API and
-disposable database scanned with zero critical findings. The intended host must
-pass its own isolation check. Telegram integration and device testing are deferred to final polish. See the
-[M14 re-audit](docs/M14_REAUDIT.md) and [staging runbook](docs/STAGING_AUDIT.md).
+**M14 security review — simulation only.** The headless worker scanned with
+zero high or critical findings. The API and disposable database have high
+findings and no critical findings. The intended host must pass its own isolation
+check. Telegram integration and device testing are deferred to final polish. See the
+[M14 re-audit](docs/M14_HEADLESS.md) and [staging runbook](docs/STAGING_AUDIT.md).
 
 **M13 adds private notifications,
 request support and owner reports for receipts, refunds and material costs.**

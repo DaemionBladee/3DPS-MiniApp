@@ -38,7 +38,7 @@ jobs:
         working-directory: backend
       - name: Build pinned isolated slicer for real security and geometry tests
         run: |
-          docker build -f worker/Dockerfile -t 3dps-slicer:m06-ci .
+          docker build --build-arg BUILD_JOBS=2 -f worker/Dockerfile -t 3dps-slicer:m06-ci .
           echo "M06_TEST_WORKER_IMAGE=$(docker image inspect --format '{{.Id}}' 3dps-slicer:m06-ci)" >> "$GITHUB_ENV"
       - run: uv run --frozen ruff check app alembic tests scripts ../telegram_bot ../worker
         working-directory: backend

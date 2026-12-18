@@ -293,7 +293,8 @@ def test_worker_rejects_missing_or_fixture_only_evidence_before_publication():
         check_result_limits(b"invalid")
 
 
-async def test_updated_engine_requires_new_profile_revision(app, monkeypatch):
+@pytest.mark.parametrize("previous_version", ["2.5.0+UNKNOWN", "2.9.4+UNKNOWN"])
+async def test_updated_engine_requires_new_profile_revision(app, monkeypatch, previous_version):
     from app.analysis import registry
     from app.database.analysis_models import SlicerProfile
 
@@ -301,7 +302,7 @@ async def test_updated_engine_requires_new_profile_revision(app, monkeypatch):
     executable = "b" * 64
     async with app.state.session_factory() as db, db.begin():
         with monkeypatch.context() as old:
-            old.setattr(registry, "ENGINE_VERSION", "2.5.0+UNKNOWN")
+            old.setattr(registry, "ENGINE_VERSION", previous_version)
             original = await registry.seed_profiles(db, image, executable, 1)
         with pytest.raises(ValueError, match="different provenance"):
             await registry.seed_profiles(db, image, executable, 1)
@@ -309,7 +310,7 @@ async def test_updated_engine_requires_new_profile_revision(app, monkeypatch):
         assert len(latest) == 4 and set(original).isdisjoint(latest)
         for profile_id in original:
             previous = await db.get(SlicerProfile, profile_id)
-            assert previous.engine_version == "2.5.0+UNKNOWN" and previous.worker_image == image
+            assert previous.engine_version == previous_version and previous.worker_image == image
             with pytest.raises(ValueError, match="unsafe_profile"):
                 registry.safe_profile(previous)
         for profile_id in latest:

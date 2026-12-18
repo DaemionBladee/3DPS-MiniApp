@@ -1,6 +1,6 @@
 # M14 security, recovery and release checks
 
-**Decision — simulation review only.** A successful rehearsal is necessary for staging. Promotion also requires a clean [release check](#release-check), target-host evidence and actual Telegram client results. See the [latest audit](M14_REAUDIT.md). No staging site, real bot, payment provider or printer is needed for the local exercise.
+**Decision — simulation review only.** A successful rehearsal is necessary for staging. Promotion also requires a clean [release check](#release-check), target-host evidence and actual Telegram client results. See the [latest audit](M14_HEADLESS.md). No staging site, real bot, payment provider or printer is needed for the local exercise.
 
 ## Threat model
 
@@ -103,7 +103,7 @@ export M06_TEST_WORKER_IMAGE="$(docker image inspect -f '{{.Id}}' audit-slicer)"
 staging/release-check.sh
 ```
 
-Reject scanner failures, high or critical application dependencies, critical image findings or unverified cgroup limits. The preflight reads `cpu.max`, `memory.max`, `pids.max` and `memory.swap.max` inside a private cgroup namespace. It requires at most one CPU, 768 MiB, 32 PIDs and no additional swap. A second container must return matching values and the approved native CLI version. The manual workflow also exercises both workspaces on the verified image. Per-process POSIX budgets complement the aggregate checks. Review noncritical findings and patch availability after every rebuild. Never silently exclude unfixed findings.
+Reject scanner failures, high or critical application dependencies, critical findings on any image, high findings on the worker or unverified cgroup limits. The preflight reads `cpu.max`, `memory.max`, `pids.max` and `memory.swap.max` inside a private cgroup namespace. It requires at most one CPU, 768 MiB, 32 PIDs and no additional swap. A second container must return matching values and the approved native CLI version. The manual workflow also exercises both workspaces on the verified image. Per-process POSIX budgets complement the aggregate checks. Review noncritical findings and patch availability after every rebuild. Never silently exclude unfixed findings.
 
 ## Telegram checks deferred to final polish
 

@@ -5,7 +5,9 @@ import json
 import math
 from typing import Any
 
-ENGINE_VERSION = "2.9.4+UNKNOWN"
+# A matching upstream version alone must never reactivate a GUI-linked profile.
+NATIVE_VERSION = "2.9.4+UNKNOWN"
+ENGINE_VERSION = f"{NATIVE_VERSION}.headless"
 PROFILE_KEYS = {
     "build_x_mm",
     "build_y_mm",

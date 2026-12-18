@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from app.analysis.cgroups import verified_limits
     from app.analysis.profile_config import (
         ENGINE_VERSION,
+        NATIVE_VERSION,
         canonical_hash,
         configuration,
         validate_profile,
@@ -28,7 +29,13 @@ if TYPE_CHECKING:
 else:
     # The image includes the standalone validators and numeric configuration only.
     from worker.cgroups import verified_limits
-    from worker.profiles import ENGINE_VERSION, canonical_hash, configuration, validate_profile
+    from worker.profiles import (
+        ENGINE_VERSION,
+        NATIVE_VERSION,
+        canonical_hash,
+        configuration,
+        validate_profile,
+    )
     from worker.structural import InvalidModel, inspect
 
 ENGINE = "/usr/bin/prusa-slicer"
@@ -131,7 +138,8 @@ def parse_output(path: Path) -> dict[str, Any]:
 
 def check_engine() -> None:
     version_text = run_engine(["--help"], "version", timeout=10)
-    if f"PrusaSlicer-{ENGINE_VERSION} based on Slic3r" not in version_text:
+    expected = f"PrusaSlicer-{NATIVE_VERSION} based on Slic3r (without GUI support)"
+    if version_text.splitlines()[:1] != [expected]:
         raise GeometryError("slicer_version_mismatch")
 
 

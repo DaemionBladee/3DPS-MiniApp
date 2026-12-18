@@ -45,7 +45,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: [recovery, dependencies]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -64,7 +64,7 @@ jobs:
       - name: Build and identify inputs
         run: |
           docker build -f backend/Dockerfile -t audit-api .
-          docker build -f worker/Dockerfile -t audit-slicer .
+          docker build --build-arg BUILD_JOBS=2 -f worker/Dockerfile -t audit-slicer .
           docker build -f staging/Dockerfile.postgres -t audit-db staging
           echo "M14_API_IMAGE=$(docker image inspect --format '{{.Id}}' audit-api)" >> "$GITHUB_ENV"
           echo "M06_TEST_WORKER_IMAGE=$(docker image inspect --format '{{.Id}}' audit-slicer)" >> "$GITHUB_ENV"
@@ -72,7 +72,7 @@ jobs:
       - name: Exercise the real sandbox
         working-directory: backend
         run: uv run --frozen pytest -q tests/test_worker_sandbox.py
-      - name: Require zero critical image findings and cgroup limits
+      - name: Check image vulnerabilities and enforce cgroup limits
         run: staging/release-check.sh
       - uses: actions/setup-node@v4
         with:
