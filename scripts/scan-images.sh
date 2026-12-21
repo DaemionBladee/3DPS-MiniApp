@@ -12,6 +12,9 @@ for image in "$@"; do
         status=1
         continue
     fi
+    # The private mktemp directory remains 0700. The capability-free scanner
+    # receives only this read-only file, which Docker saves with mode 0600.
+    chmod 0444 "$directory/candidate.tar"
     echo "Checking $image"
     docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
         --mount "type=bind,src=$directory/candidate.tar,dst=/candidate.tar,readonly" \
