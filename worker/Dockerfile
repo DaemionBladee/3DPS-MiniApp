@@ -52,7 +52,7 @@ RUN set -eu; \
     cp -R /etc/apk/keys /etc/apk/repositories /runtime/etc/apk/; \
     cp /engine/launch /engine/prusa-slicer /runtime/usr/bin/; \
     cp -R /engine/licenses /engine/LICENSE /engine/copyright /runtime/usr/share/doc/prusa-slicer/; \
-    scanelf -nBF '%n' /runtime/usr/bin/* | tr ',' '\n' | sort -u | sed 's/^/so:/' > /deps.txt; \
+    scanelf -nBF '%n#p' /runtime/usr/bin/* | tr ',' '\n' | sort -u | sed 's/^/so:/' > /deps.txt; \
     cat /deps.txt; \
     apk --root /runtime --initdb --no-scripts --no-cache add alpine-release musl libffi libbz2 zlib zstd-libs onetbb $(cat /deps.txt); \
     python3 -B /assemble.py worker /runtime

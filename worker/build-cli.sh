@@ -1,9 +1,11 @@
 #!/bin/sh
 set -eu
 cd /src
-# Materialize the Eigen cast so Clang deduces the concrete vector type.
-sed -i 's/origin.template cast<typename LineType::Scalar>(), \&nearest_point/origin.template cast<typename LineType::Scalar>().eval(), \&nearest_point/' src/libslic3r/AABBTreeLines.hpp
-grep -Fq 'origin.template cast<typename LineType::Scalar>().eval(), &nearest_point' src/libslic3r/AABBTreeLines.hpp
+# Clang 22 tries to deduce the template argument from Eigen's lazy cast
+# as well as the line. Supply the same line type explicitly at these calls.
+sed -i 's/line_alg::distance_to_squared(line, origin/line_alg::distance_to_squared<LineType>(line, origin/' src/libslic3r/AABBTreeLines.hpp
+sed -i -e 's/distance_to_infinite_squared(axis_at_0_0/distance_to_infinite_squared<Linef>(axis_at_0_0/' \
+       -e 's/line_alg::distance_to(Linef(centroid/line_alg::distance_to<Linef>(Linef(centroid/' src/libslic3r/SupportSpotsGenerator.cpp
 cat >> src/CMakeLists.txt <<'CMAKE'
 
 find_package(NanoSVG REQUIRED)
