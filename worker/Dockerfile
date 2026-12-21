@@ -1,20 +1,24 @@
 # syntax=docker/dockerfile:1
-FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS interpreter
-FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS builder
-RUN --mount=type=secret,id=proxy_ca \
-    set -e; export DEBIAN_FRONTEND=noninteractive; \
-    aptcmd() { apt-get -o Acquire::http::Proxy="$HTTP_PROXY" -o Acquire::https::Proxy="$HTTPS_PROXY" -o Acquire::https::CaInfo=/run/secrets/proxy_ca -o APT::Update::Error-Mode=any "$@"; }; \
-    aptcmd update -qq; \
-    aptcmd install --no-install-recommends -y \
-        ca-certificates curl patch xz-utils cmake ninja-build clang g++ pkg-config \
-        libbgcode-dev libboost-filesystem-dev libboost-thread-dev libboost-log-dev \
-        libboost-locale-dev libboost-regex-dev libboost-chrono-dev libboost-atomic-dev \
-        libboost-date-time-dev libboost-iostreams-dev libboost-nowide-dev \
-        libcereal-dev libcgal-dev libcurl4-gnutls-dev libdbus-1-dev libeigen3-dev \
-        libexpat1-dev libglew-dev libheatshrink-dev libjpeg-dev libnanosvg-dev \
-        libnlopt-cxx-dev libopenvdb-dev libpng-dev libqhull-dev libssl-dev libtbb-dev \
-        libudev-dev libz3-dev nlohmann-json3-dev zlib1g-dev; \
-    rm -rf /var/lib/apt/lists/*
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS builder
+RUN apk add --no-cache build-base clang22 cmake ninja-build curl patch xz linux-headers \
+    boost1.89-dev cereal cgal-dev curl-dev dbus-dev eigen-dev expat-dev glew-dev \
+    libjpeg-turbo-dev nlopt-dev openvdb-dev libpng-dev qhull-dev openssl-dev onetbb-dev \
+    eudev-dev z3-dev nlohmann-json zlib-dev mesa-dev blosc-dev imath-dev gettext-dev
+ARG BUILD_JOBS=2
+COPY worker/sources.lock /deps/
+RUN set -eu; cd /deps; \
+    while read -r hash path; do \
+        file=${path##*/}; name=${file%%_*}; mkdir -p "$name"; \
+        curl --retry 3 -fsSL "https://archive.ubuntu.com/ubuntu/$path" -o "$file"; \
+        echo "$hash  $file" | sha256sum -c -; \
+        case "$file" in \
+            *.orig.tar.*) tar -xf "$file" --strip-components=1 -C "$name" ;; \
+            *.debian.tar.*) tar -xf "$file" -C "$name" ;; \
+            *) exit 1 ;; \
+        esac; \
+    done < sources.lock
+RUN --network=none --mount=type=bind,source=worker/build-deps.sh,target=/build-deps.sh,readonly \
+    sh /build-deps.sh
 
 # Same Ubuntu source release and distribution patches as the audited GUI package.
 # Both archives must verify before either is unpacked.
@@ -31,44 +35,27 @@ RUN --mount=type=secret,id=proxy_ca \
     rm upstream.tar.xz packaging.tar.xz
 
 # Build only the CLI. NanoSVG is normally linked via the GUI target.
-ARG BUILD_JOBS=4
-RUN --network=none --mount=type=cache,id=3dps-prusa-2.9.4-dfsg4,target=/build,sharing=locked \
+RUN --network=none --mount=type=cache,id=3dps-musl-prusa-2.9.4-dfsg4,target=/build,sharing=locked \
     --mount=type=bind,source=worker/build-cli.sh,target=/build-cli.sh,readonly \
     sh /build-cli.sh
 
-FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS runtime
-# The optional CA is supplied only at build time. Remove the base image's
-# standalone Pebble service manager, which has no role in a one-shot worker.
-RUN --mount=type=secret,id=proxy_ca \
-    set -e; export DEBIAN_FRONTEND=noninteractive; \
-    aptcmd() { apt-get -o Acquire::http::Proxy="$HTTP_PROXY" -o Acquire::https::Proxy="$HTTPS_PROXY" -o Acquire::https::CaInfo=/run/secrets/proxy_ca -o APT::Update::Error-Mode=any "$@"; }; \
-    aptcmd update -qq; \
-    aptcmd upgrade --no-install-recommends -y; \
-    aptcmd install --no-install-recommends -y python3 binutils libffi8 libbz2-1.0 libzstd1 \
-        libboost-chrono1.90.0 libboost-filesystem1.90.0 libboost-log1.90.0 \
-        libboost-nowide1.90.0 libboost-thread1.90.0 libexpat1 libjpeg8 libmpfr6 \
-        libnlopt0 libopenvdb10.0t64 libpng16-16t64 libqhull-r8.0 libqhullcpp8.0 \
-        libtbb12 libtbbmalloc2 libz3-4; \
-    rm -f /usr/bin/pebble; \
-    rm -rf /var/lib/apt/lists/*
+COPY worker/launch.c /deps/
+RUN --network=none cc -O2 -Wall -Werror -fstack-protector-strong -Wl,-z,relro,-z,now /deps/launch.c -o /out/launch
 
-FROM runtime AS assemble
-COPY --from=interpreter /usr/local/ /usr/local/
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-RUN --network=none --mount=type=bind,from=builder,source=/out,target=/engine,readonly \
-    --mount=type=bind,source=scripts/runtime_root.py,target=/assemble.py,readonly \
-    set -eu; \
-    install -m 755 /engine/prusa-slicer /usr/bin/; \
-    install -Dm644 -t /usr/share/doc/prusa-slicer /engine/LICENSE /engine/copyright; \
-    ldd /usr/bin/prusa-slicer > /tmp/linked; \
-    if grep -iE 'not found|webkit|javascriptcore|libwx|libgtk' /tmp/linked; then exit 1; fi; \
-    rm /tmp/linked; \
-    prusa-slicer --help | grep -F '(without GUI support)'; \
-    /usr/bin/python3 -B /assemble.py worker /runtime; \
-    mkdir -p /runtime/opt/worker; \
-    z3=$(dpkg-query --admindir=/runtime/var/lib/dpkg -W -f='${Version}' libz3-4); \
-    echo "Worker Z3 version $z3"; dpkg --compare-versions "$z3" ge 4.8.8; \
-    dpkg-query --admindir=/runtime/var/lib/dpkg -W > /runtime/opt/worker/debian-packages.txt
+FROM python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS assemble
+COPY --from=builder /out/ /engine/
+COPY worker/sources.lock /engine/licenses/
+COPY scripts/runtime_root.py /assemble.py
+RUN set -eu; \
+    apk add --no-cache pax-utils; \
+    mkdir -p /runtime/etc/apk /runtime/usr/bin /runtime/usr/share/doc/prusa-slicer /runtime/work; \
+    cp -R /etc/apk/keys /etc/apk/repositories /runtime/etc/apk/; \
+    cp /engine/launch /engine/prusa-slicer /runtime/usr/bin/; \
+    cp -R /engine/licenses /engine/LICENSE /engine/copyright /runtime/usr/share/doc/prusa-slicer/; \
+    scanelf -nBF '%n' /runtime/usr/bin/* | tr ',' '\n' | sort -u | sed 's/^/so:/' > /deps.txt; \
+    cat /deps.txt; \
+    apk --root /runtime --initdb --no-scripts --no-cache add alpine-release musl libffi libbz2 zlib zstd-libs onetbb $(cat /deps.txt); \
+    python3 -B /assemble.py worker /runtime
 
 FROM scratch AS worker
 ENV LANG=C.UTF-8
@@ -82,4 +69,4 @@ WORKDIR /work
 # Boost resolves the native executable through /proc/self/exe, which is
 # available in the final build container but absent in a bare chroot.
 RUN --network=none ["/usr/local/bin/python3", "-IB", "-c", "import asyncio, hashlib, pyexpat, subprocess, sys, zipfile; print(sys.version, pyexpat.EXPAT_VERSION); assert sys.version_info[:3] == (3,14,11) and pyexpat.version_info >= (2,8,0) and hashlib.sha256(b'').digest_size == 32; banner = subprocess.check_output(['/usr/bin/prusa-slicer', '--help'], text=True).splitlines()[0]; print(banner); assert '(without GUI support)' in banner"]
-ENTRYPOINT ["/usr/bin/env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "HOME=/work/home", "XDG_CONFIG_HOME=/work/home", "PYTHONDONTWRITEBYTECODE=1", "/usr/local/bin/python3", "-I", "-B", "/opt/worker/main.py"]
+ENTRYPOINT ["/usr/bin/launch"]
