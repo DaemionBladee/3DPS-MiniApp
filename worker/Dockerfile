@@ -40,7 +40,7 @@ RUN --network=none --mount=type=cache,id=3dps-musl-prusa-2.9.4-dfsg4,target=/bui
     sh /build-cli.sh
 
 COPY worker/launch.c /deps/
-RUN --network=none cc -O2 -Wall -Werror -fstack-protector-strong -Wl,-z,relro,-z,now /deps/launch.c -o /out/launch
+RUN --network=none cc -static -O2 -Wall -Werror -fstack-protector-strong -Wl,-z,relro,-z,now /deps/launch.c -o /out/launch
 
 FROM python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS assemble
 COPY --from=builder /out/ /engine/
@@ -52,7 +52,7 @@ RUN set -eu; \
     cp -R /etc/apk/keys /etc/apk/repositories /runtime/etc/apk/; \
     cp /engine/launch /engine/prusa-slicer /runtime/usr/bin/; \
     cp -R /engine/licenses /engine/LICENSE /engine/copyright /runtime/usr/share/doc/prusa-slicer/; \
-    scanelf -nBF '%n#p' /runtime/usr/bin/* | tr ',' '\n' | sort -u | sed 's/^/so:/' > /deps.txt; \
+    scanelf -nBF '%n#p' /runtime/usr/bin/prusa-slicer | tr ',' '\n' | sort -u | sed 's/^/so:/' > /deps.txt; \
     cat /deps.txt; \
     apk --root /runtime --initdb --no-scripts --no-cache add alpine-release musl libffi libbz2 zlib zstd-libs onetbb $(cat /deps.txt); \
     python3 -B /assemble.py worker /runtime

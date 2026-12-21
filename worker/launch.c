@@ -9,5 +9,5 @@ int main(int argc, char **argv) {
     if (argc > 2) return EXIT_FAILURE;
     if (argc == 2) args[4] = argv[1];
     execve(args[0], args, env);
-    return EXIT_FAILURE;
+    return 126;
 }

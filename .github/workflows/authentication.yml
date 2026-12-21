@@ -43,6 +43,18 @@ jobs:
       - name: Repeat native sandbox base check
         working-directory: backend
         run: uv run --frozen pytest -q 'tests/test_worker_sandbox.py::test_actual_sandbox_denies_credentials_network_writes_and_resource_overruns[base]'
+      - name: Diagnose native startup without input or credentials
+        if: failure() && env.M06_TEST_WORKER_IMAGE != ''
+        working-directory: backend
+        run: |
+          uv run --frozen python - <<'PY'
+          import os, subprocess
+          from app.analysis.sandbox import container_arguments
+          args = container_arguments(os.environ["M06_TEST_WORKER_IMAGE"])
+          for mode in ("base", "network"):
+              result = subprocess.run(["docker", "run", "--rm", *args, "--probe=" + mode], timeout=75)
+              print(mode, result.returncode)
+          PY
       - name: Scan all available images even if tests fail
         if: always() && env.M14_DB_IMAGE != ''
         run: scripts/scan-images.sh 3dps-api:m07-ci 3dps-slicer:m06-ci "$M14_DB_IMAGE"
