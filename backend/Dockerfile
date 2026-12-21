@@ -13,9 +13,13 @@ RUN --mount=type=secret,id=proxy_ca \
     apk --root /runtime --initdb --no-cache --no-scripts add \
         alpine-release ca-certificates-bundle musl libseccomp libffi libbz2 zlib zstd-libs \
         libcrypto3 libssl3 libstdc++ libgcc; \
+    echo '#include <bits/c++config.h>' | g++ -dM -E -x c++ - > /build/config; \
+    grep -qx '#define _GLIBCXX_HAVE_POSIX_MEMALIGN 1' /build/config; \
+    mkdir -p /build/guard/ext/pb_ds/detail/binary_heap_; \
+    echo '#error Unsupported binary heap erase_if implementation' > /build/guard/ext/pb_ds/detail/binary_heap_/erase_fn_imps.hpp; \
     echo 'setuptools==80.9.0 --hash=sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922' > /build/build-requirements.txt; \
     pip install --only-binary=:all: --no-cache-dir --require-hashes -r /build/build-requirements.txt; \
-    pip install --only-binary=:all: --no-binary=greenlet --no-build-isolation \
+    CXXFLAGS="-I/build/guard" pip install --only-binary=:all: --no-binary=greenlet --no-build-isolation \
         --target=/runtime/usr/local/lib/python3.12/site-packages --no-cache-dir --no-compile \
         --require-hashes -r /build/requirements.txt; \
     mkdir -p -m 0700 /private/private_uploads; \

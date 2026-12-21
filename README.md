@@ -4,12 +4,10 @@ Telegram-first 3D printing and custom design workspace.
 
 **Existing development databases** require a [logical restore into a new volume](docs/DEV_DATABASE.md) before switching from Debian to Alpine.
 
-**M14 security review — simulation only.** Trivy found no high or critical
-findings in the reviewed API and PostgreSQL archives or the headless
-worker's Ubuntu packages. Rebuild and scan all three final images and verify
+**M14 security review — simulation only.** See the [current runtime verification](docs/M14_RUNTIME.md)
+and [staging runbook](docs/STAGING_AUDIT.md). Check the exact release images and
 worker resource limits on the intended host before staging. Telegram integration
-and device testing remain deferred to final polish. See the
-[M14 follow-up](docs/M14_RELEASE_CHECKS.md) and [staging runbook](docs/STAGING_AUDIT.md).
+and device testing remain deferred to final polish.
 
 **M13 adds private notifications,
 request support and owner reports for receipts, refunds and material costs.**

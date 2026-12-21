@@ -1,5 +1,7 @@
 # M14 remaining security findings
 
+Historical snapshot. See the [current runtime verification](M14_RUNTIME.md) for subsequent changes.
+
 **Hold release.** The 21 December 2026 Trivy database produced the following package findings. The checks covered separate artifacts. They do not establish the state of a deployed stack.
 
 | Examined artifact | Critical | High | Medium | Low | Unknown |

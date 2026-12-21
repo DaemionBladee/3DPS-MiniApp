@@ -46,3 +46,39 @@ echo "${!#}" >> calls
     )
     assert result.returncode == int(bool(blocked))
     assert (tmp_path / "calls").read_text().splitlines() == [".", *images.values()]
+
+
+@pytest.mark.parametrize(
+    "swap,match,expected", [("0", True, True), ("1", True, False), ("0", False, False)]
+)
+async def test_independent_cgroup_reader(tmp_path, monkeypatch, swap, match, expected):
+    import json
+    import sys
+
+    from scripts import check_worker_limits as limits
+
+    fields = ["100000 100000", "805306368", "32", swap]
+    for name, value in zip(limits.FILES, fields, strict=True):
+        (tmp_path / name).write_text(value + "\n")
+
+    async def run(*args, timeout):
+        if args[-1] == "--probe=limits":
+            return json.dumps(
+                {
+                    "engine_version": limits.ENGINE_VERSION,
+                    "probe": {"cgroup_limits": fields if match else []},
+                }
+            ).encode()
+        assert "--entrypoint=/usr/local/bin/python3" in args
+        assert args[-len(fields) :] == tuple(f"/sys/fs/cgroup/{name}" for name in limits.FILES)
+        return subprocess.check_output(
+            [
+                sys.executable,
+                *args[args.index("-ISB") : -len(fields)],
+                *(str(tmp_path / name) for name in limits.FILES),
+            ],
+            timeout=timeout,
+        )
+
+    monkeypatch.setattr(limits, "command", run)
+    assert await limits.verify("sha256:" + "a" * 64) is expected

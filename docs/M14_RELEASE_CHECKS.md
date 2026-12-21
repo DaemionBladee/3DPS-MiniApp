@@ -1,5 +1,7 @@
 # M14 follow-up on high and critical findings
 
+Historical snapshot. See the [current runtime verification](M14_RUNTIME.md) for subsequent changes.
+
 See the [latest package review and test limitations](M14_REMAINING.md) for the subsequent runtime changes.
 
 **Hold staging.** The checks below found zero high or critical advisories in the tested API and PostgreSQL archives, worker OS packages and application lockfiles. The final images and cgroup enforcement still need verification on a host with sufficient disk and delegated resource controls. Development now shares the database build. See the [migration instructions](DEV_DATABASE.md) before switching any existing installation.

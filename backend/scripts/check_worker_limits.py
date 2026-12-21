@@ -18,8 +18,14 @@ async def verify(image: str) -> bool:
             "run",
             "--rm",
             "--pull=never",
-            "--entrypoint=/bin/cat",
+            # The scratch worker contains no shell utilities. Read the kernel
+            # values independently of worker code, with site imports disabled.
+            "--entrypoint=/usr/local/bin/python3",
             *container_arguments(image),
+            "-ISB",
+            "-c",
+            "import sys; from pathlib import Path; "
+            "sys.stdout.buffer.write(b''.join(Path(p).read_bytes() for p in sys.argv[1:]))",
             *(f"/sys/fs/cgroup/{name}" for name in FILES),
             timeout=75,
         )
