@@ -1,7 +1,7 @@
-"""Build a shell-free Debian runtime with its full installed package inventory.
+"""Build a shell-free Python runtime with its full installed package inventory.
 
 Run only on trusted build inputs. Read the ELF dynamic sections without running
-the applications. Every copied system library must map to a Debian package.
+the applications. Worker libraries are tracked with dpkg. The API uses an isolated apk root.
 """
 
 import argparse
@@ -14,7 +14,7 @@ from pathlib import Path
 
 def assemble(source: Path, target: Path, worker: bool) -> None:
     arch = sysconfig.get_config_var("MULTIARCH")
-    lib = Path("usr/lib") / arch
+    lib = Path("usr/lib") / arch if worker else Path("usr/local/lib")
     python = Path("usr/local")
     version = "python3.14" if worker else "python3.12"
     stdlib = python / "lib" / version
@@ -80,6 +80,20 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
     shared = f"lib{version}.so.1.0"
     shutil.copy2(source / python / "lib" / shared, target / lib / shared)
 
+    (target / "tmp").mkdir(mode=0o1777, exist_ok=True)
+    (target / "tmp").chmod(0o1777)
+    (target / "etc").mkdir(exist_ok=True)
+    (target / "etc/passwd").write_text("app:x:10001:10001:app:/nonexistent:/bin/false\n")
+    (target / "etc/group").write_text("app:x:10001:\n")
+    (target / "etc/nsswitch.conf").write_text("hosts: files dns\n")
+    if not worker:
+        # Alpine system libraries and their inventory were installed by apk.
+        if not (target / "lib/apk/db/installed").is_file():
+            raise ValueError("Missing Alpine package inventory")
+        if any((target / stdlib).rglob("libstdc++*.so*")):
+            raise ValueError("Unexpected bundled C++ runtime")
+        return
+
     for link in ("lib", "lib64", "bin"):
         if (source / link).exists():
             (target / link).symlink_to("usr/" + link)
@@ -88,34 +102,23 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
         (target / "usr/lib64").mkdir(exist_ok=True)
         (target / "usr/lib64" / loader.name).symlink_to(Path("../lib") / arch / loader.name)
         (target / "usr/lib" / loader.name).symlink_to(Path(arch) / loader.name)
-    if worker:
-        # Locally built CLI, with license and source information supplied by the builder.
-        copy(Path("usr/bin/prusa-slicer"), deb=False)
-        for notice in ("LICENSE", "copyright"):
-            copy(Path("usr/share/doc/prusa-slicer") / notice, deb=False)
-        # The worker launches Boost with LANG=C.UTF-8. glibc loads these
-        # tables by path, independently of the ELF dependency graph.
-        locale = source / "usr/lib/locale/C.utf8"
-        if not locale.is_dir():
-            raise ValueError("Missing worker UTF-8 locale")
-        for table in locale.rglob("*"):
-            if table.is_file():
-                copy(table.relative_to(source))
-        # Dynamic loading by TBB does not produce an ELF NEEDED record.
-        copy(lib / "libtbbmalloc.so.2")
-        copy(Path("usr/bin/env"))
-        (target / "usr/share/PrusaSlicer").mkdir(parents=True, exist_ok=True)
-        (target / "work").mkdir()
-    else:
-        # ctypes loads libseccomp by name. Include it even though ELF does not.
-        copy(lib / "libseccomp.so.2")
-        copy(Path("etc/ssl/certs/ca-certificates.crt"), deb=False)
-    (target / "tmp").mkdir(mode=0o1777)
-    (target / "tmp").chmod(0o1777)
-    (target / "etc").mkdir(exist_ok=True)
-    (target / "etc/passwd").write_text("app:x:10001:10001:app:/nonexistent:/bin/false\n")
-    (target / "etc/group").write_text("app:x:10001:\n")
-    (target / "etc/nsswitch.conf").write_text("hosts: files dns\n")
+    # Locally built CLI, with license and source information supplied by the builder.
+    copy(Path("usr/bin/prusa-slicer"), deb=False)
+    for notice in ("LICENSE", "copyright"):
+        copy(Path("usr/share/doc/prusa-slicer") / notice, deb=False)
+    # The worker launches Boost with LANG=C.UTF-8. glibc loads these
+    # tables by path, independently of the ELF dependency graph.
+    locale = source / "usr/lib/locale/C.utf8"
+    if not locale.is_dir():
+        raise ValueError("Missing worker UTF-8 locale")
+    for table in locale.rglob("*"):
+        if table.is_file():
+            copy(table.relative_to(source))
+    # Dynamic loading by TBB does not produce an ELF NEEDED record.
+    copy(lib / "libtbbmalloc.so.2")
+    copy(Path("usr/bin/env"))
+    (target / "usr/share/PrusaSlicer").mkdir(parents=True, exist_ok=True)
+    (target / "work").mkdir()
     copy(Path("usr/lib/os-release"))
     (target / "etc/os-release").symlink_to("../usr/lib/os-release")
     copy(Path("etc/debian_version"))
@@ -145,8 +148,6 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
 
     database = Path("var/lib/dpkg")
     packages = {"base-files"}
-    if not worker:
-        packages.add("ca-certificates")
     for listing in (source / database / "info").glob("*.list"):
         owned = set()
         for line in listing.read_text().splitlines():
@@ -162,10 +163,9 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
         out.write_text("".join(f"/{p}\n" for p in sorted(owned)))
     if system:
         raise ValueError(f"Untracked runtime files: {system}")
-    if worker:
-        forbidden = {"libsqlite3-0", "libssl3t64", "openssl-provider-legacy"}
-        if packages & forbidden:
-            raise ValueError(f"Unexpected offline dependencies: {packages & forbidden}")
+    forbidden = {"libsqlite3-0", "libssl3t64", "openssl-provider-legacy"}
+    if packages & forbidden:
+        raise ValueError(f"Unexpected offline dependencies: {packages & forbidden}")
     status = database / "status"
     records = []
     for record in (source / status).read_text().strip().split("\n\n"):
@@ -179,6 +179,11 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
     if packages:
         raise ValueError(f"Missing package metadata: {packages}")
     (target / status).write_text("\n\n".join(records) + "\n")
+    # The CLI only needs C.UTF-8. Never add legacy code-page converters,
+    # alternative locale archives or an ELF inspection tool to the image.
+    for item in target.rglob("*"):
+        if item.name in {"ldd", "gconv", "locale-archive", "yi_US"}:
+            raise ValueError(f"Unexpected worker runtime path: {item}")
     print(f"Runtime includes {len(records)} Debian packages")
 
 

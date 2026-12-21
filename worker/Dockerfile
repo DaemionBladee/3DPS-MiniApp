@@ -66,6 +66,8 @@ RUN --network=none --mount=type=bind,from=builder,source=/out,target=/engine,rea
     prusa-slicer --help | grep -F '(without GUI support)'; \
     /usr/bin/python3 -B /assemble.py worker /runtime; \
     mkdir -p /runtime/opt/worker; \
+    z3=$(dpkg-query --admindir=/runtime/var/lib/dpkg -W -f='${Version}' libz3-4); \
+    echo "Worker Z3 version $z3"; dpkg --compare-versions "$z3" ge 4.8.8; \
     dpkg-query --admindir=/runtime/var/lib/dpkg -W > /runtime/opt/worker/debian-packages.txt
 
 FROM scratch AS worker
