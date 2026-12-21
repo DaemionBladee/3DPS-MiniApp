@@ -19,7 +19,8 @@ checksum and an available immutable worker image/executable.
 
 ## Engine pin and reproducibility
 
-- Base: `ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd`.
+- The [Dockerfile](../worker/Dockerfile) pins Alpine 3.25 and Python
+  3.14.11-alpine3.25 by digest. The final image starts from scratch.
 - The CLI is built from the Ubuntu `slic3r-prusa` source release `2.9.4+dfsg-4`.
   The worker checks the native `2.9.4+UNKNOWN` banner including `(without GUI support)`
   before approval and before processing model data. Its profile identity is
@@ -27,12 +28,13 @@ checksum and an available immutable worker image/executable.
 - The real installed CLI was inspected and exercised: `--help`,
   `--export-stl`, `--load`, `--config-compatibility disable`, `--center`,
   `--export-gcode`, `--output`, `--loglevel`. No assumed headless flag is used.
-- Apt transitive libraries are not snapshot-pinned. Therefore source rebuilding
-  is not claimed byte-identical. Each approved profile binds the **built image
-  SHA-256 and native executable SHA-256**, plus exact engine version. The image
-  retains `debian-packages.txt` for installed OS packages. The Dockerfile pins
-  the separately compiled engine archives by SHA-256. New builds require
-  explicit new approval/version; execution never substitutes a mutable tag.
+- Alpine transitive dependencies can change between builds. Each approved
+  profile binds the **built image SHA-256 and native executable SHA-256**
+  plus the exact engine version. Review the APK inventory in
+  `/lib/apk/db/installed` alongside the [C++ backports](M14_RUNTIME.md).
+  The Dockerfile and lock files verify source archives and patch hashes.
+  A rebuilt worker requires a newly approved profile revision even when
+  the engine banner is unchanged.
 - Full configuration JSON, configuration SHA-256, virtual model ID, profile
   key/version, original file ID/SHA, item, frozen specification SHA/revision,
   task/lease identity and analyzer version are retained with immutable runs.
