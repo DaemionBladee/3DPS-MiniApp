@@ -40,7 +40,7 @@ RUN --network=none --mount=type=cache,id=3dps-musl-prusa-2.9.4-dfsg4,target=/bui
     sh /build-cli.sh
 
 COPY worker/launch.c /deps/
-RUN --network=none cc -static -O2 -Wall -Werror -fstack-protector-strong -Wl,-z,relro,-z,now /deps/launch.c -o /out/launch
+RUN --network=none cc -O2 -Wall -Werror -fstack-protector-strong -Wl,-z,relro,-z,now /deps/launch.c -o /out/launch
 
 FROM python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS assemble
 COPY --from=builder /out/ /engine/
@@ -48,7 +48,7 @@ COPY worker/sources.lock /engine/licenses/
 COPY scripts/runtime_root.py /assemble.py
 RUN set -eu; \
     apk add --no-cache pax-utils; \
-    mkdir -p /runtime/etc/apk /runtime/usr/bin /runtime/usr/share/doc/prusa-slicer /runtime/work; \
+    mkdir -p /runtime/opt/worker /runtime/etc/apk /runtime/usr/bin /runtime/usr/share/doc/prusa-slicer /runtime/work; \
     cp -R /etc/apk/keys /etc/apk/repositories /runtime/etc/apk/; \
     cp /engine/launch /engine/prusa-slicer /runtime/usr/bin/; \
     cp -R /engine/licenses /engine/LICENSE /engine/copyright /runtime/usr/share/doc/prusa-slicer/; \
@@ -68,5 +68,5 @@ USER 10001:10001
 WORKDIR /work
 # Boost resolves the native executable through /proc/self/exe, which is
 # available in the final build container but absent in a bare chroot.
-RUN --network=none ["/usr/local/bin/python3", "-IB", "-c", "import asyncio, hashlib, pyexpat, subprocess, sys, zipfile; print(sys.version, pyexpat.EXPAT_VERSION); assert sys.version_info[:3] == (3,14,11) and pyexpat.version_info >= (2,8,0) and hashlib.sha256(b'').digest_size == 32; banner = subprocess.check_output(['/usr/bin/prusa-slicer', '--help'], text=True).splitlines()[0]; print(banner); assert '(without GUI support)' in banner"]
+RUN --network=none ["/usr/local/bin/python3", "-IB", "-c", "import asyncio, hashlib, pyexpat, subprocess, sys, zipfile; sys.path.insert(0, '/opt'); import worker.main; print(sys.version, pyexpat.EXPAT_VERSION); assert sys.version_info[:3] == (3,14,11) and pyexpat.version_info >= (2,8,0) and hashlib.sha256(b'').digest_size == 32; banner = subprocess.check_output(['/usr/bin/prusa-slicer', '--help'], text=True).splitlines()[0]; print(banner); assert '(without GUI support)' in banner"]
 ENTRYPOINT ["/usr/bin/launch"]
