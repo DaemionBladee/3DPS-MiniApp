@@ -5,6 +5,20 @@ RUN apk add --no-cache build-base clang22 cmake ninja-is-really-ninja curl patch
     libjpeg-turbo-dev nlopt-dev openvdb-dev libpng-dev qhull-dev qhull-static openssl-dev onetbb-dev \
     eudev-dev z3-dev nlohmann-json zlib-dev mesa-dev blosc-dev imath-dev gettext-dev
 ARG BUILD_JOBS=2
+FROM builder AS cxx
+COPY worker/gcc.lock /gcc/
+RUN set -eu; cd /gcc; \
+    while read -r hash file url; do \
+        curl --retry 3 -fsSL "$url" -o "$file"; \
+        echo "$hash  $file" | sha512sum -c -; \
+    done < gcc.lock
+RUN --network=none --mount=type=bind,source=worker/build-cxx.sh,target=/build-cxx.sh,readonly \
+    sh /build-cxx.sh
+
+FROM builder AS native
+RUN --network=none --mount=type=bind,from=cxx,source=/fixed/headers,target=/headers,readonly \
+    set -eu; header=$(find /usr/include -name stl_bvector.h | head -1); \
+    test -n "$header"; cp -R /headers/. "${header%/bits/stl_bvector.h}/"
 COPY worker/sources.lock /deps/
 RUN set -eu; cd /deps; \
     while read -r hash path; do \
@@ -35,7 +49,7 @@ RUN --mount=type=secret,id=proxy_ca \
     rm upstream.tar.xz packaging.tar.xz
 
 # Build only the CLI. NanoSVG is normally linked via the GUI target.
-RUN --network=none --mount=type=cache,id=3dps-musl-prusa-2.9.4-dfsg4,target=/build,sharing=locked \
+RUN --network=none --mount=type=cache,id=3dps-musl-cxxfix-prusa-2.9.4-dfsg4,target=/build,sharing=locked \
     --mount=type=bind,source=worker/build-cli.sh,target=/build-cli.sh,readonly \
     sh /build-cli.sh
 
@@ -43,8 +57,9 @@ COPY worker/launch.c /deps/
 RUN --network=none cc -O2 -Wall -Werror -fstack-protector-strong -Wl,-z,relro,-z,now /deps/launch.c -o /out/launch
 
 FROM python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS assemble
-COPY --from=builder /out/ /engine/
+COPY --from=native /out/ /engine/
 COPY worker/sources.lock /engine/licenses/
+COPY --from=cxx /fixed/ /fixed/
 COPY scripts/runtime_root.py /assemble.py
 RUN set -eu; \
     apk add --no-cache pax-utils; \
@@ -55,6 +70,10 @@ RUN set -eu; \
     scanelf -nBF '%n#p' /runtime/usr/bin/prusa-slicer | tr ',' '\n' | sort -u | sed 's/^/so:/' > /deps.txt; \
     cat /deps.txt; \
     apk --root /runtime --initdb --no-scripts --no-cache add alpine-release musl libffi libbz2 zlib zstd-libs onetbb $(cat /deps.txt); \
+    apk --root /runtime info -e 'libstdc++=15.2.0-r9'; \
+    cp /fixed/libstdc++.so.6 "$(readlink -f /runtime/usr/lib/libstdc++.so.6)"; \
+    cp -R /fixed/licenses /runtime/usr/share/doc/prusa-slicer/gcc; \
+    (cd /runtime/usr/lib && sha256sum -c /fixed/licenses/library.sha256); \
     python3 -B /assemble.py worker /runtime
 
 FROM scratch AS worker
