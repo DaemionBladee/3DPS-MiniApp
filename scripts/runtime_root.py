@@ -15,7 +15,7 @@ from pathlib import Path
 def assemble(source: Path, target: Path, worker: bool) -> None:
     arch = sysconfig.get_config_var("MULTIARCH")
     lib = Path("usr/lib") / arch
-    python = Path("usr" if worker else "usr/local")
+    python = Path("usr/local")
     version = "python3.14" if worker else "python3.12"
     stdlib = python / "lib" / version
     if not (source / stdlib / "os.py").is_file():
@@ -69,14 +69,16 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
             "_dbm",
         }:
             continue
-        copy(relative, deb=worker)
-    copy(python / "bin" / version, deb=worker)
+        copy(relative, deb=False)
+    copy(python / "bin" / version, deb=False)
     (target / python / "bin/python3").symlink_to(version)
     if not worker:
         (target / python / "bin/python").symlink_to(version)
-        # A scratch image has no ld.so.cache. Use the standard dynamic linker path.
-        (target / lib).mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source / python / "lib/libpython3.12.so.1.0", target / lib)
+    # Official Python images install the interpreter outside dpkg.
+    # Keep its license, version and executable in the final filesystem.
+    (target / lib).mkdir(parents=True, exist_ok=True)
+    shared = f"lib{version}.so.1.0"
+    shutil.copy2(source / python / "lib" / shared, target / lib / shared)
 
     for link in ("lib", "lib64", "bin"):
         if (source / link).exists():

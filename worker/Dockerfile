@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS interpreter
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS builder
 RUN --mount=type=secret,id=proxy_ca \
     set -e; export DEBIAN_FRONTEND=noninteractive; \
@@ -43,7 +44,7 @@ RUN --mount=type=secret,id=proxy_ca \
     aptcmd() { apt-get -o Acquire::http::Proxy="$HTTP_PROXY" -o Acquire::https::Proxy="$HTTPS_PROXY" -o Acquire::https::CaInfo=/run/secrets/proxy_ca -o APT::Update::Error-Mode=any "$@"; }; \
     aptcmd update -qq; \
     aptcmd upgrade --no-install-recommends -y; \
-    aptcmd install --no-install-recommends -y python3 binutils \
+    aptcmd install --no-install-recommends -y python3 binutils libffi8 libbz2-1.0 libzstd1 \
         libboost-chrono1.90.0 libboost-filesystem1.90.0 libboost-log1.90.0 \
         libboost-nowide1.90.0 libboost-thread1.90.0 libexpat1 libjpeg8 libmpfr6 \
         libnlopt0 libopenvdb10.0t64 libpng16-16t64 libqhull-r8.0 libqhullcpp8.0 \
@@ -52,6 +53,7 @@ RUN --mount=type=secret,id=proxy_ca \
     rm -rf /var/lib/apt/lists/*
 
 FROM runtime AS assemble
+COPY --from=interpreter /usr/local/ /usr/local/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN --network=none --mount=type=bind,from=builder,source=/out,target=/engine,readonly \
     --mount=type=bind,source=scripts/runtime_root.py,target=/assemble.py,readonly \
@@ -62,10 +64,10 @@ RUN --network=none --mount=type=bind,from=builder,source=/out,target=/engine,rea
     if grep -iE 'not found|webkit|javascriptcore|libwx|libgtk' /tmp/linked; then exit 1; fi; \
     rm /tmp/linked; \
     prusa-slicer --help | grep -F '(without GUI support)'; \
-    python3 -B /assemble.py worker /runtime; \
+    /usr/bin/python3 -B /assemble.py worker /runtime; \
     mkdir -p /runtime/opt/worker; \
     dpkg-query --admindir=/runtime/var/lib/dpkg -W > /runtime/opt/worker/debian-packages.txt; \
-    chroot /runtime /usr/bin/python3 -IB -c "import hashlib, zipfile, asyncio; assert hashlib.sha256(b'').digest_size == 32"; \
+    chroot /runtime /usr/local/bin/python3 -IB -c "import hashlib, zipfile, asyncio, pyexpat, sys; print(sys.version, pyexpat.EXPAT_VERSION); assert sys.version_info[:3] == (3,14,11) and pyexpat.version_info >= (2,8,0) and hashlib.sha256(b'').digest_size == 32"; \
     chroot /runtime /usr/bin/prusa-slicer --help | grep -F '(without GUI support)'
 
 FROM scratch AS worker
@@ -76,4 +78,4 @@ COPY --chmod=644 backend/app/analysis/profile_config.py /opt/worker/profiles.py
 COPY --chmod=644 backend/app/intake/validation.py /opt/worker/structural.py
 USER 10001:10001
 WORKDIR /work
-ENTRYPOINT ["/usr/bin/env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "HOME=/work/home", "XDG_CONFIG_HOME=/work/home", "PYTHONDONTWRITEBYTECODE=1", "/usr/bin/python3", "-I", "-B", "/opt/worker/main.py"]
+ENTRYPOINT ["/usr/bin/env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "HOME=/work/home", "XDG_CONFIG_HOME=/work/home", "PYTHONDONTWRITEBYTECODE=1", "/usr/local/bin/python3", "-I", "-B", "/opt/worker/main.py"]

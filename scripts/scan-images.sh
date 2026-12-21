@@ -8,12 +8,26 @@ trap 'rm -rf "$directory"' EXIT
 status=0
 [ "$#" -ge 2 ] || { echo "Usage: $0 API_IMAGE WORKER_IMAGE [DB_IMAGE]" >&2; exit 2; }
 for image in "$@"; do
-    docker image save --output "$directory/candidate.tar" "$image"
+    if ! docker image save --output "$directory/candidate.tar" "$image"; then
+        status=1
+        continue
+    fi
     echo "Checking $image"
     docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
         --mount "type=bind,src=$directory/candidate.tar,dst=/candidate.tar,readonly" \
         "$scanner" image --input /candidate.tar --no-progress --scanners vuln \
-        --severity HIGH,CRITICAL --exit-code 1 || status=1
+        --format json > "$directory/report.json" || { status=1; continue; }
+    python3 - "$directory/report.json" <<'PYTHON' || status=1
+import collections, json, sys
+with open(sys.argv[1]) as report:
+    results = json.load(report)["Results"]
+findings = [item for result in results for item in result.get("Vulnerabilities", [])]
+print(collections.Counter(item["Severity"] for item in findings))
+for item in findings:
+    print(item["VulnerabilityID"], item["PkgName"], item["InstalledVersion"],
+          item["Severity"], item.get("FixedVersion", "no listed fix"), item.get("VendorSeverity", {}))
+sys.exit(any(item["Severity"] in {"HIGH", "CRITICAL"} for item in findings))
+PYTHON
     rm -f "$directory/candidate.tar"
 done
 exit "$status"

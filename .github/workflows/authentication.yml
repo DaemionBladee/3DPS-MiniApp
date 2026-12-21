@@ -34,10 +34,18 @@ jobs:
           node-version-file: miniapp/.node-version
       - run: uv sync --frozen
         working-directory: backend
+      - name: Build application container
+        run: docker build -f backend/Dockerfile -t 3dps-api:m07-ci .
       - name: Build pinned isolated slicer for real security and geometry tests
         run: |
           docker build --build-arg BUILD_JOBS=2 -f worker/Dockerfile -t 3dps-slicer:m06-ci .
           echo "M06_TEST_WORKER_IMAGE=$(docker image inspect --format '{{.Id}}' 3dps-slicer:m06-ci)" >> "$GITHUB_ENV"
+      - name: Repeat native sandbox base check
+        working-directory: backend
+        run: uv run --frozen pytest -q 'tests/test_worker_sandbox.py::test_actual_sandbox_denies_credentials_network_writes_and_resource_overruns[base]'
+      - name: Scan all available images even if tests fail
+        if: always() && env.M14_DB_IMAGE != ''
+        run: scripts/scan-images.sh 3dps-api:m07-ci 3dps-slicer:m06-ci "$M14_DB_IMAGE"
       - run: uv run --frozen ruff check app alembic tests scripts ../telegram_bot ../worker ../scripts/runtime_root.py
         working-directory: backend
       - run: uv run --frozen mypy app scripts ../telegram_bot ../worker ../scripts/runtime_root.py
@@ -82,8 +90,6 @@ jobs:
         env:
           TEST_BROWSER_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:55467/3dps_test_browser
 
-      - name: Build application container
-        run: docker build -f backend/Dockerfile -t 3dps-api:m07-ci .
       - name: Verify the API trust store and parser dependencies without network access
         run: |
           docker run --rm -i --network none --read-only 3dps-api:m07-ci python - <<'PY'
@@ -153,8 +159,6 @@ jobs:
           uvx pip-audit==2.10.1 --disable-pip --no-deps -r "$RUNNER_TEMP/python-lock.txt"
           (cd tools/api-types && npm audit)
           (cd miniapp && npm audit)
-      - name: Reject high or critical findings in all three images
-        run: scripts/scan-images.sh 3dps-api:m07-ci 3dps-slicer:m06-ci "$M14_DB_IMAGE"
       - name: Stop the disposable test database
         if: always()
         run: docker compose -f compose.m14.yaml down --volumes
