@@ -15,8 +15,11 @@ from pathlib import Path
 def assemble(source: Path, target: Path, worker: bool) -> None:
     arch = sysconfig.get_config_var("MULTIARCH")
     lib = Path("usr/lib") / arch
-    python = Path("usr/local")
-    stdlib = python / "lib/python3.12"
+    python = Path("usr" if worker else "usr/local")
+    version = "python3.14" if worker else "python3.12"
+    stdlib = python / "lib" / version
+    if not (source / stdlib / "os.py").is_file():
+        raise ValueError("Missing Python standard library")
     system: set[Path] = set()
 
     def copy(path: Path, *, deb: bool = True) -> None:
@@ -43,11 +46,19 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
         "test",
         "lib2to3",
     }
+    if worker:
+        # No TLS, database, INI parsing or tar extraction in the offline worker.
+        # hashlib uses CPython's built-in SHA-256 implementation.
+        excluded.update({"ssl.py", "configparser.py", "tarfile.py", "dist-packages"})
     for path in (source / stdlib).rglob("*"):
         relative = path.relative_to(source)
         if excluded.intersection(relative.parts) or not path.is_file():
             continue
-        if path.name.split(".")[0] in {
+        module = path.name.split(".")[0]
+        if worker and module in {"_hashlib", "_ssl"}:
+            continue
+        if module in {
+            "_lzma",
             "_uuid",
             "_sqlite3",
             "_tkinter",
@@ -58,13 +69,14 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
             "_dbm",
         }:
             continue
-        copy(relative, deb=False)
-    copy(python / "bin/python3.12", deb=False)
-    (target / python / "bin/python").symlink_to("python3.12")
-    (target / python / "bin/python3").symlink_to("python3.12")
-    # A scratch image has no ld.so.cache. Use the standard dynamic linker path.
-    (target / lib).mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source / python / "lib/libpython3.12.so.1.0", target / lib)
+        copy(relative, deb=worker)
+    copy(python / "bin" / version, deb=worker)
+    (target / python / "bin/python3").symlink_to(version)
+    if not worker:
+        (target / python / "bin/python").symlink_to(version)
+        # A scratch image has no ld.so.cache. Use the standard dynamic linker path.
+        (target / lib).mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source / python / "lib/libpython3.12.so.1.0", target / lib)
 
     for link in ("lib", "lib64", "bin"):
         if (source / link).exists():
@@ -75,7 +87,12 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
         (target / "usr/lib64" / loader.name).symlink_to(Path("../lib") / arch / loader.name)
         (target / "usr/lib" / loader.name).symlink_to(Path(arch) / loader.name)
     if worker:
-        copy(Path("usr/bin/prusa-slicer"))
+        # Locally built CLI, with license and source information supplied by the builder.
+        copy(Path("usr/bin/prusa-slicer"), deb=False)
+        for notice in ("LICENSE", "copyright"):
+            copy(Path("usr/share/doc/prusa-slicer") / notice, deb=False)
+        # Dynamic loading by TBB does not produce an ELF NEEDED record.
+        copy(lib / "libtbbmalloc.so.2")
         copy(Path("usr/bin/env"))
         (target / "usr/share/PrusaSlicer").mkdir(parents=True, exist_ok=True)
         (target / "work").mkdir()
@@ -135,6 +152,10 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
         out.write_text("".join(f"/{p}\n" for p in sorted(owned)))
     if system:
         raise ValueError(f"Untracked runtime files: {system}")
+    if worker:
+        forbidden = {"libsqlite3-0", "libssl3t64", "openssl-provider-legacy"}
+        if packages & forbidden:
+            raise ValueError(f"Unexpected offline dependencies: {packages & forbidden}")
     status = database / "status"
     records = []
     for record in (source / status).read_text().strip().split("\n\n"):

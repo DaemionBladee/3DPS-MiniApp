@@ -12,21 +12,19 @@ permissions:
 jobs:
   postgres-auth:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-bookworm@sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9
-        env:
-          POSTGRES_USER: 3dps_test
-          POSTGRES_PASSWORD: ci-disposable-test-only
-          POSTGRES_DB: 3dps_test_auth
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U 3dps_test -d 3dps_test_auth"
-          --health-interval 3s --health-timeout 3s --health-retries 20
     env:
-      TEST_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:5432/3dps_test_auth
+      M14_TEST_PASSWORD: ci-disposable-test-only
+      TEST_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:55467/3dps_test_m14
     steps:
       - uses: actions/checkout@v4
+      - name: Start the disposable database on loopback
+        run: |
+          docker compose -f compose.m14.yaml up --build -d --wait --wait-timeout 90
+          id=$(docker compose -f compose.m14.yaml ps -q postgres)
+          echo "M14_POSTGRES_CONTAINER=$id" >> "$GITHUB_ENV"
+          echo "M14_DB_IMAGE=$(docker inspect --format '{{.Image}}' "$id")" >> "$GITHUB_ENV"
+      - name: Verify development database persistence and restore on tmpfs
+        run: bash scripts/test-dev-postgres.sh "$M14_DB_IMAGE"
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.13.5'
@@ -45,8 +43,6 @@ jobs:
       - run: uv run --frozen mypy app scripts ../telegram_bot ../worker ../scripts/runtime_root.py
         working-directory: backend
       - run: uv run --frozen pytest -q
-        env:
-          M14_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         working-directory: backend
       - name: Check migration metadata
         run: uv run --frozen alembic check
@@ -76,7 +72,7 @@ jobs:
       - run: uv run --frozen alembic upgrade head
         working-directory: backend
         env:
-          DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:5432/3dps_test_browser
+          DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:55467/3dps_test_browser
       - run: npm ci
         working-directory: miniapp
       - run: npx playwright install --with-deps chromium
@@ -84,7 +80,7 @@ jobs:
       - run: npm run test:auth-integration
         working-directory: miniapp
         env:
-          TEST_BROWSER_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:5432/3dps_test_browser
+          TEST_BROWSER_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:55467/3dps_test_browser
 
       - name: Build application container
         run: docker build -f backend/Dockerfile -t 3dps-api:m07-ci .
@@ -95,6 +91,10 @@ jobs:
           from pathlib import Path
           assert os.getuid() == os.getgid() == 10001
           assert Path("/srv/private_uploads").stat().st_uid == 10001
+          for script in ("cleanup_uploads.py", "check_operations.py"):
+              path = Path("scripts") / script
+              assert path.read_bytes() and path.stat().st_uid == 0
+              assert not path.stat().st_mode & 0o022
           assert ssl.create_default_context().get_ca_certs()
           ctypes.CDLL("libseccomp.so.2")
           PY
@@ -115,7 +115,7 @@ jobs:
         run: |
           cat > "$RUNNER_TEMP/m07-container.env" <<'ENV'
           APP_ENV=production
-          DATABASE_URL=postgresql+asyncpg://3dps_test:ci-disposable-test-only@host.docker.internal:5432/3dps_test_browser_container
+          DATABASE_URL=postgresql+asyncpg://3dps_test:ci-disposable-test-only@postgres:5432/3dps_test_browser_container
           BOT_TOKEN=m02-integration-synthetic-bot-token
           SESSION_SECRET=m07-container-synthetic-secret-never-use-outside-tests-12345
           OWNER_TELEGRAM_IDS=111
@@ -130,15 +130,15 @@ jobs:
           AUTH_RATE_LIMIT=100
           ENV
           chmod 600 "$RUNNER_TEMP/m07-container.env"
-          docker run --rm --add-host=host.docker.internal:host-gateway --env-file "$RUNNER_TEMP/m07-container.env" 3dps-api:m07-ci alembic upgrade head
+          docker run --rm --network 3dps-m14_default --env-file "$RUNNER_TEMP/m07-container.env" 3dps-api:m07-ci alembic upgrade head
           docker volume create 3dps-m07-private-ci
-          docker run --detach --volume 3dps-m07-private-ci:/srv/private_uploads --name 3dps-m07-container-ci --add-host=host.docker.internal:host-gateway --publish 127.0.0.1:18002:8000 --env-file "$RUNNER_TEMP/m07-container.env" 3dps-api:m07-ci
+          docker run --detach --volume 3dps-m07-private-ci:/srv/private_uploads --name 3dps-m07-container-ci --network 3dps-m14_default --publish 127.0.0.1:18002:8000 --env-file "$RUNNER_TEMP/m07-container.env" 3dps-api:m07-ci
       - name: Real-stack checks against the application container
         run: node scripts/test-auth-integration.mjs
         working-directory: miniapp
         env:
           TEST_CONTAINER_API: 'true'
-          TEST_BROWSER_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:5432/3dps_test_browser_container
+          TEST_BROWSER_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:55467/3dps_test_browser_container
       - name: Verify bounded upload recovery preserves ready model files
         run: docker exec 3dps-m07-container-ci python scripts/cleanup_uploads.py
       - name: Clean up application test container
@@ -153,5 +153,8 @@ jobs:
           uvx pip-audit==2.10.1 --disable-pip --no-deps -r "$RUNNER_TEMP/python-lock.txt"
           (cd tools/api-types && npm audit)
           (cd miniapp && npm audit)
-      - name: Reject high or critical API and slicer image findings
-        run: scripts/scan-images.sh 3dps-api:m07-ci 3dps-slicer:m06-ci
+      - name: Reject high or critical findings in all three images
+        run: scripts/scan-images.sh 3dps-api:m07-ci 3dps-slicer:m06-ci "$M14_DB_IMAGE"
+      - name: Stop the disposable test database
+        if: always()
+        run: docker compose -f compose.m14.yaml down --volumes

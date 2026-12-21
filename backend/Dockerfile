@@ -23,7 +23,7 @@ WORKDIR /srv/backend
 COPY --chmod=u=rwX,go=rX backend/app ./app
 COPY --chmod=u=rwX,go=rX backend/alembic ./alembic
 COPY --chmod=644 backend/alembic.ini ./alembic.ini
-COPY --chmod=644 backend/scripts/cleanup_uploads.py backend/scripts/check_operations.py ./scripts/
+COPY --chmod=u=rwX,go=rX backend/scripts/cleanup_uploads.py backend/scripts/check_operations.py ./scripts/
 COPY --chmod=u=rwX,go=rX telegram_bot /srv/telegram_bot
 COPY --from=build --chown=10001:10001 /private/ /srv/
 COPY --from=build --chmod=755 /runtime/usr/local/lib/python3.12/site-packages/bin/alembic /usr/local/bin/alembic

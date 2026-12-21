@@ -6,7 +6,8 @@ scanner=aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa
 directory=$(mktemp -d)
 trap 'rm -rf "$directory"' EXIT
 status=0
-for image in "${1:?Specify API image}" "${2:?Specify worker image}"; do
+[ "$#" -ge 2 ] || { echo "Usage: $0 API_IMAGE WORKER_IMAGE [DB_IMAGE]" >&2; exit 2; }
+for image in "$@"; do
     docker image save --output "$directory/candidate.tar" "$image"
     echo "Checking $image"
     docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \

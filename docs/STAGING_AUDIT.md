@@ -1,6 +1,6 @@
 # M14 security, recovery and release checks
 
-**Decision — simulation review only.** A successful rehearsal is necessary for staging. Promotion also requires a clean [release check](#release-check), target-host evidence and actual Telegram client results. See the [latest audit](M14_HEADLESS.md). No staging site, real bot, payment provider or printer is needed for the local exercise.
+**Decision — simulation review only.** A successful rehearsal is necessary for staging. Promotion also requires a clean [release check](#release-check), target-host evidence and actual Telegram client results. See the [latest audit](M14_RELEASE_CHECKS.md). No staging site, real bot, payment provider or printer is needed for the local exercise.
 
 ## Threat model
 
@@ -10,7 +10,7 @@ One customer controls every browser field, URL, body, file and retry. The server
 |---|---|---|
 | Telegram to API, forged or reused identity | Raw signed proof, age and replay checks, explicit owner IDs, opaque secure cookies, revocation, narrow opaque-Origin rules and concurrent rate limits. See auth, request security and iOS tests | Enable owner two-step verification and device lock. Test real WebViews |
 | Browser to API, cross-account reads and unauthorized decisions | Direct API tests enumerate protected routes, require a session and CSRF, deny customer owner reads and exercise foreign IDs. Commands lock the current principal and apply per-resource permissions, versions and idempotency | Repeat negative tests after adding any route. Never grant access from a link |
-| Browser to intake, resource exhaustion | Writes have a 30-second body deadline and a 32 KiB default budget. The exact checkout route allows 710,000 bytes for encoded test proof. Model and design upload routes use their own stream, quota, checksum and deadline checks. XML complexity is checked during parsing | Enforce upstream header, body and connection limits at the HTTPS gateway. Direct receipt decoding still uses the API process |
+| Browser to intake, resource exhaustion | Writes have a 15-second body deadline and a 32 KiB default budget. The exact checkout route allows 710,000 bytes for encoded test proof. Model and design upload routes use their own stream, quota, checksum and deadline checks. XML complexity is checked during parsing | Enforce upstream header, body and connection limits at the HTTPS gateway. Verify the receipt and model subprocess filters on the intended host |
 | Private files and receipts | Only validated objects are readable. Private storage checks the ready directory and descriptor, link count, type, size and SHA-256. Receipt previews require the current authorized order. Design release checks the exact version and contract | Use dedicated private storage with restricted parent directories and no public mounts |
 | Controller to slicer | Approved image, executable and configuration hashes. No network, credentials, host socket or full model store. Non-root UID, read-only root and inputs, seccomp, no capabilities, no new privileges, tmpfs, resource limits and timeout probes | Native dependencies and host aggregate limits are release gates. Keep untrusted processing away from the trusted controller and assess a dedicated VM |
 | Payment, quotation and fulfillment | Tests race quote versions, competing reservations, repeated references, owner approval and reprints. Credits are immutable. Screenshots remain evidence. Only explicit owner verification settles a simulated obligation. The report segregates currencies and modes | Keep every live gate disabled. Reconcile any uncertain external transfer manually |
@@ -26,7 +26,7 @@ Use a Linux machine with Docker and Compose v2, GnuPG, Python 3.12, uv and the p
 staging/rehearse.sh
 ```
 
-This creates a unique Compose project, a PostgreSQL 16 service running as UID 70 on a random loopback port and a tmpfs database. It checks migrations, recovery, authorization, rate limits, bounded load and small-domain invariants. It cleans up its project on exit. The staged PostgreSQL image is dedicated to empty fixtures. Never mount an existing Debian database volume into the Alpine image.
+This creates a unique Compose project, a PostgreSQL 16 service running as UID 70 on a random loopback port and a tmpfs database. It checks migrations, recovery, authorization, rate limits, bounded load and small-domain invariants. It cleans up its project on exit. Staging uses the empty-fixture mode of the shared PostgreSQL image. Never mount an existing Debian database volume into the Alpine image.
 
 For the real slicer, both roles and the complete linked design-to-print flow, install Chromium and run the extended rehearsal. Use a free loopback port 18002 for FastAPI and 18443 for the synthetic HTTPS gateway. An installed system Chromium can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
@@ -103,7 +103,7 @@ export M06_TEST_WORKER_IMAGE="$(docker image inspect -f '{{.Id}}' audit-slicer)"
 staging/release-check.sh
 ```
 
-Reject scanner failures, high or critical application dependencies, critical findings on any image, high findings on the worker or unverified cgroup limits. The preflight reads `cpu.max`, `memory.max`, `pids.max` and `memory.swap.max` inside a private cgroup namespace. It requires at most one CPU, 768 MiB, 32 PIDs and no additional swap. A second container must return matching values and the approved native CLI version. The manual workflow also exercises both workspaces on the verified image. Per-process POSIX budgets complement the aggregate checks. Review noncritical findings and patch availability after every rebuild. Never silently exclude unfixed findings.
+Reject scanner failures, high or critical application dependencies, high or critical findings on any of the three images or unverified cgroup limits. The preflight reads `cpu.max`, `memory.max`, `pids.max` and `memory.swap.max` inside a private cgroup namespace. It requires at most one CPU, 768 MiB, 32 PIDs and no additional swap. A second container must return matching values and the approved native CLI version. The manual workflow also exercises both workspaces on the verified image. Per-process POSIX budgets complement the aggregate checks. Review noncritical findings and patch availability after every rebuild. Never silently exclude unfixed findings.
 
 ## Telegram checks deferred to final polish
 

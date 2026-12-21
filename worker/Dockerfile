@@ -43,7 +43,7 @@ RUN --mount=type=secret,id=proxy_ca \
     aptcmd() { apt-get -o Acquire::http::Proxy="$HTTP_PROXY" -o Acquire::https::Proxy="$HTTPS_PROXY" -o Acquire::https::CaInfo=/run/secrets/proxy_ca -o APT::Update::Error-Mode=any "$@"; }; \
     aptcmd update -qq; \
     aptcmd upgrade --no-install-recommends -y; \
-    aptcmd install --no-install-recommends -y python3 \
+    aptcmd install --no-install-recommends -y python3 binutils \
         libboost-chrono1.90.0 libboost-filesystem1.90.0 libboost-log1.90.0 \
         libboost-nowide1.90.0 libboost-thread1.90.0 libexpat1 libjpeg8 libmpfr6 \
         libnlopt0 libopenvdb10.0t64 libpng16-16t64 libqhull-r8.0 libqhullcpp8.0 \
@@ -51,25 +51,29 @@ RUN --mount=type=secret,id=proxy_ca \
     rm -f /usr/bin/pebble; \
     rm -rf /var/lib/apt/lists/*
 
-FROM runtime AS worker
+FROM runtime AS assemble
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN --network=none --mount=type=bind,from=builder,source=/out,target=/engine,readonly \
-    --mount=type=bind,source=worker,target=/src/worker,readonly \
-    --mount=type=bind,source=backend/app,target=/src/app,readonly \
+    --mount=type=bind,source=scripts/runtime_root.py,target=/assemble.py,readonly \
     set -eu; \
     install -m 755 /engine/prusa-slicer /usr/bin/; \
     install -Dm644 -t /usr/share/doc/prusa-slicer /engine/LICENSE /engine/copyright; \
-    mkdir -p /opt/worker /work; \
-    dpkg-query -W > /opt/worker/debian-packages.txt; \
     ldd /usr/bin/prusa-slicer > /tmp/linked; \
-    if grep -iE 'not found|webkit|javascriptcore|libwx|libgtk' /tmp/linked /opt/worker/debian-packages.txt; then exit 1; fi; \
+    if grep -iE 'not found|webkit|javascriptcore|libwx|libgtk' /tmp/linked; then exit 1; fi; \
     rm /tmp/linked; \
     prusa-slicer --help | grep -F '(without GUI support)'; \
-    cp /src/worker/*.py /opt/worker/; \
-    cp /src/app/analysis/cgroups.py /opt/worker/cgroups.py; \
-    cp /src/app/analysis/profile_config.py /opt/worker/profiles.py; \
-    cp /src/app/intake/validation.py /opt/worker/structural.py; \
-    chmod -R a+rX /opt/worker
+    python3 -B /assemble.py worker /runtime; \
+    mkdir -p /runtime/opt/worker; \
+    dpkg-query --admindir=/runtime/var/lib/dpkg -W > /runtime/opt/worker/debian-packages.txt; \
+    chroot /runtime /usr/bin/python3 -IB -c "import hashlib, zipfile, asyncio; assert hashlib.sha256(b'').digest_size == 32"; \
+    chroot /runtime /usr/bin/prusa-slicer --help | grep -F '(without GUI support)'
+
+FROM scratch AS worker
+COPY --from=assemble /runtime/ /
+COPY --chmod=644 worker/*.py /opt/worker/
+COPY --chmod=644 backend/app/analysis/cgroups.py /opt/worker/cgroups.py
+COPY --chmod=644 backend/app/analysis/profile_config.py /opt/worker/profiles.py
+COPY --chmod=644 backend/app/intake/validation.py /opt/worker/structural.py
 USER 10001:10001
 WORKDIR /work
 ENTRYPOINT ["/usr/bin/env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "HOME=/work/home", "XDG_CONFIG_HOME=/work/home", "PYTHONDONTWRITEBYTECODE=1", "/usr/bin/python3", "-I", "-B", "/opt/worker/main.py"]

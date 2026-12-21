@@ -1,7 +1,14 @@
 name: 3dps-development
 services:
   db:
-    image: postgres:16-bookworm@sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9
+    build:
+      context: staging
+      dockerfile: Dockerfile.postgres
+    command: ["development"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /run/postgresql:uid=70,gid=70,mode=0700,size=8m
     environment:
       POSTGRES_USER: 3dps
       POSTGRES_DB: 3dps_development
@@ -10,7 +17,7 @@ services:
       - development_db:/var/lib/postgresql/data
     networks: [database]
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U 3dps -d 3dps_development']
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, 3dps, -d, 3dps_development]
       interval: 3s
       timeout: 3s
       retries: 20

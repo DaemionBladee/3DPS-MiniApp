@@ -2,11 +2,14 @@
 
 Telegram-first 3D printing and custom design workspace.
 
-**M14 security review — simulation only.** The headless worker scanned with
-zero high or critical findings. The API and disposable database have high
-findings and no critical findings. The intended host must pass its own isolation
-check. Telegram integration and device testing are deferred to final polish. See the
-[M14 re-audit](docs/M14_HEADLESS.md) and [staging runbook](docs/STAGING_AUDIT.md).
+**Existing development databases** require a [logical restore into a new volume](docs/DEV_DATABASE.md) before switching from Debian to Alpine.
+
+**M14 security review — simulation only.** Trivy found no high or critical
+findings in the reviewed API and PostgreSQL archives or the headless
+worker's Ubuntu packages. Rebuild and scan all three final images and verify
+worker resource limits on the intended host before staging. Telegram integration
+and device testing remain deferred to final polish. See the
+[M14 follow-up](docs/M14_RELEASE_CHECKS.md) and [staging runbook](docs/STAGING_AUDIT.md).
 
 **M13 adds private notifications,
 request support and owner reports for receipts, refunds and material costs.**

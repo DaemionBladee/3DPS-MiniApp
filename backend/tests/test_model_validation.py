@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from app.intake.validation import InvalidModel, inspect
+from app.intake.validation import InvalidModel, inspect, xml
 from tests.model_fixtures import ASCII_STL, BINARY_STL, MODEL_XML, OBJ, RELS, TYPES, three_mf
 
 LIMITS = {"entries": 64, "expanded": 64 * 1024**2, "entry_bytes": 16 * 1024**2, "ratio": 100}
@@ -167,3 +167,21 @@ def test_cached_3mf_components_still_obey_depth_limit():
     data = component_model(33, 1)
     with pytest.raises(InvalidModel):
         inspect(io.BytesIO(data), len(data), LIMITS)
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        b"<model " + b" " * 65536 + b"/>",
+        b"<model " + b" ".join(f'a{i}="x"'.encode() for i in range(65)) + b"/>",
+    ],
+)
+def test_xml_limits_apply_before_tree_parsing(
+    markup: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unexpected_parser(*args: object, **kwargs: object) -> None:
+        pytest.fail("over-budget markup reached the XML parser")
+
+    monkeypatch.setattr("app.intake.validation.ET.iterparse", unexpected_parser)
+    with pytest.raises(InvalidModel, match="archive_xml_limit"):
+        xml(markup, "urn:test", "model")

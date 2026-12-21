@@ -143,6 +143,13 @@ def validate_obj(handle: BinaryIO) -> dict[str, Any]:
 def xml(data: bytes, namespace: str, name: str) -> ET.Element:
     if b"\x00" in data or b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
         raise InvalidModel("unsafe_archive_xml")
+    # Bound work before Expat builds attribute tables. A start event fires
+    # only after the entire tag has been parsed. The restricted 3MF subset
+    # needs short markup and few attributes. Count even quoted '=' signs
+    # conservatively, including any text before the next markup boundary.
+    for span in re.finditer(rb"<[^<]*", data):
+        if span.end() - span.start() > 65536 or data.count(b"=", *span.span()) > 64:
+            raise InvalidModel("archive_xml_limit")
     text = data.decode("utf-8-sig", errors="strict")
     declaration = re.match(r'\s*<\?xml[^?]*encoding=[\'"]([^\'"]+)', text, re.I)
     if declaration and declaration[1].lower() not in {"utf-8", "utf8"}:

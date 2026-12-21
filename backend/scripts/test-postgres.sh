@@ -17,17 +17,21 @@ cleanup() {
 }
 trap cleanup EXIT
 
+task_image="$(docker_local build --quiet -f "$task_repository/staging/Dockerfile.postgres" "$task_repository/staging")"
 task_container_id="$(docker_local run --detach \
+  --cap-drop=ALL --security-opt=no-new-privileges \
+  --tmpfs /run/postgresql:uid=70,gid=70,mode=0700,size=8m \
+  --tmpfs /var/lib/postgresql/data:uid=70,gid=70,mode=0700,size=1024m \
   --label 3dps.task=m02-disposable-tests \
   --publish 127.0.0.1::5432 \
   --env POSTGRES_USER=3dps_test \
   --env POSTGRES_PASSWORD=m02-disposable-test-only \
   --env POSTGRES_DB=3dps_test_auth \
-  postgres:16-bookworm@sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9)"
+  "$task_image")"
 
 task_ready=false
 for task_attempt in {1..30}; do
-  if docker_local exec "$task_container_id" pg_isready -U 3dps_test -d 3dps_test_auth >/dev/null; then
+  if docker_local exec "$task_container_id" pg_isready -h 127.0.0.1 -U 3dps_test -d 3dps_test_auth >/dev/null; then
     task_ready=true
     break
   fi

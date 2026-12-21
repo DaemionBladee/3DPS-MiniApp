@@ -141,7 +141,7 @@ See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPO
 
 ### M14 — Security, reliability and end-to-end staging audit
 
-[Audit and recovery guide](STAGING_AUDIT.md) · [Initial audit](M14_IMPLEMENTATION_REPORT.md) · [Remediation and outstanding checks](M14_HEADLESS.md)
+[Audit and recovery guide](STAGING_AUDIT.md) · [Initial audit](M14_IMPLEMENTATION_REPORT.md) · [Remediation and outstanding checks](M14_RELEASE_CHECKS.md)
 
 **Dependencies:** M02–M13  
 **Deliverables:** Threat model; upload and parser hardening; disposable CI/Compose integration-staging setup for restoration and E2E tests; RBAC/IDOR/CSRF/session tests; dependency scans; rate limiting; audit log coverage; backup/restore drills; load tests; migrations from prior versions; log/metrics/alerting; Telegram client regression testing.  

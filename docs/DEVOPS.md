@@ -2,7 +2,7 @@
 
 For isolated simulation tests start with the [M14 staging runbook](STAGING_AUDIT.md).
 It covers CI, image review, recovery, private storage and operational signals.
-[The audit record](M14_HEADLESS.md) distinguishes local checks from
+[The audit record](M14_RELEASE_CHECKS.md) distinguishes local checks from
 hosting and device gates. Do not use the development Compose database or a real
 bot for recovery tests.
 
