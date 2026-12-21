@@ -8,6 +8,20 @@ export type Schema = components['schemas']
 type Path = `/${string}`
 export const home = (owner: boolean) => (owner ? '/owner' : '/app')
 
+export const resourceId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
+
+// API-provided links must belong to this workspace and a known resource page.
+export function deskPath(path: string, owner: boolean): string | undefined {
+  if (owner && path === '/owner/inventory?low=true') return path
+  if (typeof path !== 'string') return
+  const parts = path.split('/')
+  const [, , page, id] = parts
+  if (parts.length !== 4 || !path.startsWith(home(owner) + '/') || !id || !resourceId.test(id)) return
+  const pages = ['orders', 'quotations', 'design-requests', 'requests', 'support']
+  if (owner) pages.push('jobs', 'work')
+  if (page && pages.includes(page)) return path
+}
+
 export function useDesk<T>(path: Path) {
   const { session } = useAuth()
   return useQuery({

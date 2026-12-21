@@ -138,3 +138,32 @@ def test_archive_symlinks_duplicates_and_crc_failures() -> None:
     broken = three_mf()[:-10]
     with pytest.raises((InvalidModel, zipfile.BadZipFile)):
         inspect(io.BytesIO(broken), len(broken), LIMITS)
+
+
+def component_model(levels: int, copies: int, builds: int = 1) -> bytes:
+    objects = []
+    for index in range(1, levels + 1):
+        child = f'<component objectid="{index}"/>'
+        objects.append(
+            f'<object id="{index + 1}"><components>{child * copies}</components></object>'
+        )
+    item = f'<item objectid="{levels + 1}"/>' * builds
+    model = (
+        MODEL_XML.split(b"</resources>")[0]
+        + ("".join(objects) + f"</resources><build>{item}</build></model>").encode()
+    )
+    return three_mf({"[Content_Types].xml": TYPES, "_rels/.rels": RELS, "3D/3dmodel.model": model})
+
+
+def test_shared_3mf_components_are_counted_at_each_use():
+    valid = component_model(2, 2, 2)
+    assert inspect(io.BytesIO(valid), len(valid), LIMITS)["format"] == "3mf"
+    for data in (component_model(17, 2), component_model(16, 2, 2)):
+        with pytest.raises(InvalidModel, match="model_complexity_limit"):
+            inspect(io.BytesIO(data), len(data), LIMITS)
+
+
+def test_cached_3mf_components_still_obey_depth_limit():
+    data = component_model(33, 1)
+    with pytest.raises(InvalidModel):
+        inspect(io.BytesIO(data), len(data), LIMITS)

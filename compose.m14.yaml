@@ -1,0 +1,17 @@
+name: 3dps-m14
+services:
+  postgres:
+    image: postgres:16-bookworm@sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9
+    environment:
+      POSTGRES_USER: 3dps_test
+      POSTGRES_DB: 3dps_test_m14
+      POSTGRES_PASSWORD: ${M14_TEST_PASSWORD:?Set a fresh disposable test password}
+    ports: ['127.0.0.1:55467:5432']
+    tmpfs:
+      - /var/lib/postgresql/data:size=1073741824,mode=0700
+    command: ["postgres", "-c", "max_wal_size=128MB", "-c", "min_wal_size=32MB"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "3dps_test", "-d", "3dps_test_m14"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

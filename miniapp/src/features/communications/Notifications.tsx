@@ -15,7 +15,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState, LoadingState, ErrorState } from '../../components/ui/States'
 import { format } from '../../lib/datetime'
 import { Header, Pager } from './shared'
-import { home, type Schema, useDecision, useDesk } from './desk'
+import { deskPath, home, type Schema, useDecision, useDesk } from './desk'
 
 const categories = {
   quotations: { label: 'Quotes & scope', icon: FileText },
@@ -148,9 +148,9 @@ export default function Notifications({ owner }: { owner: boolean }) {
   const cache = useQueryClient()
   const d = useDecision()
   const data = q.data
-  function open(n: Schema['Notice']) {
+  function open(n: Schema['Notice'], target: string) {
     const go = () => {
-      void navigate(n.path)
+      void navigate(target)
     }
     if (n.unread) void d.post(`/notifications/${n.id}/read`, {}, go)
     else go()
@@ -202,13 +202,14 @@ export default function Notifications({ owner }: { owner: boolean }) {
             )}
             {data.items.map((n) => {
               const Icon = categories[n.category].icon
-              const reference = n.path.match(/\/([a-f0-9]{8})-[a-f0-9-]{27}$/i)?.[1]
+              const target = deskPath(n.path, owner)
+              const reference = target?.match(/\/([a-f0-9]{8})-[a-f0-9-]{27}$/i)?.[1]
               return (
                 <button
                   className="desk-row"
                   key={n.id}
-                  disabled={d.busy}
-                  onClick={() => open(n)}
+                  disabled={d.busy || !target}
+                  onClick={() => target && open(n, target)}
                   data-unread={n.unread}
                 >
                   <span className="desk-symbol">
@@ -221,9 +222,11 @@ export default function Notifications({ owner }: { owner: boolean }) {
                     </small>
                     <strong>{n.title}</strong>
                     <small>
-                      {reference
-                        ? categories[n.category].label + ' · #' + reference
-                        : 'Inventory · Low stock'}
+                      {!target
+                        ? 'Link unavailable'
+                        : reference
+                          ? categories[n.category].label + ' · #' + reference
+                          : 'Inventory · Low stock'}
                     </small>
                   </span>
                   {n.unread ? <span className="desk-dot" aria-label="Unread" /> : <ChevronRight size={16} />}

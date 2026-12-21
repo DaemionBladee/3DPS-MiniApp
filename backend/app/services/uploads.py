@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 import unicodedata
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -38,6 +39,8 @@ QUOTA_LOCK = 340044004
 
 def file_name(encoded: str, purpose: str = "model") -> str:
     try:
+        if not encoded.isascii() or re.search(r"%(?![0-9a-fA-F]{2})", encoded):
+            raise ValueError
         name = unicodedata.normalize(
             "NFC", unquote_to_bytes(encoded).decode("utf-8", errors="strict")
         )
@@ -50,6 +53,11 @@ def file_name(encoded: str, purpose: str = "model") -> str:
             for character in name
         )
         or name.startswith(".")
+        or name != name.strip()
+        or "\u2028" in name
+        or "\u2029" in name
+        or not name.rpartition(".")[0].strip()
+        or re.fullmatch(r"(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])", name.split(".")[0].rstrip())
     ):
         raise AuthError(422, "invalid_file_name", "Use a plain model filename without paths.")
     extensions = (

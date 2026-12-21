@@ -7,6 +7,37 @@ Read the [trust boundaries and recovery runbook](STAGING_AUDIT.md) and
 promotion for critical image findings, high worker findings or missing cgroup evidence.
 The simulation environment never opts into real transactions or device control.
 
+## Input validation and output encoding
+
+The API checks the [wire format](API_CONTRACTS.md#command-validation) before
+Pydantic validates the command. Owner reasons, design deliverables and release
+notes must meet their minimum lengths after trimming. Telegram profile names
+must be single-line. Text validation blocks explicit bidirectional overrides and
+isolates while preserving normal multilingual text and emoji.
+
+React renders message bodies, names and proof text as text nodes. Store the
+original text and let the renderer escape each output context. Support messages
+use automatic text direction and names are isolated from adjacent labels.
+Notification and support links accept only known destinations for the current
+role. Backend authorization still applies on every resource. The production
+build restricts script execution to the same origin and the Telegram SDK.
+The [loopback Caddy gateway](../deploy/caddy/Caddyfile) restricts framing to the
+same origin and named Telegram Web origins. Verify this policy on supported
+clients before hosting. The API disallows all framing.
+
+Private downloads use an encoded UTF-8 attachment name and a fixed ASCII
+fallback. API responses disable MIME sniffing, caching and cross-origin resource
+use. The client verifies media types before creating a blob URL. Only validated
+file extensions are eligible for browser downloads.
+
+Receipt decoding runs in a separate process with cleared environment, closed
+inherited descriptors and CPU, memory and wall-time limits. Only a bounded JPEG
+re-encoded from the image pixels is stored. The subprocess shares the API host's
+filesystem and network namespaces. A default-deny Linux seccomp filter prevents
+opening additional files, making sockets, starting children or executing programs
+before any untrusted bytes are decoded. Failure to load the filter stops parsing.
+A target-host isolation review is still required.
+
 ## M05 design file and approval boundary
 
 Design attachments reuse M04 reservations, quotas, quarantine, checksums, recovery
@@ -25,10 +56,10 @@ Implemented security includes M02 verified Telegram sessions, M03 resource
 permissions and M04 private uploads. See [AUTHENTICATION.md](AUTHENTICATION.md),
 [PRINTING_INTAKE.md](PRINTING_INTAKE.md) and ADRs 0002–0004. Uploads are not
 public/static assets. Structural validation runs with cleared environment,
-closed inherited descriptors and resource limits; this is not a full OS sandbox.
-The M06 worker and M14 probes check separate native execution restrictions.
-M09–M13 implement simulation workflows. Public release requires the remaining
-isolation, supply chain and client checks recorded in the M14 report.
+closed inherited descriptors, resource limits and the same syscall restrictions
+as receipt parsing. The API validates the child response against the requested
+format family, exact MIME, fixed diagnostics and bounded metadata. See the
+[M14 audit](M14_IMPLEMENTATION_REPORT.md) for release blockers and test coverage.
 
 ## Primary risks
 - Forged Telegram identity; stolen Telegram session; owner impersonation.

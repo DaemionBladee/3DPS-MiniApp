@@ -11,13 +11,14 @@ import zipfile
 from uuid import uuid4
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
 from app.intake.storage import LocalPrivateStorage
 from app.intake.validation import InvalidModel, inspect
 from tests.api_helpers import command, headers
 from tests.model_fixtures import MODEL_XML, RELS, TYPES, three_mf
-from tests.signing import OWNER_ID
+from tests.signing import ORIGIN, OWNER_ID
 from tests.test_model_validation import LIMITS
 
 
@@ -29,9 +30,15 @@ async def test_authenticated_surface_and_csrf(client, app):
         if path not in {"/api/v1/auth/telegram", "/api/v1/health"}
         for method in methods
     ]
-    for method, path in operations:
-        response = await client.request(method, path)
-        assert response.status_code == 401, (method, path, response.status_code)
+    # Keep the anonymous route sweep independent of the signed-in peer's burst budget.
+    async with AsyncClient(
+        transport=ASGITransport(app=app, client=("192.0.2.15", 12345)),
+        base_url=ORIGIN,
+        headers={"Origin": ORIGIN},
+    ) as anonymous:
+        for method, path in operations:
+            response = await anonymous.request(method, path)
+            assert response.status_code == 401, (method, path, response.status_code)
     await headers(client)
     for method, path in operations:
         if method != "GET":

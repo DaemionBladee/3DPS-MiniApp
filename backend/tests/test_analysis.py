@@ -282,6 +282,20 @@ async def test_owner_retry_is_idempotent_and_budgeted(client, app, sandbox):
     auth = await headers(client)
     data = await submitted(client, auth)
     await process_one(app.state.session_factory, app.state.storage, sandbox, "worker")
+    await concurrent_owner_retry(client, app, data)
+
+
+async def test_failed_owner_retry_is_idempotent_and_budgeted(client, app, registry):
+    auth = await headers(client)
+    data = await submitted(client, auth)
+    job = await claim(app.state.session_factory, "worker")
+    assert job is not None
+    await started(app.state.session_factory, job)
+    await failed(app.state.session_factory, job, "malformed_geometry")
+    await concurrent_owner_retry(client, app, data)
+
+
+async def concurrent_owner_retry(client, app, data):
     rid = data["request"]["id"]
     tid = data["tasks"][0]["id"]
     owner_auth = await headers(client, OWNER_ID)

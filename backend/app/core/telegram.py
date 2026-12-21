@@ -6,10 +6,10 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
 from urllib.parse import unquote_plus
 
 from app.core.errors import AuthError
+from app.core.inputs import unique_object, validate_text
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,15 +23,6 @@ class VerifiedTelegramUser:
 
 def _invalid() -> AuthError:
     return AuthError(401, "invalid_telegram_data", "Telegram authentication is invalid or expired.")
-
-
-def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("Duplicate JSON key")
-        result[key] = value
-    return result
 
 
 def verify_init_data(
@@ -80,7 +71,7 @@ def verify_init_data(
         digest = hmac.new(secret, data_check_string.encode("utf-8"), hashlib.sha256).digest()
         if not hmac.compare_digest(digest, bytes.fromhex(supplied_hash)):
             raise ValueError
-        user = json.loads(user_raw, object_pairs_hook=_unique_json_object)
+        user = json.loads(user_raw, object_pairs_hook=unique_object)
         if not isinstance(user, dict):
             raise ValueError
         telegram_id = user.get("id")
@@ -100,8 +91,8 @@ def verify_init_data(
             raise ValueError
         for name in (first_name, last_name, username):
             if name is not None:
-                name.encode("utf-8", errors="strict")
-                if any(character in name for character in ("\x00", "\r", "\n")):
+                validate_text(name)
+                if any(character in name for character in ("\t", "\r", "\n", "\u2028", "\u2029")):
                     raise ValueError
         return VerifiedTelegramUser(
             telegram_id=telegram_id,

@@ -58,9 +58,18 @@ class DesignScope(BusinessInput):
 
 
 class ScopeCommand(VersionCommand):
+    @field_validator("scope")
+    @classmethod
+    def require_deliverables(cls, value: DesignScope) -> DesignScope:
+        if len(value.deliverables.strip()) < 3:
+            raise ValueError("Describe the deliverables")
+        return value
+
     @field_validator("reason")
     @classmethod
     def safe_text(cls, value: str) -> str:
+        if len(value.strip()) < 3:
+            raise ValueError("Provide a description")
         return CreateRequest.safe_notes(value)
 
     scope: DesignScope
@@ -75,6 +84,8 @@ class PublishProof(VersionCommand):
     @field_validator("release_notes")
     @classmethod
     def safe_text(cls, value: str) -> str:
+        if len(value.strip()) < 3:
+            raise ValueError("Provide a description")
         return CreateRequest.safe_notes(value)
 
     preview_file_id: ApiUUID

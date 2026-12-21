@@ -1,0 +1,63 @@
+{
+    "analyzer_version": "3dps-geometry-1",
+    "engine_version": "2.9.2+UNKNOWN",
+    "estimate": {
+        "canonical_gcode_sha256": "6476b4a1640d570b9302971be749c1f291a0373bfdae7bce034c72d03ae1bdcb",
+        "filament_g": 3.7,
+        "gcode_bytes": 154151,
+        "gcode_sha256": "f3283d91aaa85ca2c6bc1b62e76b8b8784a7ef5f1a103da951ac37cb9347e9d5",
+        "print_seconds": 1160,
+        "support_estimate_available": false,
+        "support_g": null
+    },
+    "executable_sha256": "7beaf8cc8861dcb97803da73222bdee358992e02c13a8e2b6212ae4809c121d2",
+    "geometry": {
+        "boundary_edges": 0,
+        "build_volume_compatible": true,
+        "component_count": 1,
+        "declared_unit": null,
+        "degenerate_faces": 0,
+        "dimensions_mm": {
+            "x": 20.0,
+            "y": 20.0,
+            "z": 20.0
+        },
+        "duplicate_faces": 0,
+        "format": "stl",
+        "nonmanifold_edges": 0,
+        "object_count": 1,
+        "review_reasons": [],
+        "triangle_count": 12,
+        "unit_key": "mm",
+        "volume_mm3": 7999.999999999999,
+        "warnings": [
+            "self_intersections_not_checked",
+            "simulation_only",
+            "uncalibrated_virtual_profile"
+        ],
+        "watertight": true,
+        "winding_errors": 0
+    },
+    "input_sha256": "b4ac2cec99e76dd479786e164a666472090b721867db9beaa4c366785d834fcb",
+    "outcome": "estimated",
+    "profile_sha256": "c171e39cfc78c61bae49c4576ab639b7b096316794b4299e66d0e9c71860909e",
+    "sandbox": {
+        "cap_eff": "0000000000000000",
+        "cpu_limit": 60,
+        "file_limit": 67108864,
+        "forbidden_environment": [],
+        "gid": 10001,
+        "input_readonly": true,
+        "memory_limit": 805306368,
+        "network_devices": [
+            "lo"
+        ],
+        "no_new_privs": "1",
+        "pid_limit": 32,
+        "root_readonly": true,
+        "seccomp": "2",
+        "uid": 10001,
+        "work_bytes": 134217728
+    },
+    "worker_image": "sha256:3df1bcc1d7ebf769a7358c0072032b479a0028e6ecf0b5c72d4e109a90f60c57"
+}

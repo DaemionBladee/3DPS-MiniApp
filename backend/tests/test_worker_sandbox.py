@@ -7,7 +7,7 @@ import pytest
 from worker.geometry import GeometryError, analyze
 
 from app.analysis.profile_config import canonical_hash, configuration, validate_profile
-from app.analysis.sandbox import SandboxFailure, command, container_arguments
+from app.analysis.sandbox import command, container_arguments
 from app.intake.validation import InvalidModel, inspect
 from tests.analysis_fixtures import cube
 from tests.model_fixtures import MODEL_XML, RELS, TYPES, three_mf
@@ -63,8 +63,8 @@ async def test_actual_kernel_cpu_limit_kills_worker():
     image = os.environ.get("M06_TEST_WORKER_IMAGE")
     if not image:
         pytest.skip("Requires real immutable worker image")
-    with pytest.raises(SandboxFailure, match="worker_crashed"):
-        await command("run", "--rm", *container_arguments(image), "--probe=cpu", timeout=75)
+    # SIGKILL at the hard CPU limit. A Docker startup failure (125) must fail this test.
+    await command("run", "--rm", *container_arguments(image), "--probe=cpu", timeout=75, expected_exit=137)
 
 
 @pytest.mark.parametrize(

@@ -26,7 +26,9 @@ class SandboxFailure(Exception):
         super().__init__(code)
 
 
-async def command(*args: str, timeout: float = 20, limit: int = 32768) -> bytes:
+async def command(
+    *args: str, timeout: float = 20, limit: int = 32768, expected_exit: int = 0
+) -> bytes:
     environment = {
         k: v
         for k, v in os.environ.items()
@@ -65,7 +67,7 @@ async def command(*args: str, timeout: float = 20, limit: int = 32768) -> bytes:
             stdout, _ = await asyncio.gather(
                 read(process.stdout, limit), read(process.stderr, 4096)
             )
-            if await process.wait() != 0:
+            if await process.wait() != expected_exit:
                 raise SandboxFailure("worker_crashed")
             return stdout
     except TimeoutError:

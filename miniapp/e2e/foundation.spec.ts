@@ -164,3 +164,22 @@ test('mobile service picker opens the selected form without accessing private re
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(requests).toEqual([])
 })
+
+test('production allows the Telegram SDK and blocks inline scripts', async ({ page }) => {
+  let sdkLoaded = false
+  await page.route('https://telegram.org/js/telegram-web-app.js*', async route => {
+    sdkLoaded = true
+    await route.fulfill({ contentType: 'application/javascript', body: '' })
+  })
+  await page.goto('http://127.0.0.1:4173/app')
+  await expect(page.getByRole('heading', { name: 'Open in Telegram' })).toBeVisible()
+  expect(sdkLoaded).toBe(true)
+  const blocked = await page.evaluate(() => {
+    const probe = document.createElement('script')
+    probe.textContent = "document.documentElement.dataset.inlineScript = 'ran'"
+    document.head.appendChild(probe)
+    probe.remove()
+    return !document.documentElement.hasAttribute('data-inline-script')
+  })
+  expect(blocked).toBe(true)
+})

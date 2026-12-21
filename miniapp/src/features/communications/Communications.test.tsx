@@ -1,11 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../app/query-client'
 import { AuthContext, type AuthContextValue } from '../auth/context'
 import Notifications from './Notifications'
 import Reports from './Reports'
+import Support from './Support'
+import { deskPath } from './desk'
 
 const fetcher = vi.fn<typeof fetch>()
 const prefs = { quotations: true, support: true, orders: true, production: true, version: 1 }
@@ -14,7 +16,7 @@ beforeEach(() => {
   fetcher.mockReset()
   vi.stubGlobal('fetch', fetcher)
 })
-function mount(owner: boolean, reports = false) {
+function mount(owner: boolean, reports = false, thread?: string) {
   const auth: AuthContextValue = {
     status: 'authenticated',
     session: {
@@ -31,7 +33,12 @@ function mount(owner: boolean, reports = false) {
   render(
     <QueryClientProvider client={createQueryClient()}>
       <AuthContext.Provider value={auth}>
-        <MemoryRouter>{reports ? <Reports /> : <Notifications owner={owner} />}</MemoryRouter>
+        <MemoryRouter initialEntries={[thread ? '/owner/support/' + thread : '/']}>
+          <Routes>
+            <Route path="/" element={reports ? <Reports /> : <Notifications owner={owner} />} />
+            <Route path="/owner/support/:requestId" element={<Support owner={owner} />} />
+          </Routes>
+        </MemoryRouter>
       </AuthContext.Provider>
     </QueryClientProvider>,
   )
@@ -131,4 +138,60 @@ it('keeps distinct currencies and exact decimals for large credits and refund-on
   expect(screen.getByText('9,007,199,254,740,993')).toBeVisible()
   expect(screen.getAllByText(/Net receipts ·/)).toHaveLength(2)
   expect(fetcher.mock.calls[0]?.[0]).toBe('/api/v1/owner/reports/summary?mode=live&days=30')
+})
+
+const id = '00000000-0000-4000-8000-000000000123'
+it('renders the customer and message as literal text and omits untrusted links', async () => {
+  const customer = 'Rin <em>Admin</em>'
+  const body = '<img src="broken"> & "quoted" <b>message</b>'
+  fetcher.mockResolvedValue(
+    Response.json({
+      topic: { id, customer, stage: 'design', state: 'owner', version: 1, path: '//example.org' },
+      messages: [{ body, sequence: 1, author_role: 'customer', created_at: '2026-01-01T00:00:00Z' }],
+    }),
+  )
+  mount(true, false, id)
+  expect(await screen.findByText(body)).toBeVisible()
+  expect(screen.getByText(customer)).toBeVisible()
+  expect(document.querySelector('.desk-panel img, .desk-panel em, .desk-bubble b')).toBeNull()
+  expect(screen.queryByRole('link', { name: /View request/ })).toBeNull()
+})
+
+it('only opens known communication destinations for this role', () => {
+  for (const path of [
+    '//example.org/orders/' + id,
+    'https://example.org',
+    '/app/orders/' + id + '?next=elsewhere',
+    '/app/support/%2e%2e',
+    '/app/jobs/' + id,
+    '/owner/orders/' + id,
+    '/owner/inventory?low=true',
+  ])
+    expect(deskPath(path, false)).toBeUndefined()
+  for (const path of ['/owner/inventory?low=true', '/owner/jobs/' + id, '/owner/work/' + id])
+    expect(deskPath(path, true)).toBe(path)
+  expect(deskPath('/app/design-requests/' + id, false)).toBe('/app/design-requests/' + id)
+})
+
+it('does not acknowledge a notice with an invalid destination', async () => {
+  fetcher.mockResolvedValue(
+    Response.json({
+      ...inbox,
+      items: [
+        {
+          id,
+          category: 'orders',
+          title: 'Order update',
+          path: 'https://example.org',
+          unread: true,
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+    }),
+  )
+  mount(false)
+  const link = await screen.findByRole('button', { name: /Order update/ })
+  expect(link).toBeDisabled()
+  fireEvent.click(link)
+  expect(fetcher).toHaveBeenCalledTimes(1)
 })

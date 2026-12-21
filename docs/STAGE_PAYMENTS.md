@@ -49,8 +49,9 @@ can filter by status and see the event history under **Order activity**.
    then tap **Back to form**. You can replace the image or reopen it with
    **View full size**. The screenshot stays on your device until you choose
    **Send for review**. The app prepares a smaller image locally. The server
-   validates a static image of at most four megapixels and 512 KiB and stores
-   a sanitized JPEG privately.
+   accepts a static image up to four megapixels, 8,000 pixels per side and
+   512 KiB. A bounded subprocess removes metadata and returns a JPEG for
+   private storage.
 4. The order shows **Under review**. Reopen **Payment screenshot** from your
    order at any time, including after confirmation. Only you and the owner
    can view this image. If you replace it, the preview shows the newest submission.

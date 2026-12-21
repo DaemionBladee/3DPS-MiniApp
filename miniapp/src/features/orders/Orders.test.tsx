@@ -94,7 +94,7 @@ beforeEach(() => {
 it('keeps unverified customer evidence distinct from a settled transfer', async () => {
   fetcher
     .mockResolvedValueOnce(Response.json({ ...order, actions: [] }))
-    .mockResolvedValueOnce(new Response(new Blob()))
+    .mockResolvedValueOnce(new Response('preview', { headers: { 'Content-Type': 'image/jpeg' } }))
   mount(false)
   expect(await screen.findByText(/Screenshot received/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Download screenshot' })).toBeNull()
@@ -122,8 +122,8 @@ it('does not show a replacement screenshot against an outdated order', async () 
 it('keeps confirmation disabled until an unreadable preview is successfully retried', async () => {
   fetcher
     .mockResolvedValueOnce(Response.json(order))
-    .mockResolvedValueOnce(new Response(new Blob()))
-    .mockResolvedValueOnce(new Response(new Blob()))
+    .mockResolvedValueOnce(new Response('preview', { headers: { 'Content-Type': 'image/jpeg' } }))
+    .mockResolvedValueOnce(new Response('preview', { headers: { 'Content-Type': 'image/jpeg' } }))
   mount(true)
   fireEvent.click(await screen.findByText('Verify transfer'))
   const dialog = within(screen.getByRole('dialog'))
@@ -138,7 +138,7 @@ it('keeps confirmation disabled until an unreadable preview is successfully retr
 it('requires independent owner input and keeps the form open on a mismatched amount', async () => {
   fetcher
     .mockResolvedValueOnce(Response.json(order))
-    .mockResolvedValueOnce(new Response(new Blob()))
+    .mockResolvedValueOnce(new Response('preview', { headers: { 'Content-Type': 'image/jpeg' } }))
     .mockResolvedValueOnce(Response.json({ code: 'amount_mismatch' }, { status: 409 }))
   mount(true)
   fireEvent.click(await screen.findByText('Verify transfer'))
@@ -290,7 +290,7 @@ it('labels rejected proof and requests a correction without asking for another t
         ],
       }),
     )
-    .mockResolvedValueOnce(new Response(new Blob()))
+    .mockResolvedValueOnce(new Response('preview', { headers: { 'Content-Type': 'image/jpeg' } }))
   mount(false)
   expect(await screen.findByText('Previous submission')).toBeVisible()
   expect(screen.getByText(/Do not repeat the transfer/)).toBeVisible()
@@ -311,7 +311,7 @@ it('keeps the checkout steps out of a paid order on hold', async () => {
         history: [{ action: 'settlement_held', version: 3, created_at: order.updated_at }],
       }),
     )
-    .mockResolvedValueOnce(new Response(new Blob()))
+    .mockResolvedValueOnce(new Response('preview', { headers: { 'Content-Type': 'image/jpeg' } }))
   mount(false)
   expect(await screen.findByText('On hold')).toBeVisible()
   expect(screen.getByText(/credit was recorded/)).toBeVisible()

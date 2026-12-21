@@ -15,6 +15,29 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      {
+        name: 'production-content-security-policy',
+        apply: 'build',
+        transformIndexHtml() {
+          return [{
+            tag: 'meta',
+            injectTo: 'head-prepend',
+            attrs: {
+              'http-equiv': 'Content-Security-Policy',
+              content: [
+                "default-src 'self'",
+                "script-src 'self' https://telegram.org/js/telegram-web-app.js",
+                "style-src 'self' 'unsafe-inline'",
+                "img-src 'self' blob: data:",
+                "object-src 'none'",
+                "base-uri 'none'",
+                "form-action 'self'",
+                "frame-src 'none'",
+              ].join('; '),
+            },
+          }]
+        },
+      },
       tailwindcss(),
       {
         name: 'exclude-development-telegram-mock',

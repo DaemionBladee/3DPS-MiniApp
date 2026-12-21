@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest } from './client'
+import { apiDownload, ApiError, apiPrivateBlob, apiRequest } from './client'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -28,6 +28,9 @@ describe('same-origin API transport', () => {
     '/%2e%2e/auth',
     '/%2e./auth',
     '/files%2f..',
+    '/files/%252e%252e/auth',
+    '/files/%3fdownload',
+    '/requests?search=%gg',
     '/x\\..\\auth',
     '/health#fragment',
   ])('rejects origin/path escape %s before fetching', async (path) => {
@@ -191,3 +194,36 @@ describe('same-origin API transport', () => {
     await expect(apiRequest('/health', { signal: controller.signal })).rejects.toBe(error)
   })
 })
+
+it('keeps encoded separators in search data and validates the full JSON media type', async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(new Response('{}', { headers: { 'Content-Type': 'application/jsonp' } }))
+  vi.stubGlobal('fetch', fetcher)
+  await expect(apiRequest('/owner/inventory?search=A%2FB%26C')).rejects.toMatchObject({
+    code: 'invalid_response',
+  })
+  expect(fetcher.mock.calls[0]?.[0]).toBe('/api/v1/owner/inventory?search=A%2FB%26C')
+})
+
+it.each([
+  ['/files/id/download', 'text/html'],
+  ['/files/id/download', 'image/svg+xml'],
+  ['/owner/orders/id/receipt?version=3', 'application/octet-stream'],
+  ['/orders/id/receipt', 'image/jpeg-other'],
+])('rejects unexpected media for %s before creating a blob', async (path, type) => {
+  const response = new Response('unexpected', { headers: { 'Content-Type': type } })
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
+  await expect(apiPrivateBlob(path as `/${string}`)).rejects.toMatchObject({ code: 'invalid_response' })
+  expect(response.bodyUsed).toBe(false)
+})
+
+it.each(['../model.stl', 'model.stl.html', 'name\u202etxt.obj', 'a\nb.png'])(
+  'rejects an unsafe suggested download name %s',
+  async (name) => {
+    const fetcher = vi.fn()
+    vi.stubGlobal('fetch', fetcher)
+    await expect(apiDownload('/files/id/download', name)).rejects.toMatchObject({ code: 'invalid_filename' })
+    expect(fetcher).not.toHaveBeenCalled()
+  },
+)

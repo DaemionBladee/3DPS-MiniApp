@@ -1,15 +1,11 @@
 """Versioned stage commands. The UI and writes share the same action guards."""
 
-import asyncio
-import base64
 import hashlib
-import io
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -42,6 +38,7 @@ from app.database.payment_models import (
 from app.database.pricing_models import PricingEstimate
 from app.database.production_models import Run
 from app.database.quotation_models import Quotation
+from app.intake.receipt import sanitize_receipt
 from app.pricing.configuration import configuration_lock
 from app.services import bank_accounts, capacity, simulation_holds
 from app.services.auth import Principal
@@ -58,33 +55,6 @@ def normalized(value: str) -> str:
     if len(result) < 6:
         raise AuthError(422, "invalid_reference", "Enter at least six letters or digits.")
     return result
-
-
-def sanitize_receipt(encoded: str) -> bytes:
-    try:
-        raw = base64.b64decode(encoded, validate=True)
-        with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG"]) as image:
-            if (
-                len(raw) > 524288
-                or image.width * image.height > 4000000
-                or getattr(image, "is_animated", False)
-            ):
-                raise ValueError
-            output = io.BytesIO()
-            image.convert("RGB").save(output, format="JPEG", quality=85)
-            if output.tell() > 524288:
-                raise ValueError
-            return output.getvalue()
-    except (
-        OSError,
-        ValueError,
-        Image.DecompressionBombError,
-        Image.DecompressionBombWarning,
-        SyntaxError,
-    ) as error:
-        raise AuthError(
-            422, "invalid_receipt", "Use a smaller PNG or JPEG test receipt."
-        ) from error
 
 
 @dataclass
@@ -200,7 +170,7 @@ async def checkout(
         return None
     if not s.assigned:
         raise conflict()
-    receipt = await asyncio.to_thread(sanitize_receipt, body.receipt_base64)
+    receipt = await sanitize_receipt(body.receipt_base64)
     now = await clock(db)
     if p.due_at <= now or (o.stage == "printing" and (not s.hold or s.hold.expires_at <= now)):
         raise conflict("expired_hold", "Refresh the reservation before submitting proof.")

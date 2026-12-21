@@ -54,6 +54,23 @@ React types are `miniapp/src/lib/api/schema.d.ts`. The exact M04 wire contract,
 including raw binary upload headers, is in [PRINTING_INTAKE.md](PRINTING_INTAKE.md).
 The future design, quotation, payment and production routes below remain plans.
 
+## Command validation
+
+Send nonempty commands as UTF-8 JSON objects with a single `Content-Type: application/json`.
+Ambiguous or malformed Content-Length headers return 400. A declared JSON
+length must agree with the received bytes. The API allows 15 seconds to receive
+the command body, then returns 408. It counts bytes across chunks and returns
+413 above 32,768 bytes. Only
+`POST /orders/{rid}/checkout` allows up to 710,000 bytes for a base64 receipt.
+The two raw file upload routes use their own streaming quotas and require
+`application/octet-stream`. Unsupported or repeated media types return 415.
+
+Use each query parameter, idempotency key and upload header once. The API rejects
+duplicate JSON keys, nesting deeper than 32 levels, non-finite numbers, malformed
+UTF-8, lone surrogates and unsafe control characters with 422. Text may contain
+tabs, newlines, literal quotes, ampersands and angle brackets. Clients should use
+the decoded JSON strings directly as text. See [output handling](SECURITY.md#input-validation-and-output-encoding).
+
 ## Cross-cutting conventions
 - Prefix all application routes with `/api/v1` and serve from same HTTPS origin as Mini App.
 - Authentication: server-side Telegram verified `initData` -> secure session cookie. No Telegram bot token in frontend.

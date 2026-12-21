@@ -22,17 +22,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function apiUrl(path: ApiPath): string {
-  // Disallow origin overrides and traversal, including URL-normalized backslashes.
-  if (
-    !/^\/[a-zA-Z0-9][a-zA-Z0-9/_?=&%.,:+-]*$/.test(path) ||
-    /[\\#]/.test(path) ||
-    /(?:^|\/)(?:\.|%2e){1,2}(?:\/|\?|$)/i.test(path) ||
-    /%2f|%5c/i.test(path)
-  ) {
+  // API path segments are route names or identifiers. Only the query may
+  // contain percent-encoded user data, including slashes in search terms.
+  if (!/^\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*(?:\?(?:[a-zA-Z0-9_=&.,:+*-]|%[a-fA-F0-9]{2})*)?$/.test(path)) {
     throw new ApiError('Invalid API path', 0, 'invalid_path')
   }
 
   return `/api/v1${path}`
+}
+
+function mediaType(response: Response) {
+  return response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase()
 }
 
 function responseError(path: ApiPath, status: number, body: unknown): ApiError {
@@ -95,11 +95,11 @@ export async function apiRequest<T = unknown>(path: ApiPath, options: RequestOpt
   if (response.ok && (response.status === 204 || response.status === 205 || method === 'HEAD')) {
     return undefined as T
   }
-  const contentType = response.headers.get('content-type') ?? ''
+  const contentType = mediaType(response)
   let body: unknown
   if (
     method !== 'HEAD' &&
-    (contentType.includes('application/json') || contentType.includes('application/problem+json'))
+    (contentType === 'application/json' || contentType === 'application/problem+json')
   ) {
     try {
       body = await response.json()
@@ -207,10 +207,20 @@ export async function apiPrivateBlob(path: ApiPath): Promise<Blob> {
     }
     throw responseError(path, response.status, body)
   }
+  const expected = path.startsWith('/files/') ? 'application/octet-stream' : 'image/jpeg'
+  if (mediaType(response) !== expected)
+    throw new ApiError('The file response was invalid.', response.status, 'invalid_response')
   return response.blob()
 }
 
 export async function apiDownload(path: ApiPath, name: string): Promise<void> {
+  if (
+    name.length > 200 ||
+    /^[.\s]/u.test(name) ||
+    /[\p{C}\p{Zl}\p{Zp}/\\:]/u.test(name) ||
+    !/\.(?:stl|3mf|obj|png|jpe?g|txt)$/i.test(name)
+  )
+    throw new ApiError('Invalid download name.', 0, 'invalid_filename')
   const url = URL.createObjectURL(await apiPrivateBlob(path))
   const anchor = document.createElement('a')
   anchor.href = url

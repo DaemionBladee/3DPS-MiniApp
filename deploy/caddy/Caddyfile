@@ -1,0 +1,46 @@
+# Loopback integration gateway only. Never provision a public certificate here.
+{
+	admin off
+	skip_install_trust
+	auto_https disable_redirects
+	servers {
+		max_header_size 16KB
+		timeouts {
+			read_header 5s
+			read_body 65s
+			write 100s
+			idle 15s
+		}
+	}
+}
+
+https://127.0.0.1:19443 {
+	bind 127.0.0.1
+	tls internal
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	handle /api/* {
+		# Only API handlers may grant the smaller command and receipt limits.
+		request_body {
+			max_size 26214400
+		}
+		reverse_proxy 127.0.0.1:18002 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 90s
+			}
+		}
+	}
+	handle {
+		root * ./miniapp/dist
+		header {
+			Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://webk.telegram.org https://webz.telegram.org"
+			Cache-Control no-store
+		}
+		try_files {path} /index.html
+		file_server
+	}
+}

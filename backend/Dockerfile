@@ -1,29 +1,32 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
-ENV STORAGE_ROOT=/srv/private_uploads
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/srv/backend:/srv
+FROM python:3.12-slim-trixie@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 AS build
+ENV PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8
+COPY scripts/runtime_root.py /build/
+COPY backend/requirements.txt /build/
+RUN --mount=type=secret,id=proxy_ca \
+    set -eu; \
+    ca=/etc/ssl/certs/ca-certificates.crt; \
+    if [ -f /run/secrets/proxy_ca ]; then ca=/run/secrets/proxy_ca; fi; \
+    apt_secure() { apt-get -o Acquire::http::Proxy="${HTTP_PROXY:-}" -o Acquire::https::Proxy="${HTTPS_PROXY:-}" -o Acquire::https::CaInfo="$ca" -o APT::Update::Error-Mode=any "$@"; }; \
+    apt_secure update -qq; \
+    apt_secure -y --no-install-recommends upgrade; \
+    apt_secure -y --no-install-recommends install binutils libseccomp2; \
+    PIP_CERT="$ca" pip install --only-binary=:all: --target=/runtime/usr/local/lib/python3.12/site-packages --no-cache-dir --no-compile --require-hashes -r /build/requirements.txt; \
+    mkdir -p -m 0700 /private/private_uploads; \
+    python /build/runtime_root.py api /runtime
+
+FROM scratch
+COPY --from=build /runtime/ /
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV STORAGE_ROOT=/srv/private_uploads PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/srv/backend:/srv PATH=/usr/local/bin:/usr/bin:/bin
 WORKDIR /srv/backend
-COPY backend/requirements.txt ./requirements.txt
-# The optional build secret supplies managed-cloud CA trust without putting it
-# in any image layer. Ordinary local builders use the image's normal CA bundle.
-RUN --mount=type=secret,id=proxy_ca \
-    if [ -f /run/secrets/proxy_ca ]; then \
-      PIP_CERT=/run/secrets/proxy_ca pip install --no-cache-dir --require-hashes -r requirements.txt; \
-    else \
-      pip install --no-cache-dir --require-hashes -r requirements.txt; \
-    fi
-RUN useradd --uid 10001 --create-home app && mkdir -p /srv/private_uploads && chown app:app /srv/private_uploads && chmod 700 /srv/private_uploads
-# Include Debian security updates for libraries flagged in the pinned base.
-RUN --mount=type=secret,id=proxy_ca \
-    export DEBIAN_FRONTEND=noninteractive; \
-    apt-get -o Acquire::http::Proxy="$HTTP_PROXY" -o Acquire::https::Proxy="$HTTPS_PROXY" -o Acquire::https::CaInfo=/run/secrets/proxy_ca update -o APT::Update::Error-Mode=any -qq \
-    && apt-get -o Acquire::http::Proxy="$HTTP_PROXY" -o Acquire::https::Proxy="$HTTPS_PROXY" -o Acquire::https::CaInfo=/run/secrets/proxy_ca install --only-upgrade --no-install-recommends -y libc-bin libc6 libzstd1 passwd libssl3t64 login.defs openssl openssl-provider-legacy \
-    && rm -rf /var/lib/apt/lists/*
-COPY --chown=app:app backend/app ./app
-COPY --chown=app:app backend/alembic ./alembic
-COPY --chown=app:app backend/alembic.ini ./alembic.ini
-COPY --chown=app:app backend/scripts/cleanup_uploads.py backend/scripts/check_operations.py ./scripts/
-COPY --chown=app:app telegram_bot /srv/telegram_bot
-USER 10001
+COPY --chmod=u=rwX,go=rX backend/app ./app
+COPY --chmod=u=rwX,go=rX backend/alembic ./alembic
+COPY --chmod=644 backend/alembic.ini ./alembic.ini
+COPY --chmod=644 backend/scripts/cleanup_uploads.py backend/scripts/check_operations.py ./scripts/
+COPY --chmod=u=rwX,go=rX telegram_bot /srv/telegram_bot
+COPY --from=build --chown=10001:10001 /private/ /srv/
+COPY --from=build --chmod=755 /runtime/usr/local/lib/python3.12/site-packages/bin/alembic /usr/local/bin/alembic
+USER 10001:10001
 EXPOSE 8000
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log"]
+CMD ["python", "-m", "uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log", "--limit-concurrency", "64", "--timeout-keep-alive", "5", "--h11-max-incomplete-event-size", "16384"]

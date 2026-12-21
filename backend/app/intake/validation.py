@@ -25,6 +25,7 @@ REL = "http://schemas.openxmlformats.org/package/2006/relationships"
 CONTENT = "http://schemas.openxmlformats.org/package/2006/content-types"
 MODEL_REL = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"
 MAX_LINE = 16384
+MAX_MESH_INSTANCES = 100_000
 
 
 class InvalidModel(ValueError):
@@ -312,7 +313,7 @@ def validate_3mf(handle: BinaryIO, limits: dict[str, int]) -> dict[str, Any]:
     build = model.find(f"{{{CORE}}}build")
     if resources is None or build is None or not len(build):
         raise InvalidModel()
-    objects: dict[int, set[int]] = {}
+    objects: dict[int, list[int]] = {}
     for obj in resources:
         if obj.tag != f"{{{CORE}}}object":
             raise InvalidModel()
@@ -323,7 +324,7 @@ def validate_3mf(handle: BinaryIO, limits: dict[str, int]) -> dict[str, Any]:
         components = obj.find(f"{{{CORE}}}components")
         if (mesh is None) == (components is None):
             raise InvalidModel()
-        references: set[int] = set()
+        references: list[int] = []
         if mesh is not None:
             vertices = mesh.find(f"{{{CORE}}}vertices")
             triangles = mesh.find(f"{{{CORE}}}triangles")
@@ -340,22 +341,43 @@ def validate_3mf(handle: BinaryIO, limits: dict[str, int]) -> dict[str, Any]:
             assert components is not None
             if not len(components):
                 raise InvalidModel()
-            references = {int(component.attrib["objectid"]) for component in components}
+            references = [int(component.attrib["objectid"]) for component in components]
         objects[identity] = references
     if not objects or len(objects) > 1000:
         raise InvalidModel("model_complexity_limit")
 
-    def visit(identity: int, ancestors: set[int]) -> None:
+    # Cache subtree height as well as multiplicity. Reusing a previously checked
+    # component on a deeper path must still enforce the depth limit.
+    summaries: dict[int, tuple[int, int]] = {}
+
+    def visit(identity: int, ancestors: set[int]) -> tuple[int, int]:
         if identity not in objects or identity in ancestors or len(ancestors) > 32:
             raise InvalidModel()
-        for child in objects[identity]:
-            visit(child, ancestors | {identity})
+        if identity not in summaries:
+            children = objects[identity]
+            height, count = 0, 0 if children else 1
+            path = ancestors | {identity}
+            for child in children:
+                child_height, instances = visit(child, path)
+                height = max(height, 1 + child_height)
+                count += instances
+                if count > MAX_MESH_INSTANCES:
+                    raise InvalidModel("model_complexity_limit")
+            summaries[identity] = height, count
+        height, count = summaries[identity]
+        if len(ancestors) + height > 32:
+            raise InvalidModel()
+        return height, count
 
     for identity in objects:
         visit(identity, set())
+    total = 0
     for item in build:
         if item.tag != f"{{{CORE}}}item" or int(item.attrib["objectid"]) not in objects:
             raise InvalidModel()
+        total += summaries[int(item.attrib["objectid"])][1]
+        if total > MAX_MESH_INSTANCES:
+            raise InvalidModel("model_complexity_limit")
     return {"format": "3mf", "mime": "model/3mf", "details": {"declared_unit": units}}
 
 
@@ -374,6 +396,8 @@ def inspect(handle: BinaryIO, size: int, limits: dict[str, int]) -> dict[str, An
 async def validate_file(
     path: Path, limits: dict[str, int], timeout: int, cpu: int, profile: str = "model"
 ) -> dict[str, Any]:
+    from app.intake.isolation import bounded_output
+
     # Isolated Python mode and an allowlisted environment prevent credential/
     # Python startup inheritance. Only trusted stdlib code reads model bytes.
     child = await asyncio.create_subprocess_exec(
@@ -392,19 +416,67 @@ async def validate_file(
         close_fds=True,
     )
     try:
-        output, _ = await asyncio.wait_for(child.communicate(), timeout)
-    except BaseException:
-        if child.returncode is None:
-            child.kill()
-        await child.wait()
-        raise
+        output = await bounded_output(child, 4096, timeout)
+    except ValueError:
+        raise InvalidModel("validation_resource_limit") from None
     if child.returncode != 0 or len(output) > 4096:
         raise InvalidModel("validation_resource_limit")
-    result: dict[str, Any] = json.loads(output)
-    if result.get("error"):
-        raise InvalidModel(result["error"], result.get("status", 422))
-    return result
+    return checked_result(output, profile)
 
+
+def checked_result(output: bytes, profile: str) -> dict[str, Any]:
+    """Treat the child as untrusted, including its errors and metadata."""
+    from app.core.inputs import unique_object
+
+    try:
+        result = json.loads(output.decode("utf-8"), object_pairs_hook=unique_object)
+    except (ValueError, RecursionError):
+        raise InvalidModel() from None
+    if not isinstance(result, dict):
+        raise InvalidModel()
+    if "error" in result:
+        code = result["error"]
+        if not isinstance(code, str):
+            raise InvalidModel()
+        if code in {"external_model_reference", "unsupported_model_content", "unsupported_reference_content"}:
+            raise InvalidModel(code, 415)
+        if code in {
+            "unsafe_archive_xml", "archive_xml_limit", "archive_entry_limit",
+            "unsafe_archive_path", "duplicate_archive_entry", "archive_expansion_limit",
+            "incomplete_3mf", "model_complexity_limit", "invalid_reference_image",
+            "image_complexity_limit", "reference_document_limit",
+        }:
+            raise InvalidModel(code)
+        raise InvalidModel()
+    types = {
+        "model": {"stl": "model/stl", "obj": "model/obj", "3mf": "model/3mf"},
+        "reference": {"txt": "text/plain", "jpeg": "image/jpeg", "png": "image/png"},
+    }.get(profile, {})
+    kind = result.get("format")
+    details = result.get("details")
+    if (
+        set(result) != {"format", "mime", "details"}
+        or not isinstance(kind, str)
+        or kind not in types
+        or result["mime"] != types[kind]
+        or not isinstance(details, dict)
+    ):
+        raise InvalidModel()
+    if kind == "3mf":
+        if set(details) != {"declared_unit"} or details["declared_unit"] not in (
+            "micron", "millimeter", "centimeter", "inch", "foot", "meter"
+        ):
+            raise InvalidModel()
+    elif kind in {"jpeg", "png"}:
+        if (
+            set(details) != {"width", "height"}
+            or any(type(n) is not int or not 0 < n <= 8000 for n in details.values())
+            or details["width"] * details["height"] > 16_000_000
+        ):
+            raise InvalidModel()
+    elif details:
+        raise InvalidModel()
+    return result
 
 
 def inspect_reference(handle: BinaryIO) -> dict[str, Any]:
@@ -453,13 +525,28 @@ def main() -> None:
     resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
+    import codecs
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from app.intake.isolation import confine
+
+    reference = len(sys.argv) > 4 and sys.argv[4] == "reference"
+    if reference:
+        from PIL import Image
+        Image.preinit()
+    else:
+        codecs.lookup("cp437")
+        codecs.lookup("utf-8-sig")
+        ET.fromstring("<root/>")
     try:
         descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)
         with os.fdopen(descriptor, "rb") as handle:
-            if len(sys.argv) > 4 and sys.argv[4] == "reference":
+            size = os.fstat(descriptor).st_size
+            confine()
+            if reference:
                 result = inspect_reference(handle)
             else:
-                result = inspect(handle, os.fstat(handle.fileno()).st_size, json.loads(sys.argv[2]))
+                result = inspect(handle, size, json.loads(sys.argv[2]))
     except InvalidModel as error:
         result = {"error": error.code, "status": error.status}
     except (

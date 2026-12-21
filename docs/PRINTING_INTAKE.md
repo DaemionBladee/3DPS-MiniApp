@@ -126,15 +126,22 @@ model part (`3D/3dmodel.model`) plus standard OPC relationships/content types;
 optional known directories are allowed. Embedded textures, thumbnails, foreign
 extensions and extra model parts are rejected. ZIP paths, symlinks, counts,
 ratios, decompression, XML, units, transforms and object references are checked.
+Component graphs have at most 32 edges per path and 100,000 expanded mesh
+instances. Repeated references and separate build items count toward the total.
+The validator caches each subtree's count and depth. Rebuild the worker image
+when changing the shared validator so both intake and slicing enforce the same checks.
 No archive is extracted. Common slicer project archives may need a clean Core
 3MF export. “Format checked” does not imply scale, watertightness, quality,
 printability, analysis completion or a price.
 
-Validation uses a cleared-environment resource-bounded subprocess, with no
-inherited bot token/DSN/descriptors and no network fetch logic. It shares the
-API container UID/kernel/filesystem/network namespaces. It is **not** a full
-OS security sandbox. Stronger worker/container/VM isolation and adversarial
-hardening remain prerequisites for M06 and public intake release.
+The Linux validation child opens a single read-only input, initializes trusted
+codecs and installs a default-deny libseccomp filter before reading the file.
+It has no inherited application credentials or open database connections.
+It cannot open another file, create a socket, exec or fork. It shares the API
+UID and kernel. Initialization failure rejects the upload. The parent limits
+stdout to 4096 bytes and validates format, MIME and metadata independently.
+Receipts have a separate 512 KiB output cap. Verify the filter on the intended
+host before allowing public uploads.
 
 ## Failure recovery and maintenance
 

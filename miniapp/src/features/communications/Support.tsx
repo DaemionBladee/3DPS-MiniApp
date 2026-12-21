@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { LoadingState, ErrorState, EmptyState } from '../../components/ui/States'
 import { format } from '../../lib/datetime'
 import { Header, Pager } from './shared'
-import { home, useDecision, useDesk, type Schema } from './desk'
+import { deskPath, home, resourceId, useDecision, useDesk, type Schema } from './desk'
 
 type Topic = Schema['Topic']
 function title(t: Topic) {
@@ -73,7 +73,11 @@ function List({ owner }: { owner: boolean }) {
                 <div className="desk-copy">
                   <small>{format(t.updated_at)}</small>
                   <strong>
-                    {t.customer ? t.customer + ' · ' : ''}
+                    {t.customer && (
+                      <>
+                        <bdi>{t.customer}</bdi> ·{' '}
+                      </>
+                    )}
                     {title(t)}
                   </strong>
                   <span className="desk-status">{state(t, owner)}</span>
@@ -102,6 +106,7 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
   const d = useDecision()
   const data = q.data
   const t = data?.topic
+  const target = t && deskPath(t.path, owner)
   function submit(action: 'reply' | 'resolve', version: number) {
     void d.post(path, { action, version, message: action === 'reply' ? draft.trim() : '' }, () => {
       setDraft('')
@@ -127,10 +132,14 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
       ) : (
         <section className="desk-panel desk-pad">
           <div className="desk-line">
-            <strong>{t.customer ?? 'Workshop support'}</strong>
-            <Link to={t.path}>
-              View {t.path.includes('/orders/') ? 'order' : 'request'} <ArrowUpRight size={16} />
-            </Link>
+            <strong>
+              <bdi>{t.customer ?? 'Workshop support'}</bdi>
+            </strong>
+            {target && (
+              <Link to={target}>
+                View {target.includes('/orders/') ? 'order' : 'request'} <ArrowUpRight size={16} />
+              </Link>
+            )}
           </div>
           <small>{state(t, owner)} · Simulation</small>
           {data.older && (
@@ -155,7 +164,7 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
                   <small>
                     {mine ? 'You' : owner ? 'Customer' : 'Workshop'} · {format(entry.created_at)}
                   </small>
-                  {entry.resolved ? <strong>Conversation resolved</strong> : <p>{entry.body}</p>}
+                  {entry.resolved ? <strong>Conversation resolved</strong> : <p dir="auto">{entry.body}</p>}
                 </article>
               )
             })}
@@ -231,6 +240,8 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
 }
 export default function Support({ owner }: { owner: boolean }) {
   const { requestId } = useParams()
+  if (requestId && !resourceId.test(requestId))
+    return <Link to={home(owner) + '/support'}>Return to support</Link>
   return (
     <div className="desk">
       {requestId ? <Thread key={requestId} owner={owner} id={requestId} /> : <List owner={owner} />}

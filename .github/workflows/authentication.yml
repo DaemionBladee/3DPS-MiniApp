@@ -40,11 +40,13 @@ jobs:
         run: |
           docker build --build-arg BUILD_JOBS=2 -f worker/Dockerfile -t 3dps-slicer:m06-ci .
           echo "M06_TEST_WORKER_IMAGE=$(docker image inspect --format '{{.Id}}' 3dps-slicer:m06-ci)" >> "$GITHUB_ENV"
-      - run: uv run --frozen ruff check app alembic tests scripts ../telegram_bot ../worker
+      - run: uv run --frozen ruff check app alembic tests scripts ../telegram_bot ../worker ../scripts/runtime_root.py
         working-directory: backend
-      - run: uv run --frozen mypy app scripts ../telegram_bot ../worker
+      - run: uv run --frozen mypy app scripts ../telegram_bot ../worker ../scripts/runtime_root.py
         working-directory: backend
       - run: uv run --frozen pytest -q
+        env:
+          M14_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         working-directory: backend
       - name: Check migration metadata
         run: uv run --frozen alembic check
@@ -86,6 +88,16 @@ jobs:
 
       - name: Build application container
         run: docker build -f backend/Dockerfile -t 3dps-api:m07-ci .
+      - name: Verify the API trust store and parser dependencies without network access
+        run: |
+          docker run --rm -i --network none --read-only 3dps-api:m07-ci python - <<'PY'
+          import ctypes, os, ssl
+          from pathlib import Path
+          assert os.getuid() == os.getgid() == 10001
+          assert Path("/srv/private_uploads").stat().st_uid == 10001
+          assert ssl.create_default_context().get_ca_certs()
+          ctypes.CDLL("libseccomp.so.2")
+          PY
       - name: Prepare isolated container-test database
         working-directory: backend
         run: |
@@ -135,3 +147,11 @@ jobs:
           docker rm --force 3dps-m07-container-ci 2>/dev/null || true
           docker volume rm 3dps-m07-private-ci 2>/dev/null || true
           rm -f "$RUNNER_TEMP/m07-container.env"
+      - name: Audit locked backend and frontend dependencies
+        run: |
+          (cd backend && uv export --locked --no-emit-project --no-hashes -o "$RUNNER_TEMP/python-lock.txt" >/dev/null)
+          uvx pip-audit==2.10.1 --disable-pip --no-deps -r "$RUNNER_TEMP/python-lock.txt"
+          (cd tools/api-types && npm audit)
+          (cd miniapp && npm audit)
+      - name: Reject high or critical API and slicer image findings
+        run: scripts/scan-images.sh 3dps-api:m07-ci 3dps-slicer:m06-ci

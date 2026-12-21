@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.analysis.cgroups import valid_evidence
 from app.api.business_schemas import BusinessInput
@@ -181,6 +181,14 @@ class RetryTask(BusinessInput):
     expected_version: int = Field(ge=1)
     reason: str = Field(min_length=8, max_length=500)
     profile_id: UUID | None = None
+
+
+    @field_validator("reason")
+    @classmethod
+    def require_reason(cls, value: str) -> str:
+        if len(value.strip()) < 8:
+            raise ValueError("Explain why a retry is needed")
+        return value
 
 
 class RetryResponse(BaseModel):

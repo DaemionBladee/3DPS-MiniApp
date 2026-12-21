@@ -53,7 +53,12 @@ async def upload(
 
 
 async def published(
-    client: AsyncClient, combined: bool = False, with_model: bool = False, *, both: bool = False
+    client: AsyncClient,
+    combined: bool = False,
+    with_model: bool = False,
+    *,
+    both: bool = False,
+    model_bytes: bytes = BINARY_STL,
 ) -> tuple[dict, dict, dict]:
     data, customer, owner = await scoped(client, combined, both=both)
     data, owner = await pay_design(client, data)
@@ -63,7 +68,7 @@ async def published(
     preview = data["working_files"][-1]["id"]
     if combined or with_model:
         model = await upload(
-            client, owner, data, "design_manufacturing", BINARY_STL, "manufacturing.stl"
+            client, owner, data, "design_manufacturing", model_bytes, "manufacturing.stl"
         )
         assert model.status_code == 201, model.text
         data = model.json()
@@ -110,7 +115,11 @@ async def test_design_only_has_zero_print_items_and_private_reference(
 async def test_paid_scope_proof_review_and_combined_printing_lineage(
     client: AsyncClient, app: FastAPI
 ) -> None:
-    data, customer, owner = await published(client, True)
+    await approved_print_stage(client, app, BINARY_STL)
+
+
+async def approved_print_stage(client: AsyncClient, app: FastAPI, model_bytes: bytes) -> str:
+    data, customer, owner = await published(client, True, model_bytes=model_bytes)
     version = data["versions"][-1]
     model = version["manufacturing_file"]
     customer = await headers(client)
@@ -184,6 +193,7 @@ async def test_paid_scope_proof_review_and_combined_printing_lineage(
     assert (await client.get(f"/api/v1/design-projects/{data['id']}")).json()["state"] == "approved"
     async with app.state.session_factory() as db:
         assert await db.scalar(select(func.count()).select_from(ServiceRequest)) == 2
+    return str(printing["id"])
 
 
 async def test_scope_history_and_release_are_exact_and_simulation_only(
