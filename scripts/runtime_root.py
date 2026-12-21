@@ -93,6 +93,14 @@ def assemble(source: Path, target: Path, worker: bool) -> None:
         copy(Path("usr/bin/prusa-slicer"), deb=False)
         for notice in ("LICENSE", "copyright"):
             copy(Path("usr/share/doc/prusa-slicer") / notice, deb=False)
+        # The worker launches Boost with LANG=C.UTF-8. glibc loads these
+        # tables by path, independently of the ELF dependency graph.
+        locale = source / "usr/lib/locale/C.utf8"
+        if not locale.is_dir():
+            raise ValueError("Missing worker UTF-8 locale")
+        for table in locale.rglob("*"):
+            if table.is_file():
+                copy(table.relative_to(source))
         # Dynamic loading by TBB does not produce an ELF NEEDED record.
         copy(lib / "libtbbmalloc.so.2")
         copy(Path("usr/bin/env"))

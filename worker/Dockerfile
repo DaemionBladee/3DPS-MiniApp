@@ -69,6 +69,7 @@ RUN --network=none --mount=type=bind,from=builder,source=/out,target=/engine,rea
     dpkg-query --admindir=/runtime/var/lib/dpkg -W > /runtime/opt/worker/debian-packages.txt
 
 FROM scratch AS worker
+ENV LANG=C.UTF-8
 COPY --from=assemble /runtime/ /
 COPY --chmod=644 worker/*.py /opt/worker/
 COPY --chmod=644 backend/app/analysis/cgroups.py /opt/worker/cgroups.py

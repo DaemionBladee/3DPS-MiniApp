@@ -45,7 +45,9 @@ async def test_actual_sandbox_denies_credentials_network_writes_and_resource_ove
         "--probe=" + mode,
         timeout=75,  # bounded cold-start allowance plus the probe runtime
     )
-    data = json.loads(output)["probe"]
+    result = json.loads(output)
+    assert "probe" in result, result.get("error")
+    data = result["probe"]
     assert data["forbidden_environment"] == [] and data["network_devices"] == ["lo"]
     assert data["uid"] == 10001 and data["root_readonly"] and data["seccomp"] == "2"
     assert data["memory_limit"] == 768 * 1024**2 and data["pid_limit"] == 32
