@@ -6,7 +6,7 @@ cat >> src/CMakeLists.txt <<'CMAKE'
 find_package(NanoSVG REQUIRED)
 target_link_libraries(PrusaSlicer PRIVATE NanoSVG::nanosvg NanoSVG::nanosvgrast)
 CMAKE
-CC=clang CXX=clang++ cmake -G Ninja -S . -B /build \
+CC=clang-22 CXX=clang++-22 cmake -G Ninja -S . -B /build \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.10 \
     -DCMAKE_CXX_FLAGS_RELEASE="-O1 -D_LARGEFILE64_SOURCE -DNDEBUG -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffp-contract=off" \

@@ -34,12 +34,12 @@ jobs:
           node-version-file: miniapp/.node-version
       - run: uv sync --frozen
         working-directory: backend
-      - name: Build application container
-        run: docker build -f backend/Dockerfile -t 3dps-api:m07-ci .
       - name: Build pinned isolated slicer for real security and geometry tests
         run: |
           docker build --build-arg BUILD_JOBS=2 -f worker/Dockerfile -t 3dps-slicer:m06-ci .
           echo "M06_TEST_WORKER_IMAGE=$(docker image inspect --format '{{.Id}}' 3dps-slicer:m06-ci)" >> "$GITHUB_ENV"
+      - name: Build application container
+        run: docker build -f backend/Dockerfile -t 3dps-api:m07-ci .
       - name: Repeat native sandbox base check
         working-directory: backend
         run: uv run --frozen pytest -q 'tests/test_worker_sandbox.py::test_actual_sandbox_denies_credentials_network_writes_and_resource_overruns[base]'
