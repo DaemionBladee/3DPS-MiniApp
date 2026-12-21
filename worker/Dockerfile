@@ -66,9 +66,7 @@ RUN --network=none --mount=type=bind,from=builder,source=/out,target=/engine,rea
     prusa-slicer --help | grep -F '(without GUI support)'; \
     /usr/bin/python3 -B /assemble.py worker /runtime; \
     mkdir -p /runtime/opt/worker; \
-    dpkg-query --admindir=/runtime/var/lib/dpkg -W > /runtime/opt/worker/debian-packages.txt; \
-    chroot /runtime /usr/local/bin/python3 -IB -c "import hashlib, zipfile, asyncio, pyexpat, sys; print(sys.version, pyexpat.EXPAT_VERSION); assert sys.version_info[:3] == (3,14,11) and pyexpat.version_info >= (2,8,0) and hashlib.sha256(b'').digest_size == 32"; \
-    chroot /runtime /usr/bin/prusa-slicer --help | grep -F '(without GUI support)'
+    dpkg-query --admindir=/runtime/var/lib/dpkg -W > /runtime/opt/worker/debian-packages.txt
 
 FROM scratch AS worker
 COPY --from=assemble /runtime/ /
@@ -78,4 +76,7 @@ COPY --chmod=644 backend/app/analysis/profile_config.py /opt/worker/profiles.py
 COPY --chmod=644 backend/app/intake/validation.py /opt/worker/structural.py
 USER 10001:10001
 WORKDIR /work
+# Boost resolves the native executable through /proc/self/exe, which is
+# available in the final build container but absent in a bare chroot.
+RUN --network=none ["/usr/local/bin/python3", "-IB", "-c", "import asyncio, hashlib, pyexpat, subprocess, sys, zipfile; print(sys.version, pyexpat.EXPAT_VERSION); assert sys.version_info[:3] == (3,14,11) and pyexpat.version_info >= (2,8,0) and hashlib.sha256(b'').digest_size == 32; banner = subprocess.check_output(['/usr/bin/prusa-slicer', '--help'], text=True).splitlines()[0]; print(banner); assert '(without GUI support)' in banner"]
 ENTRYPOINT ["/usr/bin/env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "HOME=/work/home", "XDG_CONFIG_HOME=/work/home", "PYTHONDONTWRITEBYTECODE=1", "/usr/local/bin/python3", "-I", "-B", "/opt/worker/main.py"]
