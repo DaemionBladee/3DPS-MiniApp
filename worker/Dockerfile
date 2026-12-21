@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS builder
 RUN apk add --no-cache build-base clang22 cmake ninja-is-really-ninja curl patch xz linux-headers \
-    boost1.89-dev cereal cgal-dev curl-dev dbus-dev eigen-dev expat-dev glew-dev \
+    boost1.89-dev cereal cgal-dev gmp-dev mpfr-dev curl-dev dbus-dev eigen-dev expat-dev glew-dev \
     libjpeg-turbo-dev nlopt-dev openvdb-dev libpng-dev qhull-dev qhull-static openssl-dev onetbb-dev \
     eudev-dev z3-dev nlohmann-json zlib-dev mesa-dev blosc-dev imath-dev gettext-dev
 ARG BUILD_JOBS=2
