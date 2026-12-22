@@ -25,7 +25,7 @@ export UV_PYTHON_INSTALL_DIR="$task_repository/.local/python"
 export npm_config_cache=/tmp/3dps-npm-cache
 export PLAYWRIGHT_BROWSERS_PATH="$task_repository/.local/playwright-browsers"
 
-(cd backend && uv sync --frozen)
+(cd backend && uv sync --frozen && .venv/bin/python -IB scripts/restrict_pillow.py)
 (cd miniapp && npm ci)
 (cd tools/api-types && npm ci)
 

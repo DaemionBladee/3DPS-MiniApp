@@ -35,3 +35,11 @@ async def test_invalid_receipts_have_generic_errors():
             await sanitize_receipt(base64.b64encode(data).decode())
         assert error.value.status == 422 and error.value.code == "invalid_receipt"
         assert "private" not in error.value.message
+
+
+async def test_tiff_is_not_a_receipt():
+    stream = io.BytesIO()
+    Image.new("RGB", (16, 16)).save(stream, format="TIFF")
+    with pytest.raises(AuthError) as error:
+        await sanitize_receipt(base64.b64encode(stream.getvalue()).decode())
+    assert error.value.code == "invalid_receipt"

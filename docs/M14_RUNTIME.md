@@ -9,6 +9,26 @@ Use the latest successful [authentication workflow](../.github/workflows/authent
 - To verify the library in an exported worker filesystem, run `sha256sum -c ../share/doc/prusa-slicer/gcc/library.sha256` from its `usr/lib` directory. Compare the adjacent `gcc.lock` with the reviewed commit. The image contains no shell.
 - Greenlet builds from the locked source distribution against the system C++ runtime. Assembly rejects a bundled libstdc++ in the Python tree. The build requires the POSIX allocation configuration, which [GCC identifies as unaffected by CVE-2026-95619](https://github.com/gcc-mirror/gcc/commit/59d235ffa5a69231eb42e5290d52dc8c90d28b7a). The build also rejects inclusion of the [affected binary heap template](https://github.com/gcc-mirror/gcc/commit/aaa8351f4d2e636f9680a1f0a8ebc2f0a60611e6) when compiling Greenlet. These checks constrain the build and do not patch the compiler itself.
 
+## Pillow and CVE-2026-137940
+
+Pillow 13.0.0 has no patched stable release at review time. The API build and
+managed installs remove both ImageMath and the native extension. The final
+image checks both imports as UID 10001. JPEG and PNG handling remains enabled.
+For a manual install run these commands from the repository root after each
+dependency reinstall.
+
+```sh
+(cd backend && uv sync --frozen)
+backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
+backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py --check
+```
+
+Version scans of the original wheel can still report [the advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+The Python audit permits this one ID only after checking the pin and the
+installed files. Docker scans remain unfiltered for this finding. When a
+fixed stable wheel ships, update both locks, retire the removal and audit
+exception together, then rerun the receipt, reference and container tests.
+
 ## Version checks
 
 - **Z3, CVE-2020-19725.** Upstream [fix 9c9ce0b](https://github.com/Z3Prover/z3/commit/9c9ce0b920e42e8e8ac97fe190e457afbb19a39b) is [an ancestor of 5.4.1](https://github.com/Z3Prover/z3/compare/9c9ce0b920e42e8e8ac97fe190e457afbb19a39b...z3-5.4.1). The Alpine worker inventory at review time included libz3 5.4.1-r0.

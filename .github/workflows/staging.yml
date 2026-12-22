@@ -19,6 +19,7 @@ jobs:
           python-version: '3.12.14'
       - run: uv sync --frozen
         working-directory: backend
+      - run: backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
       - name: Recover encrypted fixture and check access boundaries
         run: staging/rehearse.sh
 
@@ -38,7 +39,10 @@ jobs:
         working-directory: miniapp
       - run: npm audit --audit-level=high
         working-directory: tools/api-types
-      - run: uvx pip-audit==2.10.1 --disable-pip --no-deps -r backend/requirements.txt
+      - run: uv sync --frozen --no-dev
+        working-directory: backend
+      - run: backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
+      - run: sh scripts/audit-python.sh backend/requirements.txt
 
   # This is a release decision, separate from the simulation regression suite.
   release-preflight:
@@ -54,6 +58,7 @@ jobs:
           python-version: '3.12.14'
       - run: uv sync --frozen
         working-directory: backend
+      - run: backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
       - name: Install checksum-verified Trivy
         working-directory: ${{ runner.temp }}
         run: |
