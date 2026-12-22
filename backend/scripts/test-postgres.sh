@@ -46,5 +46,5 @@ task_port="${task_bind##*:}"
 export TEST_DATABASE_URL="postgresql+asyncpg://3dps_test:m02-disposable-test-only@127.0.0.1:${task_port}/3dps_test_auth"
 export M14_POSTGRES_CONTAINER="$task_container_id"
 cd "$task_repository/backend"
-uv sync --frozen && .venv/bin/python -IB scripts/restrict_pillow.py
+uv sync --frozen
 .venv/bin/pytest -q

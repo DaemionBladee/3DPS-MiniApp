@@ -487,37 +487,23 @@ def checked_result(output: bytes, profile: str) -> dict[str, Any]:
 
 
 def inspect_reference(handle: BinaryIO) -> dict[str, Any]:
-    import warnings
+    from app.intake.images import JPEG, PNG, ImageLimit, decode
 
-    from PIL import Image
     prefix = handle.read(16)
     handle.seek(0)
-    if prefix.startswith(b"\x89PNG\r\n\x1a\n") or prefix.startswith(b"\xff\xd8\xff"):
-        handle.seek(0, 2)
-        size = handle.tell()
-        ending = b"\x00\x00\x00\x00IEND\xaeB`\x82" if prefix.startswith(b"\x89PNG") else b"\xff\xd9"
-        if size < len(ending):
-            raise InvalidModel("invalid_reference_image")
-        handle.seek(-len(ending), 2)
-        if handle.read() != ending:
-            raise InvalidModel("invalid_reference_image")
-        handle.seek(0)
-        Image.MAX_IMAGE_PIXELS = 16_000_000
-        with warnings.catch_warnings():
-            warnings.simplefilter("error")
-            try:
-                with Image.open(handle, formats=["PNG", "JPEG"]) as image:
-                    kind = image.format
-                    dimensions = image.size
-                    if max(dimensions) > 8000 or dimensions[0]*dimensions[1] > 16_000_000 or getattr(image, "n_frames", 1) != 1:
-                        raise InvalidModel("image_complexity_limit")
-                    image.verify()
-                handle.seek(0)
-                with Image.open(handle, formats=["PNG", "JPEG"]) as image:
-                    image.load()
-            except (OSError, ValueError, Warning) as error:
-                raise InvalidModel("invalid_reference_image") from error
-        return {"format": str(kind).lower(), "mime": "image/"+str(kind).lower(), "details": {"width": dimensions[0], "height": dimensions[1]}}
+    if prefix.startswith((PNG, JPEG)):
+        kind = "png" if prefix.startswith(PNG) else "jpeg"
+        try:
+            image = decode(handle.read(), 16_000_000)
+        except ImageLimit as error:
+            raise InvalidModel("image_complexity_limit") from error
+        except ValueError as error:
+            raise InvalidModel("invalid_reference_image") from error
+        return {
+            "format": kind,
+            "mime": "image/" + kind,
+            "details": {"width": image.width, "height": image.height},
+        }
     data = handle.read(1024*1024+1)
     if not data or len(data) > 1024*1024:
         raise InvalidModel("reference_document_limit")
@@ -539,8 +525,8 @@ def main() -> None:
 
     reference = len(sys.argv) > 4 and sys.argv[4] == "reference"
     if reference:
-        from PIL import Image
-        Image.preinit()
+        # Load native libraries before the sandbox closes filesystem access.
+        __import__("app.intake.images")
     else:
         codecs.lookup("cp437")
         codecs.lookup("utf-8-sig")

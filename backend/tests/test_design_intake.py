@@ -2,14 +2,12 @@
 
 import asyncio
 import hashlib
-import io
 from urllib.parse import quote
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
-from PIL import Image
 from sqlalchemy import event, func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -18,15 +16,14 @@ from app.database.design_models import DesignReview
 from app.database.intake_models import ProcessingTask, RequestItem
 from tests.api_helpers import command, headers
 from tests.design_helpers import BRIEF, SCOPE, act, new_design, scoped, step
+from tests.image_fixtures import jpeg, png
 from tests.model_fixtures import BINARY_STL, COMPLETE_SPEC
 from tests.order_helpers import act_on_order, pay_design
 from tests.signing import CUSTOMER_ID, OWNER_ID
 
 
 def image_bytes(kind: str = "PNG") -> bytes:
-    output = io.BytesIO()
-    Image.new("RGB", (16, 16), "orange").save(output, format=kind)
-    return output.getvalue()
+    return jpeg(16, 16) if kind == "JPEG" else png(16, 16)
 
 
 async def upload(

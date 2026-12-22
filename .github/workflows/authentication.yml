@@ -34,7 +34,8 @@ jobs:
           node-version-file: miniapp/.node-version
       - run: uv sync --frozen
         working-directory: backend
-      - run: backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
+      - name: Install sandbox image codecs
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libturbojpeg0 libpng16-16t64
       - name: Build pinned isolated slicer for real security and geometry tests
         run: |
           docker build --build-arg BUILD_JOBS=2 -f worker/Dockerfile -t 3dps-slicer:m06-ci .
@@ -169,7 +170,7 @@ jobs:
       - name: Audit locked backend and frontend dependencies
         run: |
           (cd backend && uv export --locked --no-emit-project --no-hashes -o "$RUNNER_TEMP/python-lock.txt" >/dev/null)
-          sh scripts/audit-python.sh "$RUNNER_TEMP/python-lock.txt"
+          uvx pip-audit==2.10.1 --disable-pip --no-deps -r "$RUNNER_TEMP/python-lock.txt"
           (cd tools/api-types && npm audit)
           (cd miniapp && npm audit)
       - name: Stop the disposable test database

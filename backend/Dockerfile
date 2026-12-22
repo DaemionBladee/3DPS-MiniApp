@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM python:3.12-alpine3.25@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS build
 ENV PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8
-COPY scripts/runtime_root.py backend/scripts/restrict_pillow.py /build/
+COPY scripts/runtime_root.py /build/
 COPY backend/requirements.txt /build/
 # Keep apk signatures and package records. Build greenlet from its locked
 # sdist so it links to the maintained system runtime instead of a private GCC 14.
@@ -11,7 +11,7 @@ RUN --mount=type=secret,id=proxy_ca \
     apk add --no-cache g++ musl-dev; \
     mkdir -p /runtime/etc/apk; cp -R /etc/apk/keys /etc/apk/repositories /runtime/etc/apk/; \
     apk --root /runtime --initdb --no-cache --no-scripts add \
-        alpine-release ca-certificates-bundle musl libseccomp libffi libbz2 zlib zstd-libs \
+        alpine-release ca-certificates-bundle musl libseccomp libpng libturbojpeg libffi libbz2 zlib zstd-libs \
         libcrypto3 libssl3 libstdc++ libgcc; \
     echo '#include <bits/c++config.h>' | g++ -dM -E -x c++ - > /build/config; \
     grep -qx '#define _GLIBCXX_HAVE_POSIX_MEMALIGN 1' /build/config; \
@@ -24,7 +24,6 @@ RUN --mount=type=secret,id=proxy_ca \
         --require-hashes -r /build/requirements.txt; \
     mkdir -p -m 0700 /private/private_uploads; \
     python /build/runtime_root.py api /runtime
-RUN --network=none python -IB /build/restrict_pillow.py --image
 
 FROM scratch
 COPY --from=build /runtime/ /
@@ -39,6 +38,7 @@ COPY --chmod=u=rwX,go=rX telegram_bot /srv/telegram_bot
 COPY --from=build --chown=10001:10001 /private/ /srv/
 COPY --from=build --chmod=755 /runtime/usr/local/lib/python3.12/site-packages/bin/alembic /usr/local/bin/alembic
 USER 10001:10001
-RUN --network=none ["/usr/local/bin/python", "-I", "-c", "import asyncio, ssl, ctypes, greenlet, asyncpg, uvloop, aiohttp; from PIL import Image; from importlib.util import find_spec; assert find_spec('PIL._imagingmath') is None and find_spec('PIL.ImageMath') is None; print(ssl.OPENSSL_VERSION); assert ssl.create_default_context().get_ca_certs(); ctypes.CDLL('libseccomp.so.2')"]
+RUN --network=none ["/usr/local/bin/python", "-I", "-c", "import asyncio, ssl, ctypes, greenlet, asyncpg, uvloop, aiohttp; from importlib.util import find_spec; assert find_spec('PIL') is None; ctypes.CDLL('libpng16.so.16'); ctypes.CDLL('libturbojpeg.so.0'); print(ssl.OPENSSL_VERSION); assert ssl.create_default_context().get_ca_certs(); ctypes.CDLL('libseccomp.so.2')"]
+RUN --network=none ["/usr/local/bin/python", "-IB", "-c", "import sys; sys.path.insert(0, '/srv/backend'); from app.intake.images import decode, encode_jpeg; pixel = decode(bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082'), 1); assert decode(encode_jpeg(pixel, 4096), 1) == pixel"]
 EXPOSE 8000
 CMD ["python", "-m", "uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log", "--limit-concurrency", "64", "--timeout-keep-alive", "5", "--h11-max-incomplete-event-size", "16384"]

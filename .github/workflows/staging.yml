@@ -19,7 +19,8 @@ jobs:
           python-version: '3.12.14'
       - run: uv sync --frozen
         working-directory: backend
-      - run: backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
+      - name: Install sandbox image codecs
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libturbojpeg0 libpng16-16t64
       - name: Recover encrypted fixture and check access boundaries
         run: staging/rehearse.sh
 
@@ -39,10 +40,7 @@ jobs:
         working-directory: miniapp
       - run: npm audit --audit-level=high
         working-directory: tools/api-types
-      - run: uv sync --frozen --no-dev
-        working-directory: backend
-      - run: backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
-      - run: sh scripts/audit-python.sh backend/requirements.txt
+      - run: uvx pip-audit==2.10.1 --disable-pip --no-deps -r backend/requirements.txt
 
   # This is a release decision, separate from the simulation regression suite.
   release-preflight:
@@ -58,7 +56,8 @@ jobs:
           python-version: '3.12.14'
       - run: uv sync --frozen
         working-directory: backend
-      - run: backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
+      - name: Install sandbox image codecs
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libturbojpeg0 libpng16-16t64
       - name: Install checksum-verified Trivy
         working-directory: ${{ runner.temp }}
         run: |

@@ -25,7 +25,7 @@ export UV_PYTHON_INSTALL_DIR="$task_repository/.local/python"
 export npm_config_cache=/tmp/3dps-npm-cache
 export PLAYWRIGHT_BROWSERS_PATH="$task_repository/.local/playwright-browsers"
 
-(cd backend && uv sync --frozen && .venv/bin/python -IB scripts/restrict_pillow.py)
+(cd backend && uv sync --frozen)
 (cd miniapp && npm ci)
 (cd tools/api-types && npm ci)
 
@@ -33,7 +33,7 @@ if [[ ! -x /usr/bin/chromium ]]; then
   (cd miniapp && npx --no-install playwright install chromium)
 fi
 
-backend/.venv/bin/python -c 'import fastapi, sqlalchemy, asyncpg, alembic, PIL'
+backend/.venv/bin/python -c 'import fastapi, sqlalchemy, asyncpg, alembic'
 miniapp/node_modules/.bin/tsc --version
 
 if [[ "$(git status --porcelain)" != "$task_status_before" ]]; then

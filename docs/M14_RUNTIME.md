@@ -9,25 +9,24 @@ Use the latest successful [authentication workflow](../.github/workflows/authent
 - To verify the library in an exported worker filesystem, run `sha256sum -c ../share/doc/prusa-slicer/gcc/library.sha256` from its `usr/lib` directory. Compare the adjacent `gcc.lock` with the reviewed commit. The image contains no shell.
 - Greenlet builds from the locked source distribution against the system C++ runtime. Assembly rejects a bundled libstdc++ in the Python tree. The build requires the POSIX allocation configuration, which [GCC identifies as unaffected by CVE-2026-95619](https://github.com/gcc-mirror/gcc/commit/59d235ffa5a69231eb42e5290d52dc8c90d28b7a). The build also rejects inclusion of the [affected binary heap template](https://github.com/gcc-mirror/gcc/commit/aaa8351f4d2e636f9680a1f0a8ebc2f0a60611e6) when compiling Greenlet. These checks constrain the build and do not patch the compiler itself.
 
-## Pillow and CVE-2026-137940
+## Receipt and reference images
 
-Pillow 13.0.0 has no patched stable release at review time. The API build and
-managed installs remove both ImageMath and the native extension. The final
-image checks both imports as UID 10001. JPEG and PNG handling remains enabled.
-For a manual install run these commands from the repository root after each
-dependency reinstall.
+CVE-2026-137940 affects Pillow ImageMath. Pillow has been removed from the
+application and test dependencies. Both Python audits run without advisory
+exceptions. The API image verifies that PIL is absent and exercises the
+native codecs as UID 10001.
 
-```sh
-(cd backend && uv sync --frozen)
-backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py
-backend/.venv/bin/python -IB backend/scripts/restrict_pillow.py --check
-```
+The API uses Alpine's libpng and libturbojpeg packages. For host tests on
+Ubuntu 24.04 install `libpng16-16t64`, `libturbojpeg0` and `libseccomp2`
+before running `uv sync --frozen` in `backend`. Other Linux systems need
+the same shared libraries (`libpng16.so.16`, `libturbojpeg.so.0` and
+`libseccomp.so.2`). No image libraries are required for model analysis.
 
-Version scans of the original wheel can still report [the advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
-The Python audit permits this one ID only after checking the pin and the
-installed files. Docker scans remain unfiltered for this finding. When a
-fixed stable wheel ships, update both locks, retire the removal and audit
-exception together, then rerun the receipt, reference and container tests.
+The isolated child loads both codecs before applying seccomp and reads
+user data only after confinement. PNG and JPEG inputs have dimension and
+pixel limits. PNG chunks are checked for CRC errors and animation. Receipts
+are encoded from pixels alone to discard metadata and trailing bytes.
+Reference images must end at the expected format marker.
 
 ## Version checks
 

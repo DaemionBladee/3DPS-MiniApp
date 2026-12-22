@@ -1,9 +1,7 @@
 import base64
-import io
-
-from PIL import Image
 
 from tests.api_helpers import command, headers
+from tests.image_fixtures import png
 from tests.signing import CUSTOMER_ID, OWNER_ID
 from tests.test_pricing_api import calculate, configure
 from tests.test_quotations import send
@@ -24,9 +22,7 @@ async def set_account(client, owner):
 
 
 def screenshot(color="blue"):
-    buffer = io.BytesIO()
-    Image.new("RGB", (60, 80), color).save(buffer, format="PNG")
-    return base64.b64encode(buffer.getvalue()).decode()
+    return base64.b64encode(png(60, 80, color)).decode()
 
 
 async def view(client, rid, owner=False):
