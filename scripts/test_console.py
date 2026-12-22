@@ -156,6 +156,20 @@ class ConsoleTests(unittest.TestCase):
         ):
             self.assertIsNone(cli.tunnel_host(self.c))
 
+    def test_restore_files_are_private_even_with_permissive_umask(self):
+        source = self.home / "a.tar"
+        names = ["db.dump", "identity", "0" * 32]
+        with tarfile.open(source, "w") as archive:
+            for name in names:
+                archive.addfile(tarfile.TarInfo(name), io.BytesIO())
+        old = os.umask(0o022)
+        try:
+            cli.unpack(source, self.home)
+        finally:
+            os.umask(old)
+        for name in names:
+            self.assertEqual((self.home / name).stat().st_mode & 0o777, 0o600)
+
     def test_restore_rejects_paths_links_and_duplicates(self):
         for name, mode in [
             ("../outside", tarfile.REGTYPE),

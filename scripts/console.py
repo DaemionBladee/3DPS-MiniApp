@@ -687,7 +687,8 @@ def unpack(source, directory):
             )
             seen.add(key)
             stream = archive.extractfile(member)
-            with stream, (directory / key).open("xb") as out:
+            fd = os.open(directory / key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with stream, os.fdopen(fd, "wb") as out:
                 shutil.copyfileobj(stream, out)
     require({"db.dump", "identity"} <= seen, "Incomplete backup")
     return seen - {"identity", "db.dump"}
