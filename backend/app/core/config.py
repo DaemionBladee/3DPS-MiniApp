@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     session_secret: SecretStr
     public_base_url: str
     owner_telegram_ids: str = ""
+    simulation_testers: str | None = None
     session_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
     auth_max_age_seconds: int = Field(default=300, ge=30, le=600)
     auth_future_skew_seconds: int = Field(default=30, ge=0, le=30)
@@ -52,6 +53,11 @@ class Settings(BaseSettings):
     archive_ratio_limit: int = Field(default=100, ge=1, le=1000)
     validation_timeout_seconds: int = Field(default=15, ge=1, le=60)
     validation_cpu_seconds: int = Field(default=5, ge=1, le=30)
+
+    def permits_tester(self, telegram_id: int) -> bool:
+        return self.simulation_testers is None or str(telegram_id) in self.simulation_testers.split(
+            ","
+        )
 
     @property
     def owner_ids(self) -> frozenset[int]:
@@ -108,6 +114,21 @@ class Settings(BaseSettings):
             <= self.upload_timeout_seconds + self.validation_timeout_seconds
         ):
             raise ValueError("Upload lease must exceed upload and validation deadlines")
+        if self.simulation_testers is not None:
+            testers = self.simulation_testers.split(",")
+            if (
+                any(
+                    not item.isascii()
+                    or not item.isdecimal()
+                    or len(item) > 19
+                    or not 0 < int(item) < 2**63
+                    or str(int(item)) != item
+                    for item in testers
+                )
+                or not self.owner_ids
+                or not all(self.permits_tester(uid) for uid in self.owner_ids)
+            ):
+                raise ValueError("Simulation testers must include the owner and valid Telegram IDs")
         resolved_storage = self.storage_root.resolve()
         app_root = Path(__file__).resolve().parents[1]
         frontend_root = app_root.parents[1] / "miniapp"

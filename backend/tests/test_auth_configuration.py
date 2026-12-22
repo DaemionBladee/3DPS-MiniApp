@@ -64,3 +64,29 @@ def test_validation_error_does_not_print_configured_credentials() -> None:
 def test_owner_allowlist_is_explicit_and_empty_means_no_owner() -> None:
     assert make_settings(TEST_DSN, owner_telegram_ids="").owner_ids == frozenset()
     assert make_settings(TEST_DSN, owner_telegram_ids="12, 34").owner_ids == frozenset({12, 34})
+
+
+@pytest.mark.parametrize("ids", ["", "abc", "0", "1,0", "12,", "12,12.1", "12,9223372036854775808", "13"])
+def test_invalid_or_ownerless_test_invitation_list(ids):
+    with pytest.raises(ValidationError):
+        make_settings(TEST_DSN, owner_telegram_ids="12", simulation_testers=ids)
+
+
+def test_explicit_test_invitation_list():
+    settings = make_settings(TEST_DSN, owner_telegram_ids="12", simulation_testers="12,345")
+    assert settings.permits_tester(12) and settings.permits_tester(345)
+    assert not settings.permits_tester(34)
+    assert make_settings(TEST_DSN).permits_tester(34)
+
+
+async def test_invitation_checked_before_database_access():
+    from app.core.errors import AuthError
+    from app.core.telegram import verify_init_data
+    from app.services.auth import establish_session
+    from tests.signing import OWNER_ID, signed_data
+
+    settings = make_settings(TEST_DSN, simulation_testers=str(OWNER_ID))
+    verified = verify_init_data(signed_data(), BOT_TOKEN, max_age_seconds=300, future_skew_seconds=30)
+    with pytest.raises(AuthError) as denied:
+        await establish_session(None, settings, verified, None)
+    assert denied.value.code == "tester_required"

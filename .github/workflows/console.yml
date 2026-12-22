@@ -1,0 +1,72 @@
+name: M14.5 private console
+on:
+  workflow_dispatch:
+  push:
+    branches: [MiniApp]
+    paths:
+      - 3dps
+      - scripts/console.py
+      - scripts/test_console.py
+      - deploy/console/**
+      - compose.console.yaml
+      - .github/workflows/console.yml
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.5'
+          python-version: '3.12.14'
+      - name: Check launcher and Compose contracts
+        run: |
+          bash -n 3dps
+          python3 -m unittest discover -s scripts -p test_console.py
+      - name: Prepare disposable Linux host
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Build, scan and start without a tunnel or Telegram traffic
+        run: |
+          ./3dps doctor
+          python3 - <<'PY'
+          import secrets
+          from scripts import console
+          console.HOME.parent.mkdir(mode=0o700, exist_ok=True)
+          console.private(console.HOME)
+          console.save(console.CONFIG, console.validate(dict(
+              project="sim" + secrets.token_hex(8), host="localhost", ids="12,345",
+              token="123456:" + "x"*35, password=secrets.token_hex(32), secret=secrets.token_hex(32))))
+          PY
+          printf 'n\ny\n' | ./3dps setup
+          ./3dps status
+      - name: Verify private restart, health and profile persistence
+        run: |
+          ./3dps stop
+          ./3dps start </dev/null
+          python3 - <<'PY'
+          from scripts import console
+          cfg = console.read(console.CONFIG)
+          assert set(console.running(cfg)) == {"gateway", "api", "db"}
+          assert console.healthy(cfg)
+          assert console.sql(cfg, "SELECT count(*) FROM slicer_profiles") == "4"
+          PY
+      - name: Stop isolated simulation
+        if: always()
+        run: |
+          if test -e .local/console/settings.json; then ./3dps stop; fi

@@ -1,0 +1,261 @@
+"""Run with python3 -m unittest discover -s scripts -p test_console.py."""
+
+import io
+import json
+import os
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import console as cli
+
+
+class ConsoleTests(unittest.TestCase):
+    def setUp(self):
+        self.space = tempfile.TemporaryDirectory()
+        self.addCleanup(self.space.cleanup)
+        self.home = Path(self.space.name) / "with spaces"
+        cli.private(self.home)
+        for k, v in {"HOME": self.home, "CONFIG": self.home / "settings.json"}.items():
+            change = patch.object(cli, k, v)
+            change.start()
+            self.addCleanup(change.stop)
+        self.c = {
+            "token": "123456:" + "x" * 35,
+            "ids": "12,345",
+            "password": "a" * 64,
+            "secret": "b" * 64,
+            "project": "sim" + "0" * 16,
+            "host": "localhost",
+        }
+
+    def test_absolute_launcher_from_elsewhere(self):
+        p = subprocess.run(
+            [cli.ROOT / "3dps", "--help"],
+            cwd=self.home,
+            capture_output=True,
+            check=True,
+        )
+        self.assertIn(b"setup", p.stdout)
+
+    def test_preserve_settings_and_permissions(self):
+        cli.save(cli.CONFIG, self.c)
+        self.assertEqual(cli.CONFIG.stat().st_mode & 0o777, 0o600)
+        with (
+            patch.object(cli, "doctor"),
+            patch.object(cli, "configure") as ask,
+            patch.object(cli, "setup") as setup,
+        ):
+            cli.dispatch("setup")
+            setup.assert_called_once_with(self.c)
+            ask.assert_not_called()
+        cli.CONFIG.chmod(0o644)
+        with self.assertRaises(cli.Problem):
+            cli.dispatch("status")
+
+    def test_injection_and_invalid_values(self):
+        for key, value in [
+            ("token", "x\nAPP_ENV=production"),
+            ("ids", "12,-2"),
+            ("project", "../db"),
+            ("password", "test"),
+            ("host", "bad.trycloudflare.com.example"),
+        ]:
+            with self.subTest(key=key), self.assertRaises(cli.Problem):
+                cli.validate(self.c | {key: value})
+
+    def test_ambient_configuration_is_not_inherited(self):
+        with patch.dict(
+            os.environ,
+            {
+                "DOCKER_HOST": "tcp://remote:1",
+                "M14_SYNTHETIC_FIXTURES": "1",
+                "LIVE_PAYMENTS_ENABLED": "true",
+            },
+        ):
+            settings = cli.env(self.c)
+            for key in (
+                "DOCKER_HOST",
+                "M14_SYNTHETIC_FIXTURES",
+                "LIVE_PAYMENTS_ENABLED",
+            ):
+                self.assertNotIn(key, settings)
+            with patch.object(cli, "port", return_value=54321):
+                self.assertNotIn(self.c["token"], str(cli.host_env(self.c)))
+
+    @unittest.skipUnless(shutil.which("docker"), "Docker Compose needed")
+    def test_real_compose_model(self):
+        config = json.loads(cli.compose(self.c, "config", "--format", "json"))
+        services = config["services"]
+        for name in ("api", "bot"):
+            s = services[name]
+            self.assertFalse(s.get("ports"))
+            self.assertEqual(s["environment"]["SIMULATION_TESTERS"], self.c["ids"])
+            self.assertEqual(s["environment"]["SIMULATION_MODE"], "true")
+            for flag in (
+                "DEVELOPMENT_AUTH_ENABLED",
+                "LIVE_PAYMENTS_ENABLED",
+                "REAL_PRINTING_ENABLED",
+                "AUTO_QUOTE_ENABLED",
+                "BINDING_QUOTES_ENABLED",
+            ):
+                self.assertEqual(s["environment"][flag], "false")
+        for name in ("db", "gateway"):
+            self.assertEqual(services[name]["ports"][0]["host_ip"], "127.0.0.1")
+        self.assertNotIn("docker.sock", str(services))
+        self.assertNotIn(self.c["token"], str(services["tunnel"]))
+        self.assertTrue(
+            config["volumes"]["development_db"]["name"].startswith(
+                self.c["project"] + "_"
+            )
+        )
+
+    def test_no_publication_when_preflight_fails(self):
+        with (
+            patch.object(cli, "agree", return_value=True),
+            patch.object(cli, "security", side_effect=cli.Problem),
+            patch.object(cli, "compose") as call,
+        ):
+            with self.assertRaises(cli.Problem):
+                cli.start(self.c, True)
+            call.assert_not_called()
+
+    def test_tunnel_and_profile_reuse(self):
+        worker = "sha256:" + "a" * 64
+        with (
+            patch.object(cli, "security", return_value=worker),
+            patch.object(cli, "stop"),
+            patch.object(cli, "db"),
+            patch.object(cli, "run"),
+            patch.object(cli.time, "sleep"),
+            patch.object(cli, "compose") as compose,
+            patch.object(cli, "sql", return_value="4|" + worker),
+            patch.object(cli, "controller") as controller,
+            patch.object(cli, "healthy", return_value=True),
+        ):
+            cli.start(self.c)
+            controller.assert_called_once_with(
+                self.c, "--seed-image", worker, "--profile-revision", "4"
+            )
+            self.assertFalse(
+                any(
+                    "tunnel" in call.args or "bot" in call.args
+                    for call in compose.call_args_list
+                )
+            )
+        with patch.object(
+            cli, "compose", return_value="tunnel | https://one-two.trycloudflare.com |"
+        ):
+            self.assertEqual(cli.tunnel_host(self.c), "one-two.trycloudflare.com")
+        with patch.object(
+            cli, "compose", return_value="https://bad.trycloudflare.com.other |"
+        ):
+            self.assertIsNone(cli.tunnel_host(self.c))
+
+    def test_restore_rejects_paths_links_and_duplicates(self):
+        for name, mode in [
+            ("../outside", tarfile.REGTYPE),
+            ("db.dump", tarfile.SYMTYPE),
+            ("db.dump", tarfile.REGTYPE),
+        ]:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory)
+                with tarfile.open(path / "a.tar", "w") as archive:
+                    archive.addfile(tarfile.TarInfo("db.dump"), io.BytesIO())
+                    entry = tarfile.TarInfo(name)
+                    entry.type = mode
+                    archive.addfile(entry, io.BytesIO())
+                with self.assertRaises(cli.Problem):
+                    cli.unpack(path / "a.tar", path)
+
+    def test_setup_creates_storage_and_keeps_existing_secret(self):
+        cli.save(cli.CONFIG, self.c)
+        with (
+            patch.object(cli, "compose"),
+            patch.object(cli, "run"),
+            patch.object(cli, "start"),
+            patch.object(cli, "stop"),
+        ):
+            for _ in range(2):
+                cli.setup(self.c)
+                for name in ("jobs", "uploads"):
+                    folder = self.home / self.c["project"] / name
+                    self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(cli.read(cli.CONFIG), self.c)
+
+    def test_public_health_failure_stops_tunnel_before_bot(self):
+        worker = "sha256:" + "1" * 64
+        with (
+            patch.object(cli, "agree", return_value=True),
+            patch.object(cli, "security", return_value=worker),
+            patch.object(cli, "stop") as stop,
+            patch.object(cli, "scan_tunnel"),
+            patch.object(cli, "db"),
+            patch.object(cli, "run"),
+            patch.object(cli, "compose") as compose,
+            patch.object(cli, "sql", return_value=""),
+            patch.object(cli, "controller"),
+            patch.object(
+                cli,
+                "wait_for",
+                side_effect=["some-test.trycloudflare.com", True, cli.Problem("down")],
+            ),
+        ):
+            with self.assertRaisesRegex(cli.Problem, "down"):
+                cli.start(self.c, True)
+            self.assertEqual(stop.call_count, 2)
+            self.assertFalse(any("bot" in call.args for call in compose.call_args_list))
+
+    def test_snapshot_and_distinct_restore_target(self):
+        # Exercise the real archive, selection and integrity code with stand-ins for age and Postgres.
+        folder = self.home / self.c["project"]
+        ready = folder / "uploads" / "ready"
+        ready.mkdir(parents=True)
+        key = "d" * 32
+        blob = ready / key
+        blob.write_bytes(b"fixture")
+        cli.save(cli.CONFIG, self.c)
+
+        def fake_run(args, **kwargs):
+            self.assertEqual(args[0], "age")
+            shutil.copyfile(args[-1], args[-2])
+
+        def fake_compose(config, *args, **kwargs):
+            if "pg_dump" in args:
+                kwargs["stdout"].write(b"synthetic dump")
+            if "pg_restore" in args:
+                self.assertNotEqual(config["project"], self.c["project"])
+                self.assertIn("--single-transaction", args)
+                self.assertEqual(kwargs["stdin"].read(), b"synthetic dump")
+
+        def fake_sql(config, statement):
+            if "uploaded_files" in statement:
+                return f"{key}|7|{cli.digest(blob)}"
+            return "revision"
+
+        with (
+            patch.object(cli, "stop"),
+            patch.object(cli, "db"),
+            patch.object(cli, "compose", side_effect=fake_compose),
+            patch.object(cli, "run", side_effect=fake_run),
+            patch.object(cli, "sql", side_effect=fake_sql) as query,
+            patch("builtins.input", side_effect=["1", "y", "y"]),
+        ):
+            cli.backup(self.c)
+            cli.restore(self.c)
+            restored = cli.read(cli.CONFIG)
+            self.assertNotEqual(restored["password"], self.c["password"])
+            self.assertTrue(
+                any("UPDATE sessions" in call.args[1] for call in query.call_args_list)
+            )
+            self.assertEqual(
+                (
+                    self.home / restored["project"] / "uploads" / "ready" / key
+                ).read_bytes(),
+                blob.read_bytes(),
+            )
+            self.assertEqual(cli.read(folder / "previous.json"), self.c)

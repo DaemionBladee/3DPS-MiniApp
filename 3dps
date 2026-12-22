@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(dirname "$(readlink -f -- "$0")")"
+cd "$root"
+if ! command -v python3 >/dev/null; then
+  echo "Python 3 is required."
+  if command -v pacman >/dev/null && read -rp 'Install Python using pacman? [y/N] ' reply && [[ $reply == y ]]; then
+    sudo pacman -S --needed python
+  else
+    exit 1
+  fi
+fi
+exec python3 -IB scripts/console.py "$@"

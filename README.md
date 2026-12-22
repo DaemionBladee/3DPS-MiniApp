@@ -2,6 +2,8 @@
 
 Telegram-first 3D printing and custom design workspace.
 
+**Local Telegram simulation** — Run `./3dps setup` in a private Linux checkout. See the [terminal launcher guide](docs/TERMINAL_SETUP.md) for prerequisites, backups and access controls.
+
 **Existing development databases** require a [logical restore into a new volume](docs/DEV_DATABASE.md) before switching from Debian to Alpine.
 
 **M14 security review — simulation only.** See the [current runtime verification](docs/M14_RUNTIME.md)

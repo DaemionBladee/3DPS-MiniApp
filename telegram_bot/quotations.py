@@ -84,7 +84,7 @@ async def deliver_one(db: AsyncSession, bot: Bot, settings: Settings) -> bool:
     error = None
     delay = 0
     terminal = False
-    if not recipient or not row:
+    if not recipient or not row or not settings.permits_tester(recipient.telegram_id):
         error = "recipient_unavailable"
     else:
         role = "owner" if rule.owner else "customer"

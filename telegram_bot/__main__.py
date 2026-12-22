@@ -54,12 +54,14 @@ def launch_keyboard(origin: str) -> InlineKeyboardMarkup:
     )
 
 
-def launch_router(origin: str) -> Router:
+def launch_router(origin: str, settings: Settings | None = None) -> Router:
     keyboard = launch_keyboard(origin)
     router = Router(name="miniapp_launch")
 
     @router.message(CommandStart(), F.chat.type == "private")
     async def start(message: Message) -> None:
+        if settings and (not message.from_user or not settings.permits_tester(message.from_user.id)):
+            return
         await message.answer("Your private print and design workspace.", reply_markup=keyboard)
 
     @router.errors()
@@ -77,13 +79,20 @@ async def run() -> None:
     web_app = keyboard.inline_keyboard[0][0].web_app
     assert web_app is not None
     dispatcher = Dispatcher()
-    dispatcher.include_router(launch_router(settings.origin))
+    dispatcher.include_router(launch_router(settings.origin, settings))
     async with Bot(token=settings.bot_token.get_secret_value()) as bot:
+        if settings.simulation_testers and (await bot.get_webhook_info()).url:
+            raise RuntimeError("Use a dedicated test bot without a webhook.")
         await bot.set_my_commands(
             [BotCommand(command="start", description="Open your 3DPS workspace")],
             scope=BotCommandScopeAllPrivateChats(),
         )
         await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Open 3DPS", web_app=web_app))
+        if settings.simulation_testers:
+            menu = await bot.get_chat_menu_button()
+            if not isinstance(menu, MenuButtonWebApp) or menu.web_app.url != web_app.url:
+                raise RuntimeError("Telegram did not confirm the test menu.")
+            print("simulation_menu_verified", flush=True)
         engine, factory = build_database(settings)
         consumer = asyncio.create_task(consume(factory, bot, settings))
         try:

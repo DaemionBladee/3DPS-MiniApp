@@ -342,3 +342,10 @@ async def test_logout_rejects_ambiguous_csrf_headers(client: AsyncClient) -> Non
     response = await client.post("/api/v1/auth/logout", headers=headers)
     assert response.status_code == 403
     assert (await client.get("/api/v1/auth/me")).status_code == 200
+
+
+async def test_removed_simulation_tester_cannot_restore_session(client, app):
+    await login(client)
+    assert (await client.get("/api/v1/auth/me")).status_code == 200
+    app.state.settings.simulation_testers = str(OWNER_ID)
+    assert (await client.get("/api/v1/auth/me")).status_code == 401

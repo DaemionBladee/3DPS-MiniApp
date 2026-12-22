@@ -1,0 +1,65 @@
+# Isolated simulation. Never share the development project's volumes or ports.
+services:
+  db:
+    extends: {file: compose.yaml, service: db}
+    ports: ["127.0.0.1::5432"]
+    networks: [controller]
+  api:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    image: ${COMPOSE_PROJECT_NAME}-api
+    user: "${LOCAL_UID:?}:${LOCAL_GID:?}"
+    environment: &settings
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://3dps:${POSTGRES_PASSWORD:?}@db:5432/3dps_development
+      BOT_TOKEN: ${BOT_TOKEN:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      OWNER_TELEGRAM_IDS: ${OWNER_TELEGRAM_IDS:?}
+      SIMULATION_TESTERS: ${SIMULATION_TESTERS:?}
+      PUBLIC_BASE_URL: https://${TEST_HOST:?}
+      SIMULATION_MODE: "true"
+      BINDING_QUOTES_ENABLED: "false"
+      AUTO_QUOTE_ENABLED: "false"
+      PAYMENT_POLICY_APPROVED: "false"
+      LIVE_PAYMENTS_ENABLED: "false"
+      REAL_PRINTING_ENABLED: "false"
+      DEVELOPMENT_AUTH_ENABLED: "false"
+      STORAGE_ROOT: /srv/private_uploads
+    volumes:
+      - type: bind
+        source: ${PRIVATE_STORE:?}
+        target: /srv/private_uploads
+        bind: {create_host_path: false}
+    networks: [database, backend]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=32m"]
+  bot:
+    image: ${COMPOSE_PROJECT_NAME}-api
+    environment: *settings
+    command: [python, -m, telegram_bot]
+    networks: [database, outbound]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  gateway:
+    build: {context: ., dockerfile: deploy/console/Dockerfile}
+    environment:
+      TEST_HOST: ${TEST_HOST:?}
+    ports: ["127.0.0.1::8080"]
+    networks: [backend, ingress]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  tunnel:
+    image: cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: [tunnel, --no-autoupdate, --url, http://gateway:8080]
+    networks: [ingress]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  database: {internal: true}
+  backend: {internal: true}
+  controller: {}
+  outbound: {}
+  ingress: {}
+volumes:
+  development_db: {}

@@ -96,6 +96,8 @@ async def establish_session(
     previous_token: str | None,
 ) -> tuple[User, str]:
     now = datetime.now(UTC)
+    if not settings.permits_tester(verified.telegram_id):
+        raise AuthError(403, "tester_required", "This simulation is invitation only.")
     token = secrets.token_urlsafe(32)
     try:
         async with factory() as database, database.begin():
@@ -175,6 +177,7 @@ async def resolve_session(
             session.revoked_at is not None
             or session.expires_at <= datetime.now(UTC)
             or not user.active
+            or not settings.permits_tester(user.telegram_id)
         ):
             raise AuthError(
                 401, "session_invalid", "Your session has expired. Open the Mini App again."
