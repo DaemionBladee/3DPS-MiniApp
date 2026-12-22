@@ -55,6 +55,22 @@ jobs:
           PY
           printf 'n\ny\n' | ./3dps setup
           ./3dps status
+          python3 - <<'PY'
+          import http.client
+          from scripts import console
+          cfg = console.read(console.CONFIG)
+          port = console.port(cfg, "gateway", "8080")
+          conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+          conn.request("GET", "/app")
+          response = conn.getresponse()
+          assert response.status == 200 and b"<html" in response.read().lower()
+          assert "frame-ancestors" in response.getheader("Content-Security-Policy", "")
+          assert response.getheader("X-Content-Type-Options") == "nosniff"
+          assert response.getheader("Cache-Control") == "no-store"
+          conn.request("POST", "/api/v1/health", headers={"Content-Length": "26214401"})
+          assert conn.getresponse().status == 413
+          conn.close()
+          PY
       - name: Verify private restart, health and profile persistence
         run: |
           ./3dps stop

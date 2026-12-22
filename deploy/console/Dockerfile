@@ -5,8 +5,9 @@ RUN npm ci
 COPY miniapp/ ./
 RUN npm run build
 
-FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-RUN if getcap /usr/bin/caddy | grep -q cap_net_bind_service; then setcap -r /usr/bin/caddy; fi
-COPY --from=ui --chown=10001:10001 /ui/dist /srv/ui
-COPY --chmod=644 deploy/console/Caddyfile /etc/caddy/Caddyfile
+FROM nginx:mainline-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+RUN apk upgrade --no-cache
+COPY --from=ui /ui/dist /srv/ui
+COPY --chmod=644 deploy/console/nginx.conf /etc/nginx/console.template
 USER 10001:10001
+ENTRYPOINT ["/bin/sh", "-ec", "envsubst '$TEST_HOST' < /etc/nginx/console.template > /tmp/console.conf && exec nginx -e stderr -c /tmp/console.conf -g 'daemon off;'"]
