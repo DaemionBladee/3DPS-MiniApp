@@ -41,6 +41,22 @@ jobs:
           echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum -c -
           tar -xzf trivy.tar.gz trivy
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Verify Funnel boot unit on a real user manager without publishing
+        run: |
+          python3 - <<'PY'
+          from scripts import console
+          cfg = dict(project="sim0123456789abcdef", host="printer.example.ts.net")
+          unit = console.boot_path(cfg)
+          try:
+              console.enable_boot(cfg)
+              console.run(["systemd-analyze", "--user", "verify", str(unit)], show=True)
+              assert console.run(["systemctl", "--user", "is-enabled", unit.name]) == "enabled"
+              command = console.run(["systemctl", "--user", "show", "-p", "ExecStart", unit.name])
+              assert "_boot " + cfg["project"] + " " + cfg["host"] in command
+          finally:
+              console.disable_boot(cfg)
+          assert not unit.exists()
+          PY
       - name: Build, scan and start without a tunnel or Telegram traffic
         run: |
           ./3dps doctor

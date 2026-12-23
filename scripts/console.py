@@ -31,6 +31,7 @@ COMMANDS = {
     "status": "Service status",
     "telegram": "Configure dedicated test bot and invitations",
     "tunnel": "Launch Telegram test with a new temporary HTTPS URL",
+    "funnel": "Enable stable Tailscale HTTPS, bot menu and reboot startup",
     "backup": "Encrypted local backup (stops services)",
     "restore": "Restore into fresh storage",
     "update": "Back up and update from GitHub",
@@ -99,6 +100,7 @@ def validate(c):
     )
     require(
         c["host"] == "localhost"
+        or funnel_domain(c["host"])
         or re.fullmatch(r"[a-z0-9-]+\.trycloudflare\.com", c["host"]),
         "Invalid tunnel host",
     )
@@ -259,7 +261,221 @@ def unit(c):
     return "3dps-" + c["project"] + ".service"
 
 
+def funnel_domain(host):
+    label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    return re.fullmatch(rf"{label}\.{label}\.ts\.net", host)
+
+
+def node_host():
+    status = json.loads(run(["tailscale", "status", "--json"]))
+    host = status["Self"]["DNSName"].removesuffix(".").lower()
+    require(
+        status["BackendState"] == "Running" and funnel_domain(host),
+        "Sign into Tailscale and enable MagicDNS, HTTPS and Funnel.",
+    )
+    return host
+
+
+def funnel_unit(c):
+    return "3dps-funnel-" + c["project"] + ".service"
+
+
+def boot_path(c):
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return config / "systemd/user" / ("3dps-boot-" + c["project"] + ".service")
+
+
+def boot_text(c):
+    # systemd parses quotes, backslashes, specifiers and environment references.
+    def quote(value):
+        require(value.isprintable() and "$" not in value, "Unsafe startup path")
+        return (
+            '"'
+            + value.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
+            + '"'
+        )
+
+    path = ":".join(p for p in os.environ["PATH"].split(":") if p.startswith("/"))
+    return f"""[Unit]
+Description=3DPS invitation-only Funnel startup
+StartLimitIntervalSec=1800
+StartLimitBurst=8
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment={quote("PATH=" + path)}
+ExecStart={quote(sys.executable)} -IB {quote(str(Path(__file__).resolve()))} _boot {c["project"]} {c["host"]}
+TimeoutStartSec=0
+Restart=on-failure
+RestartSec=45s
+
+[Install]
+WantedBy=default.target
+"""
+
+
+def enable_boot(c):
+    path = boot_path(c)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as f:
+        f.write(boot_text(c))
+    os.replace(f.name, path)
+    run(["systemctl", "--user", "daemon-reload"])
+    run(["systemctl", "--user", "enable", path.name])
+
+
+def disable_boot(c):
+    path = boot_path(c)
+    if path.exists():
+        run(["systemctl", "--user", "disable", "--now", path.name])
+        path.unlink()
+        run(["systemctl", "--user", "daemon-reload"])
+
+
+def prepare_funnel():
+    require(
+        agree(
+            "Publish the simulation via Tailscale Funnel, update the test bot menu and enable startup after reboot?"
+        ),
+        "Cancelled",
+    )
+    if not shutil.which("tailscale"):
+        if shutil.which("pacman"):
+            run(["sudo", "pacman", "-S", "--needed", "tailscale"], show=True)
+        elif shutil.which("apt-get"):
+            run(["sudo", "apt-get", "install", "tailscale"], show=True, check=False)
+        require(
+            shutil.which("tailscale"),
+            "Install Tailscale from https://tailscale.com/download/linux and retry.",
+        )
+    run(
+        [
+            "sudo",
+            "systemctl",
+            "enable",
+            "--now",
+            "docker.service",
+            "tailscaled.service",
+        ],
+        show=True,
+    )
+    if (
+        json.loads(run(["tailscale", "status", "--json"], check=False) or "{}").get(
+            "BackendState"
+        )
+        != "Running"
+    ):
+        run(["sudo", "tailscale", "up"], show=True)
+    user = run(["id", "-un"])
+    if agree(
+        "Grant this trusted account Tailscale operator permissions? Skip if already configured."
+    ):
+        run(["sudo", "tailscale", "set", "--operator=" + user], show=True)
+    run(["sudo", "loginctl", "enable-linger", user], show=True)
+    return node_host()
+
+
+def publish_funnel(c):
+    require(
+        node_host() == c["host"], "Tailscale hostname changed. Run ./3dps funnel again."
+    )
+    existing = json.loads(run(["tailscale", "serve", "status", "--json"])) or {}
+    require(
+        not any(
+            existing.get(key) for key in ("TCP", "Web", "Foreground", "AllowFunnel")
+        ),
+        "Existing Tailscale Serve or Funnel configuration. Use a dedicated node.",
+    )
+    target = "http://127.0.0.1:" + str(port(c, "gateway", "8080"))
+    # Foreground sessions expire with the process. Never reset another node service
+    # or leave a persistent proxy pointing to a recycled Docker port.
+    run(
+        [
+            "systemd-run",
+            "--user",
+            "--collect",
+            "--unit",
+            funnel_unit(c),
+            shutil.which("tailscale"),
+            "funnel",
+            "--https=443",
+            target,
+        ]
+    )
+    print(
+        "For first-time Funnel authorization check: journalctl --user -u "
+        + funnel_unit(c)
+        + " -f",
+        flush=True,
+    )
+
+    prompted = False
+    since = str(int(time.time()) - 2)
+
+    def ready():
+        nonlocal prompted
+        status = json.loads(run(["tailscale", "serve", "status", "--json"])) or {}
+        if not status.get("Foreground") and not prompted and sys.stdin.isatty():
+            output = run(
+                [
+                    "journalctl",
+                    "--user",
+                    "--no-pager",
+                    "-o",
+                    "cat",
+                    "--since=@" + since,
+                    "-u",
+                    funnel_unit(c),
+                    "-n",
+                    "15",
+                ],
+                check=False,
+            )
+            link = re.search(
+                r"https://login\.tailscale\.com/[a-zA-Z0-9_./?=&%-]+", output
+            )
+            if link:
+                print("Approve Funnel in your browser:", link[0], flush=True)
+                prompted = True
+        return any(
+            entry.get("AllowFunnel", {}).get(c["host"] + ":443") is True
+            for entry in status.get("Foreground", {}).values()
+        ) and public_ready(c)
+
+    wait_for(
+        ready,
+        180,
+        "Funnel not ready. Check operator permissions, HTTPS and Funnel authorization.",
+    )
+
+
+def boot(project, host):
+    c = validate(read(CONFIG))
+    require(
+        c["project"] == project
+        and c["host"] == host
+        and funnel_domain(host)
+        and boot_path(c).is_file()
+        and (HOME / project / "initialized").exists(),
+        "Startup configuration changed. Run ./3dps funnel again.",
+    )
+    doctor()
+    require(
+        node_host() == host, "Tailscale hostname changed. Reconfirm with ./3dps funnel."
+    )
+    start(c, funnel=host, unattended=True)
+
+
 def stop(c):
+    disable_boot(c)
+    stop_stack(c)
+
+
+def stop_stack(c):
+    name = funnel_unit(c)
+    if run(["systemctl", "--user", "list-units", "--all", "--no-legend", name]):
+        run(["systemctl", "--user", "stop", name])
     compose(c, "stop", "tunnel", "gateway", "bot", "api")
     name = unit(c)
     if run(["systemctl", "--user", "list-units", "--all", "--no-legend", name]):
@@ -407,7 +623,7 @@ def scan_tunnel(c):
     )
 
 
-def setup(c):
+def setup(c, funnel=None):
     if (HOME / c["project"] / "initialized").exists():
         require(
             Path(env(c)["PRIVATE_STORE"]).is_dir(),
@@ -439,7 +655,7 @@ def setup(c):
         ],
         show=True,
     )
-    start(c, offer_tunnel=True)
+    start(c, offer_tunnel=not funnel, funnel=funnel)
 
 
 def wait_for(check, seconds, message):
@@ -490,7 +706,7 @@ def public_ready(c):
         conn.close()
 
 
-def start(c, public=False, offer_tunnel=False):
+def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False):
     if public:
         require(
             agree(
@@ -505,7 +721,8 @@ def start(c, public=False, offer_tunnel=False):
         )
     if public:
         scan_tunnel(c)
-    stop(c)
+    shutdown = stop_stack if unattended else stop
+    shutdown(c)
     try:
         db(c)
         print("Applying migrations and checking simulation profiles...")
@@ -517,6 +734,7 @@ def start(c, public=False, offer_tunnel=False):
             "SELECT version, worker_image FROM slicer_profiles ORDER BY version DESC LIMIT 1",
         ).partition("|")[::2]
         if worker != current:
+            require(not unattended, "Worker approval required. Run ./3dps setup.")
             require(
                 agree(f"Approve simulation profiles for verified slicer {worker}?"),
                 "Approval required",
@@ -528,7 +746,7 @@ def start(c, public=False, offer_tunnel=False):
             "--profile-revision",
             str(int(revision or 0) + (current != worker)),
         )
-        c["host"] = "localhost"
+        c["host"] = funnel or "localhost"
         if public:
             compose(c, "up", "-d", "--force-recreate", "tunnel")
             c["host"] = wait_for(
@@ -554,12 +772,15 @@ def start(c, public=False, offer_tunnel=False):
                 c["project"],
             ]
         )
-        if public:
+        if funnel:
+            publish_funnel(c)
+        elif public:
             wait_for(
                 lambda: public_ready(c),
                 60,
                 "Temporary HTTPS gateway did not pass its health check.",
             )
+        if public or funnel:
             compose(c, "up", "-d", "--force-recreate", "bot")
             wait_for(
                 lambda: (
@@ -571,11 +792,15 @@ def start(c, public=False, offer_tunnel=False):
             )
         time.sleep(3)
         run(["systemctl", "--user", "is-active", unit(c)])
-        if public:
+        if funnel:
+            run(["systemctl", "--user", "is-active", funnel_unit(c)])
+        if public or funnel:
             require(
-                "bot" in running(c) and "tunnel" in running(c),
+                "bot" in running(c) and (bool(funnel) or "tunnel" in running(c)),
                 "Bot or tunnel exited. Check logs.",
             )
+            if funnel and not unattended:
+                enable_boot(c)
             print(
                 "Open /start in the test bot. Mini App URL: https://"
                 + c["host"]
@@ -586,7 +811,7 @@ def start(c, public=False, offer_tunnel=False):
                 "Private services ready. Use ./3dps tunnel for Telegram authentication."
             )
     except BaseException:
-        stop(c)
+        shutdown(c)
         raise
 
 
@@ -776,18 +1001,29 @@ def restore(c):
 def dispatch(action):
     if action == "doctor":
         return doctor()
-    if action == "setup":
+    if action in ("setup", "funnel"):
         doctor(install=True)
     if action == "telegram":
         return configure(validate(read(CONFIG)) if CONFIG.exists() else None)
     if not CONFIG.exists():
-        require(action == "setup", "Run ./3dps setup first")
+        require(action in ("setup", "funnel"), "Run ./3dps setup first")
         c = configure(None)
     else:
         c = validate(read(CONFIG))
     if action == "setup":
         setup(c)
+    elif action == "funnel":
+        host = prepare_funnel()
+        if not (HOME / c["project"] / "initialized").exists():
+            setup(c, funnel=host)
+        else:
+            start(c, funnel=host)
     elif action == "status":
+        print(
+            "Funnel startup:",
+            run(["systemctl", "--user", "is-enabled", boot_path(c).name], check=False)
+            or "off",
+        )
         compose(
             c,
             "ps",
@@ -803,7 +1039,13 @@ def dispatch(action):
         )
         if "gateway" in running(c):
             print("API and UI:", "ready" if healthy(c) else "not ready")
-            if "tunnel" in running(c):
+            if (
+                "tunnel" in running(c)
+                or run(
+                    ["systemctl", "--user", "is-active", funnel_unit(c)], check=False
+                )
+                == "active"
+            ):
                 print("Telegram URL: https://" + c["host"] + "/app")
     elif action == "logs":
         output = compose(
@@ -865,8 +1107,9 @@ def main():
         description="3DPS • invitation-only Telegram simulation"
     )
     parser.add_argument("action", choices=COMMANDS, nargs="?")
-    args = parser.parse_args()
-    if not args.action:
+    startup = len(sys.argv) == 4 and sys.argv[1] == "_boot"
+    args = parser.parse_args([] if startup else None)
+    if not startup and not args.action:
         print("3DPS  |  SIMULATION ONLY")
         for i, label in enumerate(COMMANDS.values(), 1):
             print(f"{i:2}. {label}")
@@ -891,6 +1134,8 @@ def main():
     private(HOME)
     with (HOME / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if startup:
+            return boot(*sys.argv[2:])
         dispatch(args.action)
 
 

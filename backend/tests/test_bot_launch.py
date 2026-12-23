@@ -75,3 +75,39 @@ def test_application_event_logs_keep_sanitized_event_codes() -> None:
     record = logging.LogRecord("3dps.telegram", logging.ERROR, "synthetic", 1, "telegram_launch_failed", (), None)
     assert ProviderLogFilter().filter(record)
     assert record.getMessage() == "telegram_launch_failed"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("confirmed", [True, False])
+async def test_funnel_menu_requires_exact_telegram_readback(
+    confirmed: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from aiogram.types import MenuButtonWebApp, WebAppInfo
+    from telegram_bot import __main__ as launcher
+
+    origin = "https://printer.example.ts.net"
+    monkeypatch.setenv("BOT_TOKEN", BOT_TOKEN)
+    monkeypatch.setenv("PUBLIC_BASE_URL", origin)
+    monkeypatch.setenv("SESSION_SECRET", "a" * 64)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://localhost/3dps_test_menu")
+    monkeypatch.setenv("OWNER_TELEGRAM_IDS", "123")
+    monkeypatch.setenv("SIMULATION_TESTERS", "123")
+    monkeypatch.setenv("APP_ENV", "staging")
+    bot = AsyncMock()
+    bot.__aenter__.return_value = bot
+    bot.get_webhook_info.return_value.url = ""
+    url = origin + "/app" if confirmed else "https://old.example.ts.net/app"
+    bot.get_chat_menu_button.return_value = MenuButtonWebApp(
+        text="Open 3DPS", web_app=WebAppInfo(url=url)
+    )
+    monkeypatch.setattr(launcher, "Bot", lambda **kwargs: bot)
+
+    def stop_before_polling(*args: object) -> None:
+        raise RuntimeError("ready to poll")
+
+    monkeypatch.setattr(launcher, "build_database", stop_before_polling)
+    with pytest.raises(RuntimeError, match="ready to poll" if confirmed else "did not confirm"):
+        await launcher.run()
+    menu = bot.set_chat_menu_button.await_args.kwargs["menu_button"]
+    assert menu.web_app.url == origin + "/app"
+    assert ("simulation_menu_verified" in capsys.readouterr().out) == confirmed

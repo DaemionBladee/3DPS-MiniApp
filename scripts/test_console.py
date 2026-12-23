@@ -33,6 +33,117 @@ class ConsoleTests(unittest.TestCase):
             "host": "localhost",
         }
 
+    def test_only_node_dns_names_are_accepted(self):
+        for host in [
+            "print.lab.ts.net.evil",
+            "print.ts.net",
+            "print.bad-.ts.net",
+            "print.lab.ts.net:443",
+            "print.lab.ts.net\n",
+            "a.b.c.ts.net",
+        ]:
+            with self.assertRaises(cli.Problem):
+                cli.validate(dict(self.c, host=host))
+        status = {"Self": {"DNSName": "Print.lab.ts.net."}, "BackendState": "Running"}
+        with patch.object(cli, "run", return_value=json.dumps(status)):
+            self.assertEqual(cli.node_host(), "print.lab.ts.net")
+
+    def test_boot_pins_node_and_avoids_secrets(self):
+        project = self.c["project"]
+        host = "print.lab.ts.net"
+        self.c["host"] = host
+        cli.save(cli.CONFIG, self.c)
+        (self.home / project).mkdir()
+        (self.home / project / "initialized").touch()
+        with (
+            patch.dict(os.environ, XDG_CONFIG_HOME=str(self.home)),
+            patch.object(cli, "run") as run,
+            patch.object(cli, "doctor"),
+            patch.object(cli, "node_host", return_value="other.lab.ts.net") as node,
+            patch.object(cli, "start") as start,
+        ):
+            cli.enable_boot(self.c)
+            path = cli.boot_path(self.c)
+            text = path.read_text()
+            self.assertIn("_boot " + project + " " + host, text)
+            for key in ("token", "password", "secret"):
+                self.assertNotIn(self.c[key], text)
+            with self.assertRaises(cli.Problem):
+                cli.boot(project, host)
+            start.assert_not_called()
+            node.return_value = host
+            cli.boot(project, host)
+            start.assert_called_once_with(self.c, funnel=host, unattended=True)
+            cli.disable_boot(self.c)
+            run.assert_any_call(["systemctl", "--user", "disable", "--now", path.name])
+            with self.assertRaises(cli.Problem):
+                cli.boot(project, host)
+
+    def test_funnel_refuses_existing_routes_and_targets_gateway_only(self):
+        host = "print.lab.ts.net"
+        self.c["host"] = host
+        with (
+            patch.object(cli, "node_host", return_value=host),
+            patch.object(cli, "port", return_value=32777) as port,
+            patch.object(cli.shutil, "which", return_value="/usr/bin/tailscale"),
+            patch.object(cli, "public_ready", return_value=True) as health,
+            patch.object(cli, "run", return_value='{"Web":{"other":{}}}') as run,
+        ):
+            with self.assertRaises(cli.Problem):
+                cli.publish_funnel(self.c)
+            port.assert_not_called()
+            run.side_effect = [
+                "null",
+                "",
+                json.dumps(
+                    {"Foreground": {"session": {"AllowFunnel": {host + ":443": True}}}}
+                ),
+            ]
+            cli.publish_funnel(self.c)
+            port.assert_called_once_with(self.c, "gateway", "8080")
+            command = run.call_args_list[-2].args[0]
+            self.assertEqual(
+                command[-3:], ["funnel", "--https=443", "http://127.0.0.1:32777"]
+            )
+            health.assert_called_once_with(self.c)
+
+    def test_funnel_publishes_before_bot_and_enables_boot_only_after_confirmation(self):
+        host = "print.lab.ts.net"
+        worker = "sha256:" + "1" * 64
+        events = []
+
+        def compose(c, *args, **kwargs):
+            if "bot" in args:
+                self.assertEqual(cli.env(c)["PUBLIC_BASE_URL"], "https://" + host)
+                events.append(args[0])
+                return "simulation_menu_verified"
+
+        with (
+            patch.object(cli, "security", return_value=worker),
+            patch.object(cli, "stop") as stop,
+            patch.object(cli, "db"),
+            patch.object(cli, "run"),
+            patch.object(cli, "compose", side_effect=compose),
+            patch.object(cli, "sql", return_value="1|" + worker),
+            patch.object(cli, "controller"),
+            patch.object(cli, "healthy", return_value=True),
+            patch.object(cli, "running", return_value=["bot"]),
+            patch.object(cli.time, "sleep"),
+            patch.object(
+                cli, "publish_funnel", side_effect=cli.Problem("unreachable")
+            ) as publish,
+            patch.object(
+                cli, "enable_boot", side_effect=lambda c: events.append("enabled")
+            ),
+        ):
+            with self.assertRaises(cli.Problem):
+                cli.start(self.c, funnel=host)
+            self.assertEqual(stop.call_count, 2)
+            self.assertEqual(events, [])
+            publish.side_effect = lambda c: events.append("https")
+            cli.start(self.c, funnel=host)
+            self.assertEqual(events, ["https", "up", "logs", "enabled"])
+
     def test_absolute_launcher_from_elsewhere(self):
         p = subprocess.run(
             [cli.ROOT / "3dps", "--help"],
