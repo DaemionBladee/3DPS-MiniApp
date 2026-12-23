@@ -10,11 +10,13 @@ import os
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,15 +74,40 @@ def save(path, data):
     os.replace(f.name, path)
 
 
+@contextmanager
+def open_checked(path, *, lock=False, owner_only=True):
+    # Walk from the private console root using directory descriptors. Never
+    # follow a replacement symlink or wait on a substituted FIFO.
+    parts = path.relative_to(HOME).parts
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    parent = os.open(HOME, flags)
+    try:
+        for part in parts[:-1]:
+            require(part != "..", "Unsafe console path")
+            child = os.open(part, flags, dir_fd=parent)
+            os.close(parent)
+            parent = child
+        mode = os.O_RDWR | os.O_CREAT if lock else os.O_RDONLY
+        fd = os.open(
+            parts[-1], mode | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=parent
+        )
+    finally:
+        os.close(parent)
+    with os.fdopen(fd, "r+b" if lock else "rb") as stream:
+        info = os.fstat(fd)
+        require(
+            stat.S_ISREG(info.st_mode)
+            and info.st_nlink == 1
+            and info.st_uid == os.getuid()
+            and not info.st_mode & (0o077 if owner_only else 0o022),
+            f"Missing or insecure file: {path}",
+        )
+        yield stream
+
+
 def read(path):
-    require(
-        path.is_file()
-        and not path.is_symlink()
-        and path.stat().st_uid == os.getuid()
-        and not path.stat().st_mode & 0o077,
-        f"Missing or insecure file: {path}",
-    )
-    return json.loads(path.read_text())
+    with open_checked(path) as stream:
+        return json.load(stream)
 
 
 def validate(c):
@@ -173,6 +200,7 @@ def env(c):
         "TEST_HOST": c["host"],
         "LOCAL_UID": str(os.getuid()),
         "LOCAL_GID": str(os.getgid()),
+        "GATEWAY_DIR": str(HOME / c["project"] / "gateway"),
         "PRIVATE_STORE": str(HOME / c["project"] / "uploads"),
     }
 
@@ -376,6 +404,46 @@ def prepare_funnel():
     return node_host()
 
 
+def gateway_target(c):
+    directory = Path(env(c)["GATEWAY_DIR"])
+    private(directory)
+    path = directory / "app.sock"
+    try:
+        info = path.lstat()
+    except FileNotFoundError as error:
+        raise Problem("Gateway socket missing. Rebuild with ./3dps setup.") from error
+    require(
+        stat.S_ISSOCK(info.st_mode)
+        and info.st_uid == os.getuid()
+        and len(os.fsencode(path)) < 108,
+        "Invalid gateway socket or checkout path too long",
+    )
+    return "unix:" + str(path), info.st_dev, info.st_ino
+
+
+def verify_funnel(c, binding, status=None):
+    if status is None:
+        status = json.loads(run(["tailscale", "serve", "status", "--json"])) or {}
+    sessions = status.get("Foreground", {})
+    require(
+        len(sessions) == 1
+        and not any(status.get(k) for k in ("Web", "TCP", "AllowFunnel")),
+        "Funnel session changed",
+    )
+    session, entry = next(iter(sessions.items()))
+    address = c["host"] + ":443"
+    handlers = entry.get("Web", {}).get(address, {}).get("Handlers", {})
+    require(
+        entry.get("AllowFunnel") == {address: True}
+        and set(handlers) == {"/"}
+        and handlers["/"].get("Proxy") == binding[0]
+        and node_host() == c["host"]
+        and gateway_target(c) == binding,
+        "Funnel destination changed",
+    )
+    return session
+
+
 def publish_funnel(c):
     require(
         node_host() == c["host"], "Tailscale hostname changed. Run ./3dps funnel again."
@@ -387,9 +455,15 @@ def publish_funnel(c):
         ),
         "Existing Tailscale Serve or Funnel configuration. Use a dedicated node.",
     )
-    target = "http://127.0.0.1:" + str(port(c, "gateway", "8080"))
-    # Foreground sessions expire with the process. Never reset another node service
-    # or leave a persistent proxy pointing to a recycled Docker port.
+    binding = gateway_target(c)
+    target = binding[0]
+    # Serialize foreground Funnel sessions across checkouts owned by this user.
+    # The lock is held for the lifetime of the Tailscale process.
+    runtime = Path("/run/user") / str(os.getuid())
+    require(
+        shutil.which("flock") and shutil.which("tailscale"),
+        "Install util-linux and Tailscale.",
+    )
     run(
         [
             "systemd-run",
@@ -397,6 +471,10 @@ def publish_funnel(c):
             "--collect",
             "--unit",
             funnel_unit(c),
+            shutil.which("flock"),
+            "-n",
+            "-F",
+            str(runtime / "3dps-funnel.lock"),
             shutil.which("tailscale"),
             "funnel",
             "--https=443",
@@ -438,12 +516,12 @@ def publish_funnel(c):
             if link:
                 print("Approve Funnel in your browser:", link[0], flush=True)
                 prompted = True
-        return any(
-            entry.get("AllowFunnel", {}).get(c["host"] + ":443") is True
-            for entry in status.get("Foreground", {}).values()
-        ) and public_ready(c)
+        if not status.get("Foreground"):
+            return False
+        session = verify_funnel(c, binding, status)
+        return (binding, session) if public_ready(c) else False
 
-    wait_for(
+    return wait_for(
         ready,
         180,
         "Funnel not ready. Check operator permissions, HTTPS and Funnel authorization.",
@@ -753,6 +831,7 @@ def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False)
                 lambda: tunnel_host(c), 60, "Cloudflare did not issue a test URL."
             )
         save(CONFIG, c)
+        private(Path(env(c)["GATEWAY_DIR"]))
         compose(c, "up", "-d", "api", "gateway")
         wait_for(lambda: healthy(c), 60, "Gateway or API failed readiness checks.")
         run(
@@ -773,7 +852,11 @@ def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False)
             ]
         )
         if funnel:
-            publish_funnel(c)
+            binding, session = publish_funnel(c)
+            require(
+                verify_funnel(c, binding) == session,
+                "Funnel replaced before bot startup",
+            )
         elif public:
             wait_for(
                 lambda: public_ready(c),
@@ -794,6 +877,10 @@ def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False)
         run(["systemctl", "--user", "is-active", unit(c)])
         if funnel:
             run(["systemctl", "--user", "is-active", funnel_unit(c)])
+            require(
+                verify_funnel(c, binding) == session,
+                "Funnel replaced during menu update",
+            )
         if public or funnel:
             require(
                 "bot" in running(c) and (bool(funnel) or "tunnel" in running(c)),
@@ -824,8 +911,19 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def ready_files(c):
-    result = {}
+class HashingReader:
+    def __init__(self, stream):
+        self.stream = stream
+        self.hash = hashlib.sha256()
+
+    def read(self, size):
+        data = self.stream.read(size)
+        self.hash.update(data)
+        return data
+
+
+def ready_files(c, archive=None):
+    result = set()
     rows = sql(
         c,
         "SELECT storage_key,size_bytes,sha256 FROM uploaded_files WHERE storage_state='ready'",
@@ -834,14 +932,23 @@ def ready_files(c):
         key, length, checksum = line.split("|")
         require(re.fullmatch("[a-f0-9]{32}", key), "Unexpected stored filename")
         path = Path(env(c)["PRIVATE_STORE"]) / "ready" / key
-        require(
-            path.is_file()
-            and not path.is_symlink()
-            and path.stat().st_size == int(length)
-            and digest(path) == checksum,
-            "Missing or inconsistent ready upload",
-        )
-        result[key] = path
+        with open_checked(path, owner_only=False) as stream:
+            info = os.fstat(stream.fileno())
+            require(info.st_size == int(length), "Unexpected upload length")
+            reader = HashingReader(stream)
+            if archive is not None:
+                member = tarfile.TarInfo(key)
+                member.size = info.st_size
+                member.mode = 0o600
+                archive.addfile(member, reader)
+            else:
+                while reader.read(1024 * 1024):
+                    pass
+            require(
+                reader.hash.hexdigest() == checksum and not stream.read(1),
+                "Missing or inconsistent ready upload",
+            )
+        result.add(key)
     return result
 
 
@@ -883,8 +990,7 @@ def backup(c):
             with tarfile.open(work / "data.tar", "w") as archive:
                 for filename in ("identity", "db.dump"):
                     archive.add(work / filename, arcname=filename)
-                for key, path in ready_files(c).items():
-                    archive.add(path, arcname=key)
+                ready_files(c, archive)
         finally:
             compose(c, "stop", "db")
         run(["age", "-p", "-o", work / name, work / "data.tar"], show=True)
@@ -893,7 +999,7 @@ def backup(c):
             digest(work / "check") == digest(work / "data.tar"),
             "Backup verification failed",
         )
-        (work / name).rename(dest)
+        os.link(work / name, dest)
     print("Verified encrypted simulation backup:", dest)
 
 
@@ -922,14 +1028,26 @@ def unpack(source, directory):
 def restore(c):
     choices = sorted((HOME / "backups").glob("*.tar.age"), reverse=True)
     require(choices, "No simulation backups found")
+    snapshots = [path.lstat() for path in choices]
     for number, path in enumerate(choices, 1):
         print(number, path.name)
     index = int(input("Backup number: "))
     require(1 <= index <= len(choices), "No such backup")
     source = choices[index - 1]
+    with open_checked(source) as encrypted:
+        selected = snapshots[index - 1]
+        info = os.fstat(encrypted.fileno())
+        require(
+            os.path.samestat(selected, info)
+            and selected.st_ctime_ns == info.st_ctime_ns,
+            "Backup changed during selection",
+        )
+        restore_selected(c, encrypted)
+
+
+def restore_selected(c, encrypted):
     require(
-        not source.is_symlink()
-        and agree(
+        agree(
             "Stop the simulation and restore this trusted backup into a separate project?"
         ),
         "Cancelled",
@@ -949,7 +1067,7 @@ def restore(c):
     private(ready)
     with tempfile.TemporaryDirectory(dir=HOME) as tmp:
         work = Path(tmp)
-        run(["age", "-d", "-o", work / "data.tar", source], show=True)
+        run(["age", "-d", "-o", work / "data.tar"], stdin=encrypted, show=True)
         files = unpack(work / "data.tar", work)
         owner, bot, revision = read(work / "identity")
         require(
@@ -1132,7 +1250,7 @@ def main():
         "Unsafe .local directory",
     )
     private(HOME)
-    with (HOME / "lock").open("a") as lock:
+    with open_checked(HOME / "lock", lock=True) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if startup:
             return boot(*sys.argv[2:])

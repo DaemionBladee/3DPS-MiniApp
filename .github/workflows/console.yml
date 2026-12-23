@@ -96,6 +96,9 @@ jobs:
           cfg = console.read(console.CONFIG)
           assert set(console.running(cfg)) == {"gateway", "api", "db"}
           assert console.healthy(cfg)
+          target, _, _ = console.gateway_target(cfg)
+          assert console.run(["curl", "-fsS", "--unix-socket", target.removeprefix("unix:"),
+                              "http://localhost/api/v1/health"]) == '{"status":"ok"}'
           assert console.sql(cfg, "SELECT count(*) FROM slicer_profiles") == "4"
           PY
       - name: Stop isolated simulation

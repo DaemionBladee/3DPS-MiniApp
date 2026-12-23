@@ -84,26 +84,41 @@ class ConsoleTests(unittest.TestCase):
         self.c["host"] = host
         with (
             patch.object(cli, "node_host", return_value=host),
-            patch.object(cli, "port", return_value=32777) as port,
+            patch.object(
+                cli, "gateway_target", return_value=("unix:/private/app.sock", 1, 2)
+            ) as target,
             patch.object(cli.shutil, "which", return_value="/usr/bin/tailscale"),
             patch.object(cli, "public_ready", return_value=True) as health,
             patch.object(cli, "run", return_value='{"Web":{"other":{}}}') as run,
         ):
             with self.assertRaises(cli.Problem):
                 cli.publish_funnel(self.c)
-            port.assert_not_called()
+            target.assert_not_called()
             run.side_effect = [
                 "null",
                 "",
                 json.dumps(
-                    {"Foreground": {"session": {"AllowFunnel": {host + ":443": True}}}}
+                    {
+                        "Foreground": {
+                            "session": {
+                                "AllowFunnel": {host + ":443": True},
+                                "Web": {
+                                    host + ":443": {
+                                        "Handlers": {
+                                            "/": {"Proxy": "unix:/private/app.sock"}
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
                 ),
             ]
             cli.publish_funnel(self.c)
-            port.assert_called_once_with(self.c, "gateway", "8080")
+            self.assertEqual(target.call_count, 2)
             command = run.call_args_list[-2].args[0]
             self.assertEqual(
-                command[-3:], ["funnel", "--https=443", "http://127.0.0.1:32777"]
+                command[-3:], ["funnel", "--https=443", "unix:/private/app.sock"]
             )
             health.assert_called_once_with(self.c)
 
@@ -122,12 +137,14 @@ class ConsoleTests(unittest.TestCase):
             patch.object(cli, "security", return_value=worker),
             patch.object(cli, "stop") as stop,
             patch.object(cli, "db"),
+            patch.object(cli, "private"),
             patch.object(cli, "run"),
             patch.object(cli, "compose", side_effect=compose),
             patch.object(cli, "sql", return_value="1|" + worker),
             patch.object(cli, "controller"),
             patch.object(cli, "healthy", return_value=True),
             patch.object(cli, "running", return_value=["bot"]),
+            patch.object(cli, "verify_funnel", return_value="one") as verify,
             patch.object(cli.time, "sleep"),
             patch.object(
                 cli, "publish_funnel", side_effect=cli.Problem("unreachable")
@@ -140,9 +157,107 @@ class ConsoleTests(unittest.TestCase):
                 cli.start(self.c, funnel=host)
             self.assertEqual(stop.call_count, 2)
             self.assertEqual(events, [])
-            publish.side_effect = lambda c: events.append("https")
+            publish.side_effect = lambda c: (events.append("https"), "one")
             cli.start(self.c, funnel=host)
             self.assertEqual(events, ["https", "up", "logs", "enabled"])
+            events.clear()
+            verify.side_effect = ["one", "other"]
+            with self.assertRaisesRegex(cli.Problem, "replaced"):
+                cli.start(self.c, funnel=host)
+            self.assertNotIn("enabled", events)
+
+    def test_replaced_settings_and_lock_links(self):
+        cli.save(cli.CONFIG, self.c)
+        with cli.open_checked(cli.CONFIG) as stream:
+            cli.save(cli.CONFIG, dict(self.c, ids="999"))
+            self.assertEqual(json.load(stream), self.c)
+        lock = self.home / "lock"
+        lock.symlink_to(cli.CONFIG)
+        with self.assertRaises(OSError), cli.open_checked(lock, lock=True):
+            self.fail("Followed lock symlink")
+        lock.unlink()
+        with (
+            cli.open_checked(lock, lock=True) as first,
+            cli.open_checked(lock, lock=True) as second,
+        ):
+            cli.fcntl.flock(first, cli.fcntl.LOCK_EX | cli.fcntl.LOCK_NB)
+            with self.assertRaises(BlockingIOError):
+                cli.fcntl.flock(second, cli.fcntl.LOCK_EX | cli.fcntl.LOCK_NB)
+
+    def test_archive_hashes_exact_bytes_even_if_path_changes(self):
+        key = "c" * 32
+        ready = Path(cli.env(self.c)["PRIVATE_STORE"]) / "ready"
+        ready.mkdir(parents=True)
+        blob = ready / key
+        blob.write_bytes(b"original")
+        row = f"{key}|8|{cli.digest(blob)}"
+        with patch.object(cli, "sql", return_value=row):
+            with tarfile.open(self.home / "test.tar", "w") as archive:
+                add = archive.addfile
+
+                def replace(member, reader):
+                    blob.rename(ready / "old")
+                    blob.write_bytes(b"switched")
+                    add(member, reader)
+
+                with patch.object(archive, "addfile", side_effect=replace):
+                    cli.ready_files(self.c, archive)
+            with tarfile.open(self.home / "test.tar") as archive:
+                self.assertEqual(archive.extractfile(key).read(), b"original")
+            with self.assertRaises(cli.Problem):
+                cli.ready_files(self.c)
+            ready.rename(ready.parent / "renamed")
+            ready.symlink_to(ready.parent / "renamed")
+            with self.assertRaises(OSError):
+                cli.ready_files(self.c)
+
+    def test_reject_changed_funnel_target_or_replaced_socket(self):
+        import socket
+
+        self.c["host"] = "print.lab.ts.net"
+        directory = Path(cli.env(self.c)["GATEWAY_DIR"])
+        directory.mkdir(parents=True, mode=0o700)
+        path = directory / "app.sock"
+        with (
+            socket.socket(socket.AF_UNIX) as first,
+            socket.socket(socket.AF_UNIX) as second,
+            patch.object(cli, "node_host", return_value=self.c["host"]),
+        ):
+            first.bind(str(path))
+            binding = cli.gateway_target(self.c)
+            address = self.c["host"] + ":443"
+            route = {"Proxy": "http://127.0.0.1:80"}
+            entry = {
+                "AllowFunnel": {address: True},
+                "Web": {address: {"Handlers": {"/": route}}},
+            }
+            status = {"Foreground": {"one": entry}}
+            with self.assertRaises(cli.Problem):
+                cli.verify_funnel(self.c, binding, status)
+            route["Proxy"] = binding[0]
+            self.assertEqual(cli.verify_funnel(self.c, binding, status), "one")
+            path.unlink()
+            second.bind(str(path))
+            with self.assertRaises(cli.Problem):
+                cli.verify_funnel(self.c, binding, status)
+
+    def test_restore_refuses_replacement_during_selection(self):
+        directory = self.home / "backups"
+        cli.private(directory)
+        path = directory / "test.tar.age"
+        cli.save(path, ["selected"])
+
+        def select(_):
+            cli.save(path, ["changed"])
+            return "1"
+
+        with (
+            patch("builtins.input", side_effect=select),
+            patch.object(cli, "restore_selected") as restore,
+        ):
+            with self.assertRaisesRegex(cli.Problem, "changed during selection"):
+                cli.restore(self.c)
+            restore.assert_not_called()
 
     def test_absolute_launcher_from_elsewhere(self):
         p = subprocess.run(
@@ -241,6 +356,7 @@ class ConsoleTests(unittest.TestCase):
             patch.object(cli, "security", return_value=worker),
             patch.object(cli, "stop"),
             patch.object(cli, "db"),
+            patch.object(cli, "private"),
             patch.object(cli, "run"),
             patch.object(cli.time, "sleep"),
             patch.object(cli, "compose") as compose,
@@ -320,6 +436,7 @@ class ConsoleTests(unittest.TestCase):
             patch.object(cli, "stop") as stop,
             patch.object(cli, "scan_tunnel"),
             patch.object(cli, "db"),
+            patch.object(cli, "private"),
             patch.object(cli, "run"),
             patch.object(cli, "compose") as compose,
             patch.object(cli, "sql", return_value=""),
@@ -347,7 +464,12 @@ class ConsoleTests(unittest.TestCase):
 
         def fake_run(args, **kwargs):
             self.assertEqual(args[0], "age")
-            shutil.copyfile(args[-1], args[-2])
+            if "stdin" in kwargs:
+                with args[-1].open("wb") as out:
+                    shutil.copyfileobj(kwargs["stdin"], out)
+            else:
+                shutil.copyfile(args[-1], args[-2])
+                args[-2].chmod(0o600)
 
         def fake_compose(config, *args, **kwargs):
             if "pg_dump" in args:

@@ -42,6 +42,12 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
   gateway:
+    user: "${LOCAL_UID:?}:${LOCAL_GID:?}"
+    volumes:
+      - type: bind
+        source: ${GATEWAY_DIR:?}
+        target: /run/3dps
+        bind: {create_host_path: false}
     read_only: true
     tmpfs: ["/tmp:mode=1777,size=64m"]
     build: {context: ., dockerfile: deploy/console/Dockerfile}
