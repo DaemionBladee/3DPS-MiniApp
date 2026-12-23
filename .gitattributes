@@ -1,0 +1,2 @@
+# Preserve checksum-locked upstream patch bytes including diff context.
+worker/gcc-patches/*.patch -text -whitespace

@@ -349,3 +349,20 @@ async def test_removed_simulation_tester_cannot_restore_session(client, app):
     assert (await client.get("/api/v1/auth/me")).status_code == 200
     app.state.settings.simulation_testers = str(OWNER_ID)
     assert (await client.get("/api/v1/auth/me")).status_code == 401
+
+
+async def test_public_registration_customer_owner_and_restriction(client, app):
+    settings = app.state.settings
+    settings.simulation_testers = "public"
+    settings.app_env = "staging"
+    for customer in (CUSTOMER_ID, CUSTOMER_ID + 1):
+        first = await login(client, customer)
+        assert first["user"]["role"] == "customer"
+        assert (await client.get("/api/v1/owner/auth-check")).status_code == 403
+        assert (await client.get("/api/v1/auth/me")).status_code == 200
+    settings.simulation_testers = str(OWNER_ID)
+    assert (await client.get("/api/v1/auth/me")).status_code == 401
+    assert (await client.post("/api/v1/auth/telegram", json={"init_data": signed_data()})).status_code == 403
+    settings.simulation_testers = "public"
+    assert (await login(client, OWNER_ID))["user"]["role"] == "owner"
+    assert (await client.get("/api/v1/owner/auth-check")).status_code == 200

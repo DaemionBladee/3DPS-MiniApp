@@ -88,6 +88,7 @@ class ConsoleTests(unittest.TestCase):
                 cli, "gateway_target", return_value=("unix:/private/app.sock", 1, 2)
             ) as target,
             patch.object(cli.shutil, "which", return_value="/usr/bin/tailscale"),
+            patch.object(cli, "relay_url", return_value="http://127.0.0.1:39000"),
             patch.object(cli, "public_ready", return_value=True) as health,
             patch.object(cli, "run", return_value='{"Web":{"other":{}}}') as run,
         ):
@@ -97,6 +98,7 @@ class ConsoleTests(unittest.TestCase):
             run.side_effect = [
                 "null",
                 "",
+                "active",
                 json.dumps(
                     {
                         "Foreground": {
@@ -105,7 +107,7 @@ class ConsoleTests(unittest.TestCase):
                                 "Web": {
                                     host + ":443": {
                                         "Handlers": {
-                                            "/": {"Proxy": "unix:/private/app.sock"}
+                                            "/": {"Proxy": "http://127.0.0.1:39000"}
                                         }
                                     }
                                 },
@@ -116,10 +118,12 @@ class ConsoleTests(unittest.TestCase):
             ]
             cli.publish_funnel(self.c)
             self.assertEqual(target.call_count, 2)
-            command = run.call_args_list[-2].args[0]
+            command = run.call_args_list[-3].args[0]
             self.assertEqual(
-                command[-3:], ["funnel", "--https=443", "unix:/private/app.sock"]
+                command[-5:],
+                ["_relay", self.c["project"], "1", "2", "/usr/bin/tailscale"],
             )
+            self.assertNotIn("sudo", command)
             health.assert_called_once_with(self.c)
 
     def test_funnel_publishes_before_bot_and_enables_boot_only_after_confirmation(self):
@@ -225,6 +229,7 @@ class ConsoleTests(unittest.TestCase):
         ):
             first.bind(str(path))
             binding = cli.gateway_target(self.c)
+            cli.save(self.home / self.c["project"] / "relay.json", 39000)
             address = self.c["host"] + ":443"
             route = {"Proxy": "http://127.0.0.1:80"}
             entry = {
@@ -234,7 +239,7 @@ class ConsoleTests(unittest.TestCase):
             status = {"Foreground": {"one": entry}}
             with self.assertRaises(cli.Problem):
                 cli.verify_funnel(self.c, binding, status)
-            route["Proxy"] = binding[0]
+            route["Proxy"] = cli.relay_url(self.c)
             self.assertEqual(cli.verify_funnel(self.c, binding, status), "one")
             path.unlink()
             second.bind(str(path))
@@ -258,6 +263,115 @@ class ConsoleTests(unittest.TestCase):
             with self.assertRaisesRegex(cli.Problem, "changed during selection"):
                 cli.restore(self.c)
             restore.assert_not_called()
+
+    def test_loopback_relay_uses_pinned_socket_and_stops_on_change(self):
+        import asyncio
+        import http.client
+        import socket
+
+        project = self.c["project"]
+        folder = self.home / project
+        folder.mkdir()
+        directory = folder / "gateway"
+        cli.private(directory)
+        path = directory / "app.sock"
+        client = folder / "mock-tailscale"
+        client.write_text(
+            '#!/bin/sh\n[ "$1" = funnel ] && [ "$2" = --https=443 ] || exit 1\necho "$3" > "$0.url"\nexec sleep 15\n'
+        )
+        client.chmod(0o700)
+
+        def request():
+            port = cli.read(folder / "relay.json")
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            try:
+                conn.request("GET", "/api/v1/health")
+                return conn.getresponse().read()
+            finally:
+                conn.close()
+
+        async def exercise():
+            async def respond(reader, writer):
+                await reader.readuntil(b"\r\n\r\n")
+                writer.write(
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+                )
+                await writer.drain()
+                writer.close()
+
+            async with await asyncio.start_unix_server(respond, str(path)):
+                _, dev, ino = cli.gateway_target(self.c)
+                task = asyncio.create_task(cli.relay(project, dev, ino, str(client)))
+                try:
+                    url = folder / "mock-tailscale.url"
+                    for _ in range(100):
+                        if url.exists() and url.stat().st_size:
+                            break
+                        await asyncio.sleep(0.02)
+                    self.assertEqual(url.read_text().strip(), cli.relay_url(self.c))
+                    self.assertEqual(await asyncio.to_thread(request), b"ok")
+                    with socket.socket(socket.AF_UNIX) as other:
+                        path.unlink()
+                        other.bind(str(path))
+                        with self.assertRaisesRegex(cli.Problem, "Gateway changed"):
+                            await asyncio.wait_for(task, 3)
+                finally:
+                    if not task.done():
+                        task.cancel()
+                        await asyncio.gather(task, return_exceptions=True)
+
+        asyncio.run(exercise())
+
+    def test_registration_preserves_owner_and_invitations(self):
+        self.c["host"] = "print.lab.ts.net"
+        folder = self.home / self.c["project"]
+        folder.mkdir()
+        (folder / "initialized").touch()
+        cli.save(cli.CONFIG, self.c)
+        with (
+            patch.object(cli, "node_host", return_value=self.c["host"]),
+            patch.object(cli, "compose") as compose,
+            patch.object(cli, "agree", return_value=True),
+            patch.object(cli, "stop"),
+            patch.object(cli, "start") as start,
+        ):
+            cli.dispatch("public")
+            compose.assert_called_once_with(self.c, "build", "api", show=True)
+            updated = start.call_args.args[0]
+            self.assertEqual(cli.env(updated)["SIMULATION_TESTERS"], "public")
+            self.assertEqual(cli.env(updated)["OWNER_TELEGRAM_IDS"], "12")
+            self.assertEqual(updated["project"], self.c["project"])
+            cli.save(cli.CONFIG, updated)
+            cli.dispatch("invite-only")
+            self.assertEqual(
+                cli.env(cli.read(cli.CONFIG))["SIMULATION_TESTERS"], "12,345"
+            )
+            start.side_effect = cli.Problem("menu failed")
+            with self.assertRaises(cli.Problem):
+                cli.dispatch("public")
+            self.assertEqual(cli.read(cli.CONFIG)["registration"], "invite-only")
+
+    @unittest.skipUnless(shutil.which("docker"), "Docker Compose needed")
+    def test_public_compose_protects_owner_and_gates(self):
+        config = json.loads(
+            cli.compose(
+                dict(self.c, registration="public"), "config", "--format", "json"
+            )
+        )
+        for name in ("api", "bot"):
+            settings = config["services"][name]["environment"]
+            self.assertEqual(settings["SIMULATION_TESTERS"], "public")
+            self.assertEqual(settings["OWNER_TELEGRAM_IDS"], "12")
+            self.assertEqual(settings["SIMULATION_MODE"], "true")
+            for flag in (
+                "LIVE_PAYMENTS_ENABLED",
+                "BINDING_QUOTES_ENABLED",
+                "REAL_PRINTING_ENABLED",
+                "DEVELOPMENT_AUTH_ENABLED",
+            ):
+                self.assertEqual(settings[flag], "false")
+        with self.assertRaises(cli.Problem):
+            cli.env(dict(self.c, registration="unknown"))
 
     def test_absolute_launcher_from_elsewhere(self):
         p = subprocess.run(

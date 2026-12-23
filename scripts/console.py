@@ -1,6 +1,7 @@
 """Local Linux simulation console. No third-party packages needed for the launcher."""
 
 import argparse
+import asyncio
 import fcntl
 import getpass
 import hashlib
@@ -40,6 +41,8 @@ COMMANDS = {
     "doctor": "Check host prerequisites",
     "logs": "Recent service logs",
     "security": "Scan images and test worker isolation",
+    "public": "Allow all verified Telegram customers on the existing Funnel",
+    "invite-only": "Restrict customers to the saved invitation list",
 }
 
 
@@ -112,6 +115,10 @@ def read(path):
 
 def validate(c):
     require(re.fullmatch(r"sim[0-9a-f]{16}", c["project"]), "Invalid local project")
+    require(
+        c.get("registration", "invite-only") in ("public", "invite-only"),
+        "Invalid registration mode",
+    )
     for key in ("password", "secret"):
         require(re.fullmatch("[0-9a-f]{64}", c[key]), "Invalid local secret")
     require(
@@ -159,6 +166,7 @@ def configure(old):
         ids=owner + ("," + testers if testers else ""),
         secret=secrets.token_hex(32),
         host="localhost",
+        registration="invite-only",
     )
     validate(c)
     if old:
@@ -195,7 +203,9 @@ def env(c):
         "SESSION_SECRET": c["secret"],
         "BOT_TOKEN": c["token"],
         "OWNER_TELEGRAM_IDS": c["ids"].split(",")[0],
-        "SIMULATION_TESTERS": c["ids"],
+        "SIMULATION_TESTERS": "public"
+        if c.get("registration") == "public"
+        else c["ids"],
         "PUBLIC_BASE_URL": "https://" + c["host"],
         "TEST_HOST": c["host"],
         "LOCAL_UID": str(os.getuid()),
@@ -325,7 +335,7 @@ def boot_text(c):
 
     path = ":".join(p for p in os.environ["PATH"].split(":") if p.startswith("/"))
     return f"""[Unit]
-Description=3DPS invitation-only Funnel startup
+Description=3DPS simulation Funnel startup
 StartLimitIntervalSec=1800
 StartLimitBurst=8
 
@@ -421,6 +431,87 @@ def gateway_target(c):
     return "unix:" + str(path), info.st_dev, info.st_ino
 
 
+async def relay_stream(reader, writer):
+    while data := await reader.read(65536):
+        writer.write(data)
+        await writer.drain()
+    if writer.can_write_eof():
+        writer.write_eof()
+
+
+async def relay_connection(reader, writer, fd, slots):
+    upstream = None
+    try:
+        if slots.locked():
+            return
+        async with slots, asyncio.timeout(150):
+            peer, upstream = await asyncio.open_unix_connection(f"/proc/self/fd/{fd}")
+            async with asyncio.TaskGroup() as tasks:
+                tasks.create_task(relay_stream(reader, upstream))
+                tasks.create_task(relay_stream(peer, writer))
+    except* (OSError, TimeoutError):
+        pass
+    finally:
+        if upstream:
+            upstream.close()
+        writer.close()
+
+
+async def relay(project, device, inode, executable):
+    # Tailscale operator mode permits HTTP on loopback, but requires root
+    # for unix: targets. Pin the original socket for the whole session.
+    require(re.fullmatch("sim[0-9a-f]{16}", project), "Invalid project")
+    folder = HOME / project
+    path = folder / "gateway/app.sock"
+    fd = os.open(path, os.O_PATH | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(fd)
+        require(
+            stat.S_ISSOCK(info.st_mode)
+            and info.st_uid == os.getuid()
+            and (info.st_dev, info.st_ino) == (int(device), int(inode)),
+            "Gateway changed",
+        )
+        slots = asyncio.Semaphore(64)
+
+        async def handle(reader, writer):
+            await relay_connection(reader, writer, fd, slots)
+
+        server = await asyncio.start_server(handle, "127.0.0.1", 0, reuse_address=False)
+        async with server:
+            port = server.sockets[0].getsockname()[1]
+            save(folder / "relay.json", port)
+            child = await asyncio.create_subprocess_exec(
+                executable,
+                "funnel",
+                "--https=443",
+                f"http://127.0.0.1:{port}",
+                pass_fds=(server.sockets[0].fileno(),),
+            )
+            try:
+                while child.returncode is None:
+                    require(os.path.samestat(info, path.lstat()), "Gateway changed")
+                    await asyncio.sleep(1)
+                require(
+                    child.returncode == 0,
+                    "Tailscale Funnel exited. Check the user service journal.",
+                )
+            finally:
+                if child.returncode is None:
+                    child.terminate()
+                    await child.wait()
+    finally:
+        os.close(fd)
+
+
+def relay_url(c):
+    port_number = read(HOME / c["project"] / "relay.json")
+    require(
+        type(port_number) is int and 1024 <= port_number <= 65535, "Invalid relay port"
+    )
+    return f"http://127.0.0.1:{port_number}"
+
+
 def verify_funnel(c, binding, status=None):
     if status is None:
         status = json.loads(run(["tailscale", "serve", "status", "--json"])) or {}
@@ -436,7 +527,7 @@ def verify_funnel(c, binding, status=None):
     require(
         entry.get("AllowFunnel") == {address: True}
         and set(handlers) == {"/"}
-        and handlers["/"].get("Proxy") == binding[0]
+        and handlers["/"].get("Proxy") == relay_url(c)
         and node_host() == c["host"]
         and gateway_target(c) == binding,
         "Funnel destination changed",
@@ -456,7 +547,6 @@ def publish_funnel(c):
         "Existing Tailscale Serve or Funnel configuration. Use a dedicated node.",
     )
     binding = gateway_target(c)
-    target = binding[0]
     # Serialize foreground Funnel sessions across checkouts owned by this user.
     # The lock is held for the lifetime of the Tailscale process.
     runtime = Path("/run/user") / str(os.getuid())
@@ -475,10 +565,14 @@ def publish_funnel(c):
             "-n",
             "-F",
             str(runtime / "3dps-funnel.lock"),
+            sys.executable,
+            "-IB",
+            Path(__file__).resolve(),
+            "_relay",
+            c["project"],
+            str(binding[1]),
+            str(binding[2]),
             shutil.which("tailscale"),
-            "funnel",
-            "--https=443",
-            target,
         ]
     )
     print(
@@ -493,6 +587,11 @@ def publish_funnel(c):
 
     def ready():
         nonlocal prompted
+        require(
+            run(["systemctl", "--user", "is-active", funnel_unit(c)], check=False)
+            in {"active", "activating"},
+            "Funnel exited. Check journalctl --user -u " + funnel_unit(c) + " -n 20",
+        )
         status = json.loads(run(["tailscale", "serve", "status", "--json"])) or {}
         if not status.get("Foreground") and not prompted and sys.stdin.isatty():
             output = run(
@@ -1058,6 +1157,7 @@ def restore_selected(c, encrypted):
         secret=secrets.token_hex(32),
         password=secrets.token_hex(32),
         host="localhost",
+        registration="invite-only",
     )
     folder = HOME / new["project"]
     folder.mkdir(mode=0o700)
@@ -1116,6 +1216,41 @@ def restore_selected(c, encrypted):
         )
 
 
+def registration(c, mode):
+    require((HOME / c["project"] / "initialized").is_file(), "Run ./3dps funnel first.")
+    host = c["host"]
+    if mode == "public":
+        require(
+            funnel_domain(host) and node_host() == host,
+            "Start your existing ./3dps funnel first.",
+        )
+        require(
+            agree(
+                "Allow any verified Telegram account to register as a simulation customer on this Funnel?"
+            ),
+            "Cancelled",
+        )
+        # Build only the shared API/bot image. Keep the existing app online if the build fails.
+        compose(c, "build", "api", show=True)
+    else:
+        require(
+            agree("Limit access to the saved owner and invitation list?"), "Cancelled"
+        )
+        stop(c)
+    updated = dict(c, registration=mode)
+    if mode == "invite-only":
+        save(CONFIG, updated)
+    # start checks the images before switching, persists the new mode and
+    # verifies the Telegram menu. On failure never leave a public boot setting.
+    try:
+        start(updated, funnel=host if funnel_domain(host) else None)
+    except BaseException:
+        if mode == "public" and c.get("registration") != "public":
+            save(CONFIG, c)
+        raise
+    print("Customer registration:", mode)
+
+
 def dispatch(action):
     if action == "doctor":
         return doctor()
@@ -1130,6 +1265,8 @@ def dispatch(action):
         c = validate(read(CONFIG))
     if action == "setup":
         setup(c)
+    elif action in ("public", "invite-only"):
+        registration(c, action)
     elif action == "funnel":
         host = prepare_funnel()
         if not (HOME / c["project"] / "initialized").exists():
@@ -1137,6 +1274,7 @@ def dispatch(action):
         else:
             start(c, funnel=host)
     elif action == "status":
+        print("Customer registration:", c.get("registration", "invite-only"))
         print(
             "Funnel startup:",
             run(["systemctl", "--user", "is-enabled", boot_path(c).name], check=False)
@@ -1216,14 +1354,15 @@ def dispatch(action):
 def main():
     os.umask(0o077)
     require(sys.version_info >= (3, 11), "Use Python 3.11 or newer.")
+    if len(sys.argv) == 6 and sys.argv[1] == "_relay":
+        asyncio.run(relay(*sys.argv[2:]))
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "_controller":
         c = validate(read(CONFIG))
         require(c["project"] == sys.argv[2], "Installation changed")
         controller(c)
         return
-    parser = argparse.ArgumentParser(
-        description="3DPS • invitation-only Telegram simulation"
-    )
+    parser = argparse.ArgumentParser(description="3DPS • Telegram simulation")
     parser.add_argument("action", choices=COMMANDS, nargs="?")
     startup = len(sys.argv) == 4 and sys.argv[1] == "_boot"
     args = parser.parse_args([] if startup else None)

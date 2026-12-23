@@ -90,3 +90,12 @@ async def test_invitation_checked_before_database_access():
     with pytest.raises(AuthError) as denied:
         await establish_session(None, settings, verified, None)
     assert denied.value.code == "tester_required"
+
+
+def test_public_simulation_requires_one_owner_and_staging():
+    settings = make_settings(TEST_DSN, app_env="staging", simulation_testers="public")
+    assert settings.permits_tester(1234)
+    assert not settings.permits_tester(0)
+    for env, owners in [("production", "12"), ("staging", ""), ("staging", "12,345")]:
+        with pytest.raises(ValidationError):
+            make_settings(TEST_DSN, app_env=env, owner_telegram_ids=owners, simulation_testers="public")

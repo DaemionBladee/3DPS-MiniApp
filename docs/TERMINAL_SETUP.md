@@ -1,6 +1,6 @@
 # Local Telegram testing with 3dps
 
-This launcher is for invitation-only simulation on a trusted Linux desktop or server. It needs no VPS. Keep the computer on. The Funnel option below supports startup without an interactive login. This is separate from the development Compose project. Use a dedicated test bot and synthetic uploads, never real orders or receipts.
+The simulation starts in invitation-only mode on a trusted Linux desktop or server. To let any verified Telegram user register as a customer, see [Public registration](PUBLIC_REGISTRATION.md). It needs no VPS. Keep the computer on. The Funnel option below supports startup without an interactive login. This is separate from the development Compose project. Use a dedicated test bot and synthetic uploads, never real orders or receipts.
 
 ## First run
 
@@ -30,7 +30,7 @@ Use a dedicated Linux machine or VM with a persistent home directory available b
 The command uses the setup prerequisites above and needs sudo for host configuration. Install a current [Tailscale client](https://tailscale.com/download/linux) if your package manager doesn't provide it. The launcher can install the package from configured Arch or apt repositories. Sign in to Tailscale when prompted. Use a tailnet with MagicDNS, HTTPS certificates and [Funnel permission](https://tailscale.com/kb/1223/funnel) for this machine. Review the plan's usage terms and bandwidth limits. The machine and tailnet names appear in public DNS and certificate logs. Choose non-sensitive names.
 
 - Confirm public exposure and reboot startup. The launcher enables Docker and tailscaled at boot, enables systemd user lingering, and offers to make the current user the Tailscale operator. Grant that permission only to a trusted server administrator. Existing Serve or Funnel routes must stay on a separate node.
-- Approve any Tailscale authorization prompts using the link from the indicated service journal. Only the gateway's Unix socket is forwarded. The public page and sign-in endpoint are reachable by anyone. Authenticated actions require an invited Telegram ID.
+- Approve any Tailscale authorization prompts using the link from the indicated service journal. Tailscale forwards HTTP to a loopback-only relay that connects to the gateway’s private Unix socket. The public page and sign-in endpoint are reachable by anyone. By default, sign-in requires an invited Telegram ID.
 - The launcher checks the Funnel configuration and HTTPS health, then starts polling and verifies the bot menu points to `https://<machine>.<tailnet>.ts.net/app`. Open the dedicated bot from a phone on cellular data with Tailscale off and tap **Open 3DPS**. This outside check matters because the server can resolve its own tailnet address internally.
 - After successful verification the launcher enables a user startup unit. On reboot it rechecks Docker, Tailscale identity, image scans and worker approval, checks the private gateway socket, reopens Funnel and verifies the menu. Startup retries temporary failures up to eight times in 30 minutes. No automatic build or new profile approval occurs. Keep the checkout and installed tools in place.
 - Run `./3dps status` after reboot and repeat the phone check. For startup failures inspect `journalctl --user -b -u '3dps-boot-*' -u '3dps-funnel-*'` privately. The URL stays stable while the same node and tailnet DNS names are retained. Renew expired Tailscale access when necessary. Renames require explicit reconfirmation with `./3dps funnel`.
@@ -38,9 +38,9 @@ The command uses the setup prerequisites above and needs sudo for host configura
 
 ### Race conditions and safe upgrades
 
-For an older checkout, stop the old launcher, pull MiniApp and run `./3dps setup` once to rebuild the gateway. Decline the temporary Cloudflare tunnel, then run `./3dps funnel`. Use a current Tailscale client with Unix socket support, util-linux (flock), and a short private checkout path such as `~/3dps`. The full socket path must fit in 107 bytes.
+For an older checkout, stop the old launcher, pull MiniApp and run `./3dps setup` once to rebuild the gateway. Decline the temporary Cloudflare tunnel, then run `./3dps funnel`. Use a current Tailscale client with Funnel support, util-linux (flock), and a short private checkout path such as `~/3dps`. The full socket path must fit in 107 bytes.
 
-The launcher serializes operations per checkout. A second lock limits managed Funnel sessions to one per Linux user across checkouts. Funnel forwards to a socket in an owner-only directory, so a recycled TCP port cannot redirect it. The launcher verifies the node, session, destination and socket identity around Telegram menu configuration. A mismatch stops startup. Telegram may retain the last menu if the change happens during the provider request.
+The launcher serializes operations per checkout. A second lock limits managed Funnel sessions to one per Linux user across checkouts. The relay reserves its loopback port and holds the original gateway socket open by file descriptor. It stops Funnel if that socket changes. The launcher verifies the node, session, destination and socket identity around Telegram menu configuration. A mismatch stops startup. Telegram may retain the last menu if the change happens during the provider request.
 
 Settings, lock files and selected backups are checked on open file descriptors. Backup verifies the bytes copied to the archive against the database before publishing the encrypted file. Use a dedicated trusted account. These checks cannot constrain root, Docker administrators or independent clients that change Tailscale settings outside the launcher.
 
@@ -53,7 +53,9 @@ Run `./3dps` to select an action or append a command.
 | `doctor` | Check local host prerequisites without starting services. |
 | `setup` | Install or rebuild, migrate and start. Reuses private settings and the simulation volume. |
 | `start`, `restart` | Recheck images, stop prior services and start privately. No public tunnel or polling. |
-| `telegram` | Save or rotate credentials and change invitations. Stops existing services. The same bot ID and owner must be retained. |
+| `public` | Allow verified Telegram customers on an existing Funnel and rebuild the shared API and bot image. |
+| `invite-only` | Restore the saved invitation list and restrict existing sessions. |
+| `telegram` | Save or rotate credentials and return to invitation-only access. Stops existing services. The same bot ID and owner must be retained. |
 | `funnel` | Set up or resume stable Tailscale HTTPS and enable automatic startup. |
 | `tunnel` | Recheck and restart with a new HTTPS origin and the bot after confirmation. |
 | `status`, `logs` | Inspect containers, controller and readiness or display recent local service logs. Treat diagnostics as private. |

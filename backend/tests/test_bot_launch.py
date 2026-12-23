@@ -37,12 +37,24 @@ def test_launch_rejects_unsafe_or_credential_bearing_origins(origin: str) -> Non
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("chat_type,expected_replies", [("private", 1), ("group", 0)])
-async def test_start_launch_button_is_private_chat_only(chat_type: str, expected_replies: int) -> None:
+@pytest.mark.parametrize(
+    "chat_type,registration,expected_replies",
+    [("private", "public", 1), ("group", "public", 0), ("private", "9001", 0),
+     ("private", "9001,1001", 1)],
+)
+async def test_start_launch_button_is_private_chat_only(
+    chat_type: str, registration: str, expected_replies: int
+) -> None:
+    from tests.conftest import make_settings
+
+    settings = make_settings(
+        "postgresql+asyncpg://localhost/3dps_test_menu",
+        app_env="staging", simulation_testers=registration,
+    )
     session = AsyncMock()
     bot = Bot(BOT_TOKEN, session=session)
     dispatcher = Dispatcher()
-    dispatcher.include_router(launch_router("https://miniapp.example"))
+    dispatcher.include_router(launch_router("https://miniapp.example", settings))
     update = Update(
         update_id=1,
         message=Message(

@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     validation_cpu_seconds: int = Field(default=5, ge=1, le=30)
 
     def permits_tester(self, telegram_id: int) -> bool:
+        if self.simulation_testers == "public":
+            return 0 < telegram_id < 2**63
         return self.simulation_testers is None or str(telegram_id) in self.simulation_testers.split(
             ","
         )
@@ -114,7 +116,10 @@ class Settings(BaseSettings):
             <= self.upload_timeout_seconds + self.validation_timeout_seconds
         ):
             raise ValueError("Upload lease must exceed upload and validation deadlines")
-        if self.simulation_testers is not None:
+        if self.simulation_testers == "public":
+            if self.app_env != "staging" or len(ids) != 1:
+                raise ValueError("Public simulation registration needs staging and one owner")
+        elif self.simulation_testers is not None:
             testers = self.simulation_testers.split(",")
             if (
                 any(

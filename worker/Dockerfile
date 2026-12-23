@@ -7,9 +7,16 @@ RUN apk add --no-cache build-base clang22 cmake ninja-is-really-ninja curl patch
 ARG BUILD_JOBS=2
 FROM builder AS cxx
 COPY worker/gcc.lock /gcc/
+COPY worker/gcc-patches/ /gcc/
 RUN set -eu; cd /gcc; \
     while read -r hash file url; do \
-        curl --retry 3 -fsSL "$url" -o "$file"; \
+        if [ ! -f "$file" ]; then \
+            echo "Fetching $file"; \
+            curl --retry 3 --retry-all-errors --connect-timeout 25 --retry-max-time 150 -fsSL "$url" -o "$file" || { \
+                test "$file" = gcc-15.2.0.tar.xz; \
+                curl --retry 3 --retry-all-errors --connect-timeout 25 --retry-max-time 150 -fsSL "https://ftp.gnu.org/gnu/gcc/gcc-15.2.0/$file" -o "$file"; \
+            }; \
+        fi; \
         echo "$hash  $file" | sha512sum -c -; \
     done < gcc.lock
 RUN --network=none --mount=type=bind,source=worker/build-cxx.sh,target=/build-cxx.sh,readonly \
@@ -23,7 +30,7 @@ COPY worker/sources.lock /deps/
 RUN set -eu; cd /deps; \
     while read -r hash path; do \
         file=${path##*/}; name=${file%%_*}; mkdir -p "$name"; \
-        curl --retry 3 -fsSL "https://archive.ubuntu.com/ubuntu/$path" -o "$file"; \
+        curl --retry 6 --retry-all-errors --connect-timeout 25 --retry-max-time 300 -fsSL "https://archive.ubuntu.com/ubuntu/$path" -o "$file"; \
         echo "$hash  $file" | sha256sum -c -; \
         case "$file" in \
             *.orig.tar.*) tar -xf "$file" --strip-components=1 -C "$name" ;; \
@@ -40,8 +47,8 @@ RUN --mount=type=secret,id=proxy_ca \
     set -eu; mkdir /src; cd /src; \
     if [ -f /run/secrets/proxy_ca ]; then export CURL_CA_BUNDLE=/run/secrets/proxy_ca; fi; \
     url=https://archive.ubuntu.com/ubuntu/pool/universe/s/slic3r-prusa; \
-    curl -fsS --retry 3 "$url/slic3r-prusa_2.9.4+dfsg.orig.tar.xz" -o upstream.tar.xz; \
-    curl -fsS --retry 3 "$url/slic3r-prusa_2.9.4+dfsg-4.debian.tar.xz" -o packaging.tar.xz; \
+    curl -fsS --retry 6 --retry-all-errors --connect-timeout 25 --retry-max-time 300 "$url/slic3r-prusa_2.9.4+dfsg.orig.tar.xz" -o upstream.tar.xz; \
+    curl -fsS --retry 6 --retry-all-errors --connect-timeout 25 --retry-max-time 300 "$url/slic3r-prusa_2.9.4+dfsg-4.debian.tar.xz" -o packaging.tar.xz; \
     echo 'bf2a2c7c09d3743e9d9cdf1443d80638f77e3a0c3919110395cba684f1ce9a67  upstream.tar.xz' | sha256sum -c -; \
     echo '00e8bc4f7e80a94a1f49f2ccc541955cb1b3570dd831cfdc3df6c3412159ffad  packaging.tar.xz' | sha256sum -c -; \
     tar -xJf upstream.tar.xz --strip-components=1; tar -xJf packaging.tar.xz; \
