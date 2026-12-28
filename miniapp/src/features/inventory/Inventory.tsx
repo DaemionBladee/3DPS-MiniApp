@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -36,19 +37,21 @@ import './inventory.css'
 const size = 12
 type Props = { user: string; open: (edit: Edit) => void }
 function Totals({ row }: { row: Pick<Row, 'on_hand' | 'reserved'> }) {
+  const copy = useCopy()
+
   const ratio = Number(row.on_hand) ? Number(row.reserved) / Number(row.on_hand) : 0
   return (
     <div className="stock-totals">
       <div>
-        <span>Available</span>
+        <span>{copy('Available')}</span>
         <strong>{weight(free(row))}</strong>
       </div>
       <div>
-        <span>Reserved</span>
+        <span>{copy('Reserved')}</span>
         <strong>{weight(row.reserved)}</strong>
       </div>
       <div>
-        <span>On hand</span>
+        <span>{copy('On hand')}</span>
         <strong>{weight(row.on_hand)}</strong>
       </div>
       <div className="stock-track" aria-hidden="true">
@@ -59,15 +62,19 @@ function Totals({ row }: { row: Pick<Row, 'on_hand' | 'reserved'> }) {
   )
 }
 function Pager({ offset, more, set }: { offset: number; more: boolean; set: (n: number) => void }) {
+  const copy = useCopy()
+
   if (!offset && !more) return null
   return (
     <div className="stock-flex stock-pager">
       <Button variant="secondary" disabled={!offset} onClick={() => set(Math.max(0, offset - size))}>
-        Previous
+        {copy('Previous')}
       </Button>
-      <span>Page {offset / size + 1}</span>
+      <span>
+        {copy('Page')} {offset / size + 1}
+      </span>
       <Button variant="secondary" disabled={!more} onClick={() => set(offset + size)}>
-        Next
+        {copy('Next')}
       </Button>
     </div>
   )
@@ -80,14 +87,18 @@ function Roll({ row }: { row: Row }) {
   )
 }
 function Refresh({ reload, busy }: { reload: () => void; busy: boolean }) {
+  const copy = useCopy()
+
   return (
-    <button className="icon-button" aria-label="Refresh stock" onClick={reload} disabled={busy}>
+    <button className="icon-button" aria-label={copy('Refresh stock')} onClick={reload} disabled={busy}>
       <RefreshCw />
     </button>
   )
 }
 
 function Overview({ user, open }: Props) {
+  const copy = useCopy()
+
   const [initial] = useSearchParams()
   const [low, setLow] = useState(initial.get('low') === 'true')
   const [input, setInput] = useState(initial.get('search')?.slice(0, 80) ?? '')
@@ -118,18 +129,20 @@ function Overview({ user, open }: Props) {
     <>
       <header className="stock-flex stock-title">
         <div>
-          <div className="eyebrow">Workshop · Simulation</div>
-          <h1>Filament inventory</h1>
+          <div className="eyebrow">{copy('Workshop · Simulation')}</div>
+          <h1>{copy('Filament inventory')}</h1>
         </div>
         <Button onClick={() => open({ action: 'spools' })}>
           <Plus size={18} />
-          Receive spool
+          {copy('Receive spool')}
         </Button>
       </header>
       {data && <Totals row={data} />}
       <section className="stock-box">
         <div className="stock-flex">
-          <h2>Spools {data && <small>({data.spool_count})</small>}</h2>
+          <h2>
+            {copy('Spools')} {data && <small>({data.spool_count})</small>}
+          </h2>
           <Refresh busy={query.isFetching} reload={() => void query.refetch()} />
         </div>
         <div className="stock-tools">
@@ -137,8 +150,8 @@ function Overview({ user, open }: Props) {
             <Search size={18} />
             <input
               type="search"
-              aria-label="Find spools"
-              placeholder="Search label, material, brand or shelf"
+              aria-label={copy('Find spools')}
+              placeholder={copy('Search label, material, brand or shelf')}
               maxLength={80}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -152,23 +165,25 @@ function Overview({ user, open }: Props) {
             }}
           >
             <AlertTriangle size={16} />
-            Low stock {data && <b>{data.low_variants}</b>}
+            {copy('Low stock')} {data && <b>{data.low_variants}</b>}
           </button>
         </div>
-        {low && <p>Showing spools from variants at or below their minimum available weight.</p>}
+        {low && <p>{copy('Showing spools from variants at or below their minimum available weight.')}</p>}
         {query.isError ? (
-          <ErrorState title="Couldn’t load stock" onRetry={() => void query.refetch()} />
+          <ErrorState title={copy('Couldn’t load stock')} onRetry={() => void query.refetch()} />
         ) : !data ? (
-          <LoadingState label="Checking stock…" />
+          <LoadingState label={copy('Checking stock…')} />
         ) : !data.rows.length ? (
           <>
             <EmptyState
               icon={Boxes}
-              title={data.spool_count ? 'No matching spools' : 'Receive your first spool'}
+              title={data.spool_count ? copy('No matching spools') : copy('Receive your first spool')}
               description={
                 data.spool_count
-                  ? 'Clear filters to see all filament.'
-                  : 'Enter the net weight of existing filament as opening stock, or record a new purchase.'
+                  ? copy('Clear filters to see all filament.')
+                  : copy(
+                      'Enter the net weight of existing filament as opening stock, or record a new purchase.',
+                    )
               }
             />
             {!!data.spool_count && (
@@ -181,7 +196,7 @@ function Overview({ user, open }: Props) {
                   setOffset(0)
                 }}
               >
-                Clear filters
+                {copy('Clear filters')}
               </Button>
             )}
           </>
@@ -194,7 +209,7 @@ function Overview({ user, open }: Props) {
                   <strong>
                     {r.material} · {color(r)}
                   </strong>{' '}
-                  {isLow(r) && <span className="stock-alert">Low</span>}
+                  {isLow(r) && <span className="stock-alert">{copy('Low')}</span>}
                   <small>
                     {r.brand} · {r.diameter_mm} mm
                   </small>
@@ -204,8 +219,10 @@ function Overview({ user, open }: Props) {
                 </div>
                 <div className="stock-amount">
                   <strong>{weight(free(r))}</strong>
-                  <small>available</small>
-                  <small>{weight(r.reserved)} reserved</small>
+                  <small>{copy('available')}</small>
+                  <small>
+                    {weight(r.reserved)} {copy('reserved')}
+                  </small>
                 </div>
                 <ChevronRight size={17} />
               </Link>
@@ -219,6 +236,8 @@ function Overview({ user, open }: Props) {
 }
 
 function Detail({ id, user, open }: Props & { id: string }) {
+  const copy = useCopy()
+
   const [offset, setOffset] = useState(0)
   const [active, setActive] = useState(0)
   const [params] = useSearchParams()
@@ -238,21 +257,23 @@ function Detail({ id, user, open }: Props & { id: string }) {
       <div className="stock-flex">
         <Link className="stock-link" to={base + '?' + params.toString()}>
           <ArrowLeft size={17} />
-          Inventory
+          {copy('Inventory')}
         </Link>
         <Refresh busy={query.isFetching} reload={() => void query.refetch()} />
       </div>
       {query.isError ? (
-        <ErrorState title="Couldn’t open this spool" onRetry={() => void query.refetch()} />
+        <ErrorState title={copy('Couldn’t open this spool')} onRetry={() => void query.refetch()} />
       ) : !r ? (
-        <LoadingState label="Opening spool…" />
+        <LoadingState label={copy('Opening spool…')} />
       ) : (
         <>
           <header className="stock-flex stock-title">
             <div className="stock-identity">
               <Roll row={r} />
               <div>
-                <div className="eyebrow">Simulation · {r.label}</div>
+                <div className="eyebrow">
+                  {copy('Simulation ·')} {r.label}
+                </div>
                 <h1>
                   {r.material} · {color(r)}
                 </h1>
@@ -263,7 +284,7 @@ function Detail({ id, user, open }: Props & { id: string }) {
             </div>
             <Button onClick={() => open({ action: 'adjustments', spool: r })}>
               <ClipboardCheck size={18} />
-              Adjust stock
+              {copy('Adjust stock')}
             </Button>
           </header>
           <Totals row={r} />
@@ -271,37 +292,40 @@ function Detail({ id, user, open }: Props & { id: string }) {
             <div className="stock-stack">
               <section className="stock-box">
                 <h2>
-                  Reservations <small>· {weight(r.reserved)}</small>
+                  {copy('Reservations')} <small>· {weight(r.reserved)}</small>
                 </h2>
-                {!r.reservations.length && !active && <p>No active reservations for this spool.</p>}
+                {!r.reservations.length && !active && <p>{copy('No active reservations for this spool.')}</p>}
                 {r.reservations.map((a) => (
                   <div className="stock-entry" key={a.id}>
                     <div className="stock-flex">
                       <Link className="stock-link" to={'/owner/orders/' + a.order_id}>
-                        Order #{a.order_id.slice(0, 8)}
+                        {copy('Order #')}
+                        {a.order_id.slice(0, 8)}
                       </Link>
-                      <strong>{weight(a.remaining_grams)} left</strong>
+                      <strong>
+                        {weight(a.remaining_grams)} {copy('left')}
+                      </strong>
                     </div>
                     <small>
-                      Item {a.order_item_id.slice(0, 8)} ·{' '}
+                      {copy('Item')} {a.order_item_id.slice(0, 8)} ·{' '}
                       {a.status === 'held'
-                        ? 'Held until ' + date(a.expires_at)
+                        ? copy('Held until ') + date(a.expires_at)
                         : a.order_status === 'queued'
-                          ? 'Queued'
+                          ? copy('Queued')
                           : a.order_status === 'in_production'
-                            ? 'In production'
+                            ? copy('In production')
                             : a.order_status === 'confirmed'
-                              ? 'Awaiting assignment'
-                              : 'On hold'}
+                              ? copy('Awaiting assignment')
+                              : copy('On hold')}
                     </small>
                     {a.status === 'firm' && a.order_status === 'in_production' && (
                       <Link className="stock-link" to={'/owner/work/' + a.order_id}>
-                        Open production
+                        {copy('Open production')}
                       </Link>
                     )}
                     {a.status === 'firm' && a.order_status === 'confirmed' && (
                       <Link className="stock-link" to={'/owner/jobs/' + a.order_id}>
-                        Review assignment
+                        {copy('Review assignment')}
                       </Link>
                     )}
                     {a.status === 'firm' && a.order_status === 'queued' && (
@@ -309,7 +333,7 @@ function Detail({ id, user, open }: Props & { id: string }) {
                         variant="secondary"
                         onClick={() => open({ action: 'usage', spool: r, allocation: a })}
                       >
-                        Record usage
+                        {copy('Record usage')}
                       </Button>
                     )}
                   </div>
@@ -318,20 +342,20 @@ function Detail({ id, user, open }: Props & { id: string }) {
               </section>
               <section className="stock-box">
                 <div className="stock-flex">
-                  <h2>Reorder point</h2>
-                  {isLow(r) && <span className="stock-alert">Low stock</span>}
+                  <h2>{copy('Reorder point')}</h2>
+                  {isLow(r) && <span className="stock-alert">{copy('Low stock')}</span>}
                 </div>
                 <p>
-                  {weight(r.variant_free)} available across matching spools. Alert at {weight(r.minimum_g)} or
-                  less.
+                  {weight(r.variant_free)} {copy('available across matching spools. Alert at')}{' '}
+                  {weight(r.minimum_g)} {copy('or less.')}
                 </p>
                 <Button variant="secondary" onClick={() => open({ action: 'minimum', spool: r })}>
                   <SlidersHorizontal size={16} />
-                  Edit minimum
+                  {copy('Edit minimum')}
                 </Button>
               </section>
               <details className="stock-box">
-                <summary>Receipt details</summary>
+                <summary>{copy('Receipt details')}</summary>
                 <dl>
                   {[
                     ['Received', date(r.purchased_at)],
@@ -342,7 +366,7 @@ function Detail({ id, user, open }: Props & { id: string }) {
                     ['Contact', r.contact || '—'],
                   ].map(([k, v]) => (
                     <div className="stock-flex" key={k}>
-                      <dt>{k}</dt>
+                      <dt>{copy(k ?? '')}</dt>
                       <dd>{v}</dd>
                     </div>
                   ))}
@@ -351,12 +375,12 @@ function Detail({ id, user, open }: Props & { id: string }) {
             </div>
             <section className="stock-box">
               <h2>
-                <History size={18} /> Stock history
+                <History size={18} /> {copy('Stock history')}
               </h2>
               {r.events.map((e) => (
                 <div className="stock-entry" key={e.id}>
                   <div className="stock-flex">
-                    <strong>{events[e.kind] ?? e.kind}</strong>
+                    <strong>{copy(events[e.kind] ?? e.kind)}</strong>
                     {Number(e.delta) !== 0 ? (
                       <strong className="stock-delta">
                         {Number(e.delta) > 0 ? '+' : ''}
@@ -367,13 +391,17 @@ function Detail({ id, user, open }: Props & { id: string }) {
                     )}
                   </div>
                   <p>{e.reason}</p>
-                  {Number(e.waste) > 0 && <small>Includes {weight(e.waste)} waste</small>}
+                  {Number(e.waste) > 0 && (
+                    <small>
+                      {copy('Includes')} {weight(e.waste)} {copy('waste')}
+                    </small>
+                  )}
                   <small>
                     {date(e.created_at)}{' '}
                     {e.order_id && (
                       <>
-                        · <Link to={'/owner/orders/' + e.order_id}>#{e.order_id.slice(0, 8)}</Link> · Item{' '}
-                        {e.order_item_id?.slice(0, 8)}
+                        · <Link to={'/owner/orders/' + e.order_id}>#{e.order_id.slice(0, 8)}</Link>{' '}
+                        {copy('· Item')} {e.order_item_id?.slice(0, 8)}
                       </>
                     )}
                   </small>
@@ -389,6 +417,8 @@ function Detail({ id, user, open }: Props & { id: string }) {
 }
 
 export default function Inventory() {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const { spoolId } = useParams()
   const navigate = useNavigate()
@@ -397,8 +427,8 @@ export default function Inventory() {
   if (!session)
     return (
       <ErrorState
-        title="Owner sign-in required"
-        description="Open the workshop in Telegram to manage inventory."
+        title={copy('Owner sign-in required')}
+        description={copy('Open the workshop in Telegram to manage inventory.')}
       />
     )
   const props = {
@@ -412,8 +442,8 @@ export default function Inventory() {
     <section className="stock stock-stack">
       {notice && (
         <div className="stock-notice stock-flex" role="status">
-          {notice}
-          <button onClick={() => setNotice('')}>Dismiss</button>
+          {copy(notice)}
+          <button onClick={() => setNotice('')}>{copy('Dismiss')}</button>
         </div>
       )}
       {spoolId ? <Detail {...props} id={spoolId} key={spoolId} /> : <Overview {...props} />}

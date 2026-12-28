@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { invalidateProjectLists, printKey } from './project-cache'
 import { Link } from 'react-router-dom'
 import { useRef, useState, type FormEvent } from 'react'
@@ -37,27 +38,32 @@ function DraftRow({
   busy: boolean
   run: (command: Command) => void
 }) {
+  const copy = useCopy()
+
   const [notes, setNotes] = useState(row.customer_notes)
   const [reason, setReason] = useState('')
   return (
     <li className="request-row">
       <div className="section-heading">
-        <h3>{serviceLabels[row.service_type]}</h3>
+        <h3>{copy(serviceLabels[row.service_type])}</h3>
         <Badge>
           {
             {
-              draft: 'Draft',
+              draft: copy('Draft'),
               submitted:
-                row.stage_kind === 'printing' ? 'Submitted — pending analysis' : 'Submitted design brief',
-              analyzing: 'Analyzing',
-              manual_review: 'Manual review',
-              cancelled: 'Cancelled',
+                row.stage_kind === 'printing'
+                  ? copy('Submitted — pending analysis')
+                  : copy('Submitted design brief'),
+              analyzing: copy('Analyzing'),
+              manual_review: copy('Manual review'),
+              cancelled: copy('Cancelled'),
             }[row.status]
           }
         </Badge>
       </div>
       <p className="request-meta">
-        {row.stage_kind === 'design' ? 'Design stage' : 'Printing stage'} · Revision {row.revision} ·{' '}
+        {row.stage_kind === 'design' ? copy('Design stage') : copy('Printing stage')} {copy('· Revision')}{' '}
+        {row.revision} ·{' '}
         <time dateTime={row.updated_at}>
           {new Date(row.updated_at).toLocaleDateString(undefined, {
             day: 'numeric',
@@ -66,10 +72,10 @@ function DraftRow({
           })}
         </time>
       </p>
-      <p className="request-notes">{row.customer_notes || 'No notes yet.'}</p>
+      <p className="request-notes">{row.customer_notes || copy('No notes yet.')}</p>
       {canEdit && row.status === 'draft' && (
         <details className="note-editor">
-          <summary>Edit notes</summary>
+          <summary>{copy('Edit notes')}</summary>
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -80,7 +86,7 @@ function DraftRow({
               })
             }}
           >
-            <label htmlFor={`notes-${row.id}`}>Draft notes</label>
+            <label htmlFor={`notes-${row.id}`}>{copy('Draft notes')}</label>
             <textarea
               id={`notes-${row.id}`}
               maxLength={2000}
@@ -89,14 +95,16 @@ function DraftRow({
               disabled={busy}
             />
             <Button type="submit" variant="secondary" disabled={busy || notes === row.customer_notes}>
-              Save changes
+              {copy('Save changes')}
             </Button>
           </form>
         </details>
       )}
       {row.stage_kind === 'printing' && (
         <Link className="button button--secondary" to={`${owner ? '/owner' : '/app'}/requests/${row.id}`}>
-          {row.status === 'draft' && canEdit ? 'Continue printing draft' : 'View printing request'}
+          {row.status === 'draft' && canEdit
+            ? copy('Continue printing draft')
+            : copy('View printing request')}
         </Link>
       )}
       {row.stage_kind === 'design' && (
@@ -104,13 +112,13 @@ function DraftRow({
           className="button button--secondary"
           to={`${owner ? '/owner' : '/app'}/design-requests/${row.id}`}
         >
-          Open design brief
+          {copy('Open design brief')}
         </Link>
       )}
       {row.status === 'draft' && (
         <details className="cancellation">
-          <summary>Cancel this draft</summary>
-          <p>Give a reason before cancelling. This action cannot be undone.</p>
+          <summary>{copy('Cancel this draft')}</summary>
+          <p>{copy('Give a reason before cancelling. This action cannot be undone.')}</p>
           <form
             className="request-cancel"
             onSubmit={(event) => {
@@ -122,7 +130,7 @@ function DraftRow({
               })
             }}
           >
-            <label htmlFor={`reason-${row.id}`}>Cancellation reason</label>
+            <label htmlFor={`reason-${row.id}`}>{copy('Cancellation reason')}</label>
             <input
               id={`reason-${row.id}`}
               minLength={3}
@@ -133,7 +141,7 @@ function DraftRow({
               disabled={busy}
             />
             <Button type="submit" variant="ghost" disabled={busy || reason.trim().length < 3}>
-              Cancel draft
+              {copy('Cancel draft')}
             </Button>
           </form>
         </details>
@@ -144,6 +152,8 @@ function DraftRow({
 
 /** Only authenticated server records; the isolated mock preview never mounts this. */
 export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const queryClient = useQueryClient()
   const [opened, setOpened] = useState(false)
@@ -216,20 +226,20 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
     <div className="request-workspace">
       <p>
         {owner
-          ? 'Review saved requests and manage cancellations.'
-          : 'Resume a draft or check a submitted request.'}
+          ? copy('Review saved requests and manage cancellations.')
+          : copy('Resume a draft or check a submitted request.')}
       </p>
       {!opened ? (
         <Button variant="secondary" onClick={() => setOpened(true)}>
-          {owner ? 'Load customer drafts' : 'Open project drafts'}
+          {owner ? copy('Load customer drafts') : copy('Open project drafts')}
         </Button>
       ) : (
         <>
           {!owner && (
             <details ref={quickDraft} className="quick-draft">
-              <summary>Quick draft</summary>
-              <form className="request-create" onSubmit={submit} aria-label="New simulation draft">
-                <label htmlFor="request-kind">Service</label>
+              <summary>{copy('Quick draft')}</summary>
+              <form className="request-create" onSubmit={submit} aria-label={copy('New simulation draft')}>
+                <label htmlFor="request-kind">{copy('Service')}</label>
                 <select
                   id="request-kind"
                   value={kind}
@@ -238,11 +248,11 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
                 >
                   {Object.entries(serviceLabels).map(([value, label]) => (
                     <option key={value} value={value}>
-                      {label}
+                      {copy(label)}
                     </option>
                   ))}
                 </select>
-                <label htmlFor="new-request-notes">Project notes (optional)</label>
+                <label htmlFor="new-request-notes">{copy('Project notes (optional)')}</label>
                 <textarea
                   id="new-request-notes"
                   maxLength={2000}
@@ -251,22 +261,22 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
                   disabled={busy}
                 />
                 <Button type="submit" disabled={busy}>
-                  Save simulation draft
+                  {copy('Save simulation draft')}
                 </Button>
               </form>
             </details>
           )}
-          {mutation.isPending && <p role="status">Saving draft…</p>}
+          {mutation.isPending && <p role="status">{copy('Saving draft…')}</p>}
           {mutation.isError && (
             <div role="alert">
               <p>
                 {mutation.error instanceof ApiError
-                  ? mutation.error.message
-                  : 'The change failed. Try again.'}
+                  ? copy(mutation.error.message)
+                  : copy('The change failed. Try again.')}
               </p>
               {mutation.variables && (
                 <Button variant="secondary" onClick={() => mutation.mutate(mutation.variables)}>
-                  Retry change
+                  {copy('Retry change')}
                 </Button>
               )}
               <Button
@@ -275,15 +285,15 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
                   void query.refetch()
                 }}
               >
-                Refresh requests
+                {copy('Refresh requests')}
               </Button>
             </div>
           )}
           {query.isPending ? (
-            <LoadingState label="Loading requests…" />
+            <LoadingState label={copy('Loading requests…')} />
           ) : query.isError ? (
             <ErrorState
-              title="Requests unavailable"
+              title={copy('Requests unavailable')}
               onRetry={() => {
                 void query.refetch()
               }}
@@ -305,11 +315,11 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
                 </ul>
               ) : (
                 <EmptyState
-                  title="No drafts here yet"
+                  title={copy('No drafts here yet')}
                   description={
                     owner
-                      ? 'Customer drafts will appear here.'
-                      : 'Save a simulation draft to start your project.'
+                      ? copy('Customer drafts will appear here.')
+                      : copy('Save a simulation draft to start your project.')
                   }
                 />
               )}
@@ -319,14 +329,14 @@ export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
                   disabled={offset === 0 || busy}
                   onClick={() => setOffset(Math.max(0, offset - 20))}
                 >
-                  Previous page
+                  {copy('Previous page')}
                 </Button>
                 <Button
                   variant="ghost"
                   disabled={query.data.next_offset === null || busy}
                   onClick={() => setOffset(query.data.next_offset ?? offset)}
                 >
-                  Next page
+                  {copy('Next page')}
                 </Button>
               </div>
             </>

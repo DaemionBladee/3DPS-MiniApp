@@ -16,8 +16,8 @@ The launcher locates its own checkout, including paths with spaces. If executabl
 2. Create a separate bot through @BotFather with /newbot. Use a bot without a webhook or another polling process. Enter its token in the hidden prompt and supply your numeric Telegram ID and optional comma-separated customer IDs. Keep the token off the command line and out of chat. Check the owner ID carefully. An empty customer list means owner only.
 3. Setup generates random passwords and session settings, private directories, a unique Compose project, a PostgreSQL volume, and loopback ports. It uses uv for the trusted controller and Docker for the web build, API, bot, gateway, database and slicer. Allow time and disk space for the native build and scanner database. No manual .env editing, database creation, Node install or URL copying is needed.
 4. Review the security results and approve the immutable slicer image when prompted. Profiles are uncalibrated and for simulation only. The launcher never enables real payments, printing, binding quotes or mock sign-in. Business settings such as prices, inventory and verification decisions remain yours.
-5. To test Telegram, accept the tunnel prompt or run `./3dps tunnel` later. This makes the gateway publicly reachable through Cloudflare, including its static page and sign-in endpoint. The backend restricts authenticated access to your ID list. Cloudflare terminates HTTPS. The launcher checks the public health URL before starting the bot, which sets and checks its Telegram menu. Send /start in a private chat with the dedicated bot and open the new button. No BotFather Main Mini App or domain change is made.
-6. Run `./3dps stop` before ending the session. Quick Tunnel URLs are temporary. The previous menu can point to an expired URL after shutdown. Always launch a fresh tunnel and use the latest button for the next test.
+5. Setup starts privately. Use `./3dps funnel` to publish the gateway over Tailscale HTTPS and configure the Telegram menu. The launcher verifies public health before starting the bot. Send /start in a private chat with the dedicated bot and open the new button.
+6. Run `./3dps stop` to end testing and disable automatic startup. Telegram may still show the offline button. Run `./3dps funnel` to resume.
 
 ## Stable HTTPS on a local server
 
@@ -34,11 +34,11 @@ The command uses the setup prerequisites above and needs sudo for host configura
 - The launcher checks the Funnel configuration and HTTPS health, then starts polling and verifies the bot menu points to `https://<machine>.<tailnet>.ts.net/app`. Open the dedicated bot from a phone on cellular data with Tailscale off and tap **Open 3DPS**. This outside check matters because the server can resolve its own tailnet address internally.
 - After successful verification the launcher enables a user startup unit. On reboot it rechecks Docker, Tailscale identity, image scans and worker approval, checks the private gateway socket, reopens Funnel and verifies the menu. Startup retries temporary failures up to eight times in 30 minutes. No automatic build or new profile approval occurs. Keep the checkout and installed tools in place.
 - Run `./3dps status` after reboot and repeat the phone check. For startup failures inspect `journalctl --user -b -u '3dps-boot-*' -u '3dps-funnel-*'` privately. The URL stays stable while the same node and tailnet DNS names are retained. Renew expired Tailscale access when necessary. Renames require explicit reconfirmation with `./3dps funnel`.
-- `./3dps stop` removes automatic startup and closes the managed foreground Funnel session. Switching to private or temporary mode, rebuilding, changing invitations, backup and recovery also disable Funnel startup when they stop the stack. Run `./3dps funnel` to enable it again. This leaves host services, operator rights and lingering in place. Telegram may retain the last button while offline.
+- `./3dps stop` removes automatic startup and closes the managed foreground Funnel session. Switching to private mode, rebuilding, changing invitations, backup and recovery also disable Funnel startup when they stop the stack. Run `./3dps funnel` to enable it again. This leaves host services, operator rights and lingering in place. Telegram may retain the last button while offline.
 
 ### Race conditions and safe upgrades
 
-For an older checkout, stop the old launcher, pull MiniApp and run `./3dps setup` once to rebuild the gateway. Decline the temporary Cloudflare tunnel, then run `./3dps funnel`. Use a current Tailscale client with Funnel support, util-linux (flock), and a short private checkout path such as `~/3dps`. The full socket path must fit in 107 bytes.
+For an older checkout, stop the old launcher, pull MiniApp and run `./3dps setup` once to rebuild the gateway. Then run `./3dps funnel`. Use a current Tailscale client with Funnel support, util-linux (flock), and a short private checkout path such as `~/3dps`. The full socket path must fit in 107 bytes.
 
 The launcher serializes operations per checkout. A second lock limits managed Funnel sessions to one per Linux user across checkouts. The relay reserves its loopback port and holds the original gateway socket open by file descriptor. It stops Funnel if that socket changes. The launcher verifies the node, session, destination and socket identity around Telegram menu configuration. A mismatch stops startup. Telegram may retain the last menu if the change happens during the provider request.
 
@@ -57,13 +57,12 @@ Run `./3dps` to select an action or append a command.
 | `invite-only` | Restore the saved invitation list and restrict existing sessions. |
 | `telegram` | Save or rotate credentials and return to invitation-only access. Stops existing services. The same bot ID and owner must be retained. |
 | `funnel` | Set up or resume stable Tailscale HTTPS and enable automatic startup. |
-| `tunnel` | Recheck and restart with a new HTTPS origin and the bot after confirmation. |
 | `status`, `logs` | Inspect containers, controller and readiness or display recent local service logs. Treat diagnostics as private. |
-| `security` | Block high/critical findings and failed isolation checks. Includes the gateway and pinned tunnel image. |
+| `security` | Block high/critical findings and failed isolation checks. Checks dependencies and the API (shared with the bot), database, worker and gateway images. |
 | `backup` | Stop writers, make a database dump, check every ready upload, encrypt using age and verify decryption. Leave services stopped. |
 | `restore` | Choose a trusted local snapshot. Verify bot and owner, restore into a separate database and directory, revoke sessions, check files and ask before selecting the new project. |
 | `update` | In a clean Git checkout of MiniApp, check the upstream branch, confirm, back up, fast-forward and rerun setup. A downloaded source archive lacks Git history and cannot self-update. |
-| `stop` | Stop the tunnel, application, controller and database. Keep persistent data. |
+| `stop` | Stop Funnel, application, controller and database. Keep persistent data. |
 
 ## Data and recovery
 

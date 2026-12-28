@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { Status } from './Status'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Box, ChevronRight, PenTool, Search, SlidersHorizontal } from 'lucide-react'
@@ -12,6 +13,8 @@ import { ReviewPage } from './ReviewPage'
 import './quotations.css'
 
 function Row({ item, owner, base }: { item: Item; owner: boolean; base: string }) {
+  const copy = useCopy()
+
   const Icon = item.stage === 'design' ? PenTool : Box
   return (
     <Link className="q-row" to={base + '/' + item.request_id}>
@@ -29,7 +32,7 @@ function Row({ item, owner, base }: { item: Item; owner: boolean; base: string }
         <Status state={item.status} owner={owner} />
         <span>
           {item.expires_at && item.status === 'issued'
-            ? 'Until ' + date(item.expires_at)
+            ? copy('Until ') + date(item.expires_at)
             : date(item.submitted_at)}
         </span>
       </div>
@@ -37,7 +40,7 @@ function Row({ item, owner, base }: { item: Item; owner: boolean; base: string }
         <b>{price(item.total, item.currency_code)}</b>
       ) : (
         <span className="q-row-pending">
-          {item.status === 'rejected' ? 'Closed' : owner ? 'No draft' : 'Pending'}
+          {item.status === 'rejected' ? copy('Closed') : owner ? copy('No draft') : copy('Pending')}
         </span>
       )}
       <ChevronRight size={18} />
@@ -46,6 +49,8 @@ function Row({ item, owner, base }: { item: Item; owner: boolean; base: string }
 }
 
 function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
+  const copy = useCopy()
+
   const [status, filter] = useState('')
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
@@ -100,12 +105,16 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
   return (
     <section className="quotes q-stack">
       <header>
-        <div className="eyebrow">{owner ? 'Workshop' : 'My studio'} · Simulation</div>
-        <h1>{owner ? 'Quotation desk' : 'My quotations'}</h1>
+        <div className="eyebrow">
+          {owner ? copy('Workshop') : copy('My studio')} {copy('· Simulation')}
+        </div>
+        <h1>{owner ? copy('Quotation desk') : copy('My quotations')}</h1>
         <p>
           {owner
-            ? 'Review submitted work, prepare offers and track replies.'
-            : 'Review offers and ask the workshop about your project. Accepted offers create test orders.'}
+            ? copy('Review submitted work, prepare offers and track replies.')
+            : copy(
+                'Review offers and ask the workshop about your project. Accepted offers create test orders.',
+              )}
         </p>
       </header>
       <div className="q-panel">
@@ -114,41 +123,41 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
             <Search size={18} />
             <input
               type="search"
-              aria-label="Search quotations"
-              placeholder={owner ? 'Customer, project or ID' : 'Search project or number'}
+              aria-label={copy('Search quotations')}
+              placeholder={owner ? copy('Customer, project or ID') : copy('Search project or number')}
               maxLength={80}
               value={search}
               onChange={(e) => setSearch(e.target.value.replace(/[\\/]/g, ' '))}
             />
           </div>
           <select
-            aria-label="Service stage"
+            aria-label={copy('Service stage')}
             value={stage}
             onChange={(e) => {
               setStage(e.target.value)
               setOffset(0)
             }}
           >
-            <option value="">All services</option>
-            <option value="printing">3D printing</option>
-            <option value="design">Design</option>
+            <option value="">{copy('All services')}</option>
+            <option value="printing">{copy('3D printing')}</option>
+            <option value="design">{copy('Design')}</option>
           </select>
           <select
-            aria-label="Sort quotations"
+            aria-label={copy('Sort quotations')}
             value={sort}
             onChange={(e) => {
               setSort(e.target.value)
               setOffset(0)
             }}
           >
-            <option value="priority">Priority first</option>
-            <option value="recent">Newest first</option>
-            <option value="expiry">Expiring first</option>
+            <option value="priority">{copy('Priority first')}</option>
+            <option value="recent">{copy('Newest first')}</option>
+            <option value="expiry">{copy('Expiring first')}</option>
           </select>
         </div>
-        <div className="q-tabs" role="group" aria-label="Quotation status">
+        <div className="q-tabs" role="group" aria-label={copy('Quotation status')}>
           <button aria-pressed={!status} onClick={() => select('')}>
-            All <b>{data ? total : '–'}</b>
+            {copy('All')} <b>{data ? total : '–'}</b>
           </button>
           {tabs.map((k) => (
             <button
@@ -157,21 +166,21 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
               className={counts[k] || status === k ? '' : 'q-quiet'}
               onClick={() => select(k)}
             >
-              {names[k]} <b>{data ? (counts[k] ?? 0) : '–'}</b>
+              {copy(names[k])} <b>{data ? (counts[k] ?? 0) : '–'}</b>
             </button>
           ))}
         </div>
         {query.isPending ? (
-          <LoadingState label="Loading quotations…" />
+          <LoadingState label={copy('Loading quotations…')} />
         ) : query.isError ? (
-          <ErrorState title="Couldn’t load quotations" onRetry={() => void query.refetch()} />
+          <ErrorState title={copy('Couldn’t load quotations')} onRetry={() => void query.refetch()} />
         ) : !data?.items.length ? (
           <div className="q-empty">
             {status || term || stage || offset ? (
               <>
                 <EmptyState
-                  title="No matching quotations"
-                  description="Try a different status or search."
+                  title={copy('No matching quotations')}
+                  description={copy('Try a different status or search.')}
                   icon={SlidersHorizontal}
                 />
                 <Button
@@ -182,16 +191,16 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
                     select('')
                   }}
                 >
-                  Clear filters
+                  {copy('Clear filters')}
                 </Button>
               </>
             ) : (
               <EmptyState
-                title={owner ? 'Your desk is clear' : 'No quotations yet'}
+                title={owner ? copy('Your desk is clear') : copy('No quotations yet')}
                 description={
                   owner
-                    ? 'Submitted requests will appear here for review.'
-                    : 'Submit a project to follow its review and receive an offer here.'
+                    ? copy('Submitted requests will appear here for review.')
+                    : copy('Submit a project to follow its review and receive an offer here.')
                 }
               />
             )}
@@ -206,10 +215,10 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
         {(offset > 0 || data?.more) && (
           <footer className="q-between">
             <Button variant="secondary" disabled={!offset} onClick={() => setOffset(offset - 20)}>
-              <ArrowLeft size={17} /> Previous
+              <ArrowLeft size={17} /> {copy('Previous')}
             </Button>
             <Button variant="secondary" disabled={!data?.more} onClick={() => setOffset(offset + 20)}>
-              Next <ArrowRight size={17} />
+              {copy('Next')} <ArrowRight size={17} />
             </Button>
           </footer>
         )}
@@ -219,13 +228,15 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
 }
 
 export default function Quotations({ owner }: { owner: boolean }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const { requestId } = useParams()
   if (!session)
     return (
       <EmptyState
-        title="Quotations are private"
-        description="Open 3DPS in Telegram to see your authenticated workspace."
+        title={copy('Quotations are private')}
+        description={copy('Open 3DPS in Telegram to see your authenticated workspace.')}
       />
     )
   return requestId ? (

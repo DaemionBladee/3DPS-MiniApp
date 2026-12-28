@@ -1,3 +1,5 @@
+import { useCopy } from '../../i18n/language'
+import { PenTool } from 'lucide-react'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -9,6 +11,8 @@ import { useAuth } from '../auth/context'
 import type { components } from '../../lib/api/schema'
 
 export function DesignQueue({ owner = false }: { owner?: boolean }) {
+  const copy = useCopy()
+
   const { session } = useAuth(),
     [opened, setOpened] = useState(false),
     [offset, setOffset] = useState(0)
@@ -23,14 +27,17 @@ export function DesignQueue({ owner = false }: { owner?: boolean }) {
   if (!session) return null
   return (
     <Card className="submitted-printing-queue">
-      <h2>{owner ? 'Design review workspace' : 'Your design projects'}</h2>
-      <p>Review briefs, scope proposals and design proofs.</p>
+      <h2>
+        {!owner && <PenTool />}
+        {owner ? copy('Design review workspace') : copy('Your design projects')}
+      </h2>
+      <p>{copy('Review briefs, scope proposals and design proofs.')}</p>
       {!opened ? (
         <Button variant="secondary" onClick={() => setOpened(true)}>
-          {owner ? 'Load design reviews' : 'Load design projects'}
+          {owner ? copy('Load design reviews') : copy('Load design projects')}
         </Button>
       ) : query.isPending ? (
-        <LoadingState label="Loading design projects…" />
+        <LoadingState label={copy('Loading design projects…')} />
       ) : query.isError ? (
         <ErrorState
           onRetry={() => {
@@ -43,33 +50,38 @@ export function DesignQueue({ owner = false }: { owner?: boolean }) {
             <ul className="request-list">
               {query.data.items.map((data) => (
                 <li className="request-row" key={data.id}>
-                  <h3>{data.brief.description || 'Untitled design draft'}</h3>
+                  <h3>{data.brief.description || copy('Untitled design draft')}</h3>
                   <p>
-                    {data.state.replaceAll('_', ' ')} ·{' '}
-                    {data.request.service_type === 'design_and_print' ? 'Design + printing' : 'Design only'}
+                    {copy(data.state.replaceAll('_', ' '))} ·{' '}
+                    {data.request.service_type === 'design_and_print'
+                      ? copy('Design + printing')
+                      : copy('Design only')}
                   </p>
                   <Link
                     className="button button--secondary"
                     to={owner ? `/owner/designs/${data.id}` : `/app/design-projects/${data.id}`}
                   >
-                    Open design {data.id.slice(0, 8)}
+                    {copy('Open design')} {data.id.slice(0, 8)}
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title="No design projects yet" description="Saved design briefs will appear here." />
+            <EmptyState
+              title={copy('No design projects yet')}
+              description={copy('Saved design briefs will appear here.')}
+            />
           )}
           <div className="request-pagination">
             <Button variant="ghost" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 20))}>
-              Previous designs
+              {copy('Previous designs')}
             </Button>
             <Button
               variant="ghost"
               disabled={query.data.next_offset === null}
               onClick={() => setOffset(query.data.next_offset ?? offset)}
             >
-              Next designs
+              {copy('Next designs')}
             </Button>
           </div>
         </>

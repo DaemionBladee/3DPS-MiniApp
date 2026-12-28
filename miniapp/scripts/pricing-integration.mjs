@@ -49,6 +49,6 @@ export async function runPricingIntegration({ page, ownerPage, customer, owner, 
   assert.equal(result.estimate.acceptable, false)
   const privateResult = await (await owner.request.get(`${origin}/api/v1/owner/requests/${printingId}/estimates`)).json()
   assert(privateResult.estimate.lines.length > 0 && privateResult.estimate.unknown_costs.length > 0)
-  assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0)
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key !== '3dps.language' || localStorage.getItem(key) !== 'en').length), 0)
   console.log('PASS M07 2/2: printing MMK remains independent, missing native metrics fail closed, no acceptance/payment or browser-stored pricing data.')
 }

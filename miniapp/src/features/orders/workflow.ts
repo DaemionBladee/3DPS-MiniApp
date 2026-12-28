@@ -70,10 +70,9 @@ export function guidance(o: Order, owner: boolean) {
       if (o.bank_account)
         return 'Use the exact amount and account below for your test transfer. Then attach the screenshot.'
       if (design) return 'View the receiving account, then upload a test transfer screenshot.'
-      return (
-        (o.hold === 'expired' ? 'Your reservation expired. ' : '') +
-        'Reserve material and printer time to view bank details.'
-      )
+      return o.hold === 'expired'
+        ? 'Your reservation expired. Reserve material and printer time to view bank details.'
+        : 'Reserve material and printer time to view bank details.'
     case 'payment_under_review':
       if (owner && !o.has_receipt)
         return 'A screenshot is missing. Reject this submission and ask for a new screenshot.'

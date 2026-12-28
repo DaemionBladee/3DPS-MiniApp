@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -27,6 +28,8 @@ export function PricingPanel({
   design?: boolean
   scopeId?: string | undefined
 }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const privateView = owner && session?.user.role === 'owner'
   const [hours, setHours] = useState(''),
@@ -96,82 +99,87 @@ export function PricingPanel({
   const canCalculate = !design || (privateView && !!scopeId && !!hours && !!revisionHours)
   return (
     <Card className="pricing-panel">
-      <h2>{design ? 'Design service test estimate' : 'Printing test estimate'}</h2>
+      <h2>{design ? copy('Design service test estimate') : copy('Printing test estimate')}</h2>
       <p className="print-notice">
-        NON-BINDING TEST ESTIMATE — hypothetical simulation costs, not a final quotation.
+        {copy('NON-BINDING TEST ESTIMATE — hypothetical simulation costs, not a final quotation.')}
       </p>
       <p>
-        No acceptance, payment or production is authorized. Design and printing amounts are separate and
-        cannot be added.
+        {copy(
+          'No acceptance, payment or production is authorized. Design and printing amounts are separate and cannot be added.',
+        )}
       </p>
-      {query.isPending && <LoadingState label="Checking current test estimate…" />}
+      {query.isPending && <LoadingState label={copy('Checking current test estimate…')} />}
       {query.isError && (
         <ErrorState
-          title="Test estimate unavailable"
-          description="Check your session and connection."
+          title={copy('Test estimate unavailable')}
+          description={copy('Check your session and connection.')}
           onRetry={() => {
             void query.refetch()
           }}
         />
       )}
-      {!query.isPending && !query.isError && !value && <p>No test estimate has been calculated.</p>}
+      {!query.isPending && !query.isError && !value && <p>{copy('No test estimate has been calculated.')}</p>}
       {value && (
         <>
           <p role="status">
             {fresh && value.priced && value.estimated_total != null
               ? `Estimated total: ${value.estimated_total} ${value.currency_code}`
-              : 'Current price unavailable — review or refresh required.'}
+              : copy('Current price unavailable — review or refresh required.')}
           </p>
           <p>
-            Estimate {value.number} · specification revision {value.request_revision} · policy{' '}
-            {value.policy_version}
+            {copy('Estimate')} {value.number} {copy('· specification revision')} {value.request_revision}{' '}
+            {copy('· policy')} {value.policy_version}
           </p>
           <p>
             {fresh && value.decision === 'pass'
-              ? 'Simulation eligibility checks passed; live issuance remains disabled.'
-              : 'Owner review required.'}
+              ? copy('Simulation eligibility checks passed; live issuance remains disabled.')
+              : copy('Owner review required.')}
           </p>
           {value.stale_reasons.length > 0 && (
-            <p>Stale: {value.stale_reasons.join(', ').replaceAll('_', ' ')}</p>
+            <p>
+              {copy('Stale:')} {copy(value.stale_reasons.join(', ').replaceAll('_', ' '))}
+            </p>
           )}
           <ul>
             {value.assumptions.map((reason) => (
-              <li key={reason}>{reason.replaceAll('_', ' ')}</li>
+              <li key={reason}>{copy(reason.replaceAll('_', ' '))}</li>
             ))}
           </ul>
         </>
       )}
       {privateValue && (
         <details>
-          <summary>Owner cost breakdown and eligibility</summary>
+          <summary>{copy('Owner cost breakdown and eligibility')}</summary>
           <p>
-            Historical calculated total: {privateValue.historical_total ?? 'Unknown'}{' '}
+            {copy('Historical calculated total:')} {privateValue.historical_total ?? copy('Unknown')}{' '}
             {privateValue.currency_code}
           </p>
           <div className="pricing-table">
             <table>
-              <caption>Private cost components</caption>
+              <caption>{copy('Private cost components')}</caption>
               <thead>
                 <tr>
-                  <th>Component</th>
-                  <th>Quantity</th>
-                  <th>Rate</th>
-                  <th>Amount</th>
+                  <th>{copy('Component')}</th>
+                  <th>{copy('Quantity')}</th>
+                  <th>{copy('Rate')}</th>
+                  <th>{copy('Amount')}</th>
                 </tr>
               </thead>
               <tbody>
                 {privateValue.lines.map((line) => (
                   <tr key={line.position}>
                     <td>{line.component_code}</td>
-                    <td>{line.quantity ?? 'Unknown'}</td>
-                    <td>{line.rate ?? 'Unknown'}</td>
-                    <td>{line.amount ?? 'Unknown'}</td>
+                    <td>{line.quantity ?? copy('Unknown')}</td>
+                    <td>{line.rate ?? copy('Unknown')}</td>
+                    <td>{line.amount ?? copy('Unknown')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p>Missing costs: {privateValue.unknown_costs.join(', ') || 'None'}</p>
+          <p>
+            {copy('Missing costs:')} {privateValue.unknown_costs.join(', ') || copy('None')}
+          </p>
           <ul>
             {privateValue.eligibility_rules.map((rule) => (
               <li key={rule.code}>
@@ -179,10 +187,14 @@ export function PricingPanel({
               </li>
             ))}
           </ul>
-          <p className="analysis-checksum">Policy SHA-256: {privateValue.policy_checksum}</p>
-          <p className="analysis-checksum">Sources SHA-256: {privateValue.source_sha256}</p>
+          <p className="analysis-checksum">
+            {copy('Policy SHA-256:')} {privateValue.policy_checksum}
+          </p>
+          <p className="analysis-checksum">
+            {copy('Sources SHA-256:')} {privateValue.source_sha256}
+          </p>
           <details>
-            <summary>Exact policy and source snapshots</summary>
+            <summary>{copy('Exact policy and source snapshots')}</summary>
             <pre className="pricing-snapshot">
               {JSON.stringify(
                 { policy: privateValue.policy_snapshot, sources: privateValue.source_snapshot },
@@ -195,26 +207,26 @@ export function PricingPanel({
       )}
       {design && privateView && (
         <fieldset className="print-form" disabled={busy || !!pending.current}>
-          <legend>Owner scope pricing basis</legend>
+          <legend>{copy('Owner scope pricing basis')}</legend>
           <p>
-            Scope: {scopeId ?? 'Publish a scope proposal first'}. This calculation does not approve scope or
-            release delivery rights.
+            {copy('Scope:')} {scopeId ?? copy('Publish a scope proposal first')}
+            {copy('. This calculation does not approve scope or release delivery rights.')}
           </p>
-          <label htmlFor="design-pricing-hours">Estimated design hours</label>
+          <label htmlFor="design-pricing-hours">{copy('Estimated design hours')}</label>
           <input
             id="design-pricing-hours"
             inputMode="decimal"
             value={hours}
             onChange={(event) => setHours(event.target.value)}
           />
-          <label htmlFor="design-pricing-revisions">Hours per included revision</label>
+          <label htmlFor="design-pricing-revisions">{copy('Hours per included revision')}</label>
           <input
             id="design-pricing-revisions"
             inputMode="decimal"
             value={revisionHours}
             onChange={(event) => setRevisionHours(event.target.value)}
           />
-          <label htmlFor="design-pricing-complexity">Scope complexity</label>
+          <label htmlFor="design-pricing-complexity">{copy('Scope complexity')}</label>
           <select
             id="design-pricing-complexity"
             value={complexity}
@@ -224,7 +236,7 @@ export function PricingPanel({
               <option key={v}>{v}</option>
             ))}
           </select>
-          <label htmlFor="design-pricing-rights">Usage rights basis</label>
+          <label htmlFor="design-pricing-rights">{copy('Usage rights basis')}</label>
           <select
             id="design-pricing-rights"
             value={rights}
@@ -236,7 +248,7 @@ export function PricingPanel({
           </select>
         </fieldset>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{copy(error)}</p>}
       {(!design || privateView) && (
         <Button
           disabled={busy || !canCalculate}
@@ -245,10 +257,10 @@ export function PricingPanel({
           }}
         >
           {busy
-            ? 'Calculating…'
+            ? copy('Calculating…')
             : pending.current
-              ? 'Retry exact estimate command'
-              : 'Calculate test estimate'}
+              ? copy('Retry exact estimate command')
+              : copy('Calculate test estimate')}
         </Button>
       )}
       {pending.current && (
@@ -261,14 +273,14 @@ export function PricingPanel({
             void query.refetch()
           }}
         >
-          Discard retry and reload estimate
+          {copy('Discard retry and reload estimate')}
         </Button>
       )}
       <Link
         className="button button--secondary"
         to={(privateView ? '/owner' : '/app') + '/quotations/' + requestId}
       >
-        Open quotation review
+        {copy('Open quotation review')}
       </Link>
     </Card>
   )

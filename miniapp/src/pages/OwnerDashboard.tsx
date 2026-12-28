@@ -1,3 +1,4 @@
+import { useCopy } from '../i18n/language'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { base, type Schema } from '../features/inventory/stock'
@@ -13,7 +14,6 @@ import {
   Layers3,
   ScanLine,
   Settings2,
-  LockKeyhole,
 } from 'lucide-react'
 import { OwnerPricingWorkspace } from '../features/pricing/OwnerPricingWorkspace'
 import { ProcessingQueue } from '../features/analysis/ProcessingQueue'
@@ -22,6 +22,16 @@ import { OwnerPrintingQueue } from '../features/printing/OwnerPrintingQueue'
 import { useAuth } from '../features/auth/context'
 import { RequestWorkspace } from '../features/requests/RequestWorkspace'
 import { Card } from '../components/ui/Card'
+
+function CustomerDrafts() {
+  const copy = useCopy()
+  return (
+    <Card>
+      <h2>{copy('Customer drafts')}</h2>
+      <RequestWorkspace owner />
+    </Card>
+  )
+}
 
 const tools = [
   {
@@ -46,12 +56,7 @@ const tools = [
     title: 'Customer drafts',
     Icon: ClipboardList,
     copy: 'Review saved requests and manage cancellations.',
-    view: (
-      <Card>
-        <h2>Customer drafts</h2>
-        <RequestWorkspace owner />
-      </Card>
-    ),
+    view: <CustomerDrafts />,
   },
   {
     title: 'Simulation pricing configuration',
@@ -62,6 +67,8 @@ const tools = [
 ]
 
 export default function OwnerDashboard() {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const stock = useQuery({
     queryKey: ['stock', session?.user.id, 'alerts'],
@@ -77,81 +84,84 @@ export default function OwnerDashboard() {
         <div>
           <p className="mode">
             <span />
-            {session ? 'Simulation mode' : 'Owner preview'}
+            {session ? copy('Simulation mode') : copy('Owner preview')}
           </p>
-          <h1 id="owner-title">Your workshop, at a glance.</h1>
+          <h1 id="owner-title">{copy('Your workshop, at a glance.')}</h1>
           <p>
             {session
-              ? 'Select a queue to review requests. Live operations are disabled.'
-              : 'Sign in as an owner in Telegram to access private records.'}
+              ? copy('Select a queue to review requests. Live operations are disabled.')
+              : copy('Sign in as an owner in Telegram to access private records.')}
           </p>
         </div>
         <img src="/studio/layers.webp" alt="" />
       </section>
       {session && (
-        <Link className="schedule-shortcut" to="/owner/production">
-          <span className="tile">
-            <CalendarDays />
-          </span>
-          <span>
-            <strong>Print schedule</strong>
-            <small>Review paid orders, assign printers and manage shifts.</small>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
-      )}
-      {session && (
-        <Link className="schedule-shortcut" to="/owner/work">
-          <span className="tile">
-            <Layers3 />
-          </span>
-          <span>
-            <strong>Production & delivery</strong>
-            <small>Run print jobs, check quality and release orders.</small>
-          </span>
-          <ChevronRight size={20} />
-        </Link>
-      )}
-      {session && (
-        <div className="desk-shortcuts">
-          <Link className="schedule-shortcut" to="/owner/support">
-            <span className="tile">
-              <MessagesSquare />
-            </span>
-            <span>
-              <strong>Support</strong>
-              <small>Reply to customer questions.</small>
-            </span>
-            <ChevronRight size={20} />
-          </Link>
-          <Link className="schedule-shortcut" to="/owner/reports">
-            <span className="tile">
-              <ChartColumn />
-            </span>
-            <span>
-              <strong>Reports</strong>
-              <small>Review receipts, refunds and material costs.</small>
-            </span>
-            <ChevronRight size={20} />
-          </Link>
-        </div>
+        <section>
+          <div className="section-heading">
+            <h2>{copy('Operations')}</h2>
+          </div>
+          <div className="desk-shortcuts">
+            <Link className="schedule-shortcut" to="/owner/production">
+              <span className="tile">
+                <CalendarDays />
+              </span>
+              <span>
+                <strong>{copy('Print schedule')}</strong>
+                <small>{copy('Review paid orders, assign printers and manage shifts.')}</small>
+              </span>
+              <ChevronRight size={20} />
+            </Link>
+
+            <Link className="schedule-shortcut" to="/owner/work">
+              <span className="tile">
+                <Layers3 />
+              </span>
+              <span>
+                <strong>{copy('Production & delivery')}</strong>
+                <small>{copy('Run print jobs, check quality and release orders.')}</small>
+              </span>
+              <ChevronRight size={20} />
+            </Link>
+
+            <Link className="schedule-shortcut" to="/owner/support">
+              <span className="tile">
+                <MessagesSquare />
+              </span>
+              <span>
+                <strong>{copy('Support')}</strong>
+                <small>{copy('Reply to customer questions.')}</small>
+              </span>
+              <ChevronRight size={20} />
+            </Link>
+            <Link className="schedule-shortcut" to="/owner/reports">
+              <span className="tile">
+                <ChartColumn />
+              </span>
+              <span>
+                <strong>{copy('Reports')}</strong>
+                <small>{copy('Review receipts, refunds and material costs.')}</small>
+              </span>
+              <ChevronRight size={20} />
+            </Link>
+          </div>
+        </section>
       )}
       {low > 0 && (
         <Link className="stock-warning" to={base + '?low=true'}>
           <AlertTriangle size={19} />
           <span>
-            {low} filament {low === 1 ? 'variant is' : 'variants are'} low on stock
+            {low} {copy('filament')} {low === 1 ? copy('variant is') : copy('variants are')}{' '}
+            {copy('low on stock')}
           </span>
           <ChevronRight size={18} />
         </Link>
       )}
-      <section id="projects" tabIndex={-1} aria-label="Workshop tools">
+      <section id="projects" tabIndex={-1} aria-label={copy('Workshop tools')}>
         <div className="section-heading">
-          <h2>Work queues</h2>
-          <LockKeyhole size={17} />
+          <h2>{copy('Work queues')}</h2>
         </div>
         <div className="queue-grid">
-          {tools.map(({ title, Icon, copy, view }) => (
+          {tools.map(({ title, Icon, copy: description, view }) => (
             <div className="queue" key={title}>
               <span className="tile">
                 <Icon />
@@ -160,8 +170,8 @@ export default function OwnerDashboard() {
                 view
               ) : (
                 <Card>
-                  <h2>{title}</h2>
-                  <p>{copy}</p>
+                  <h2>{copy(title)}</h2>
+                  <p>{copy(description)}</p>
                 </Card>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -25,15 +26,17 @@ function Grams({
   initial?: string
   optional?: boolean
 }) {
+  const copy = useCopy()
+
   return (
     <label>
-      {label}
+      {copy(label)}
       <input
         name={name}
         inputMode="decimal"
         placeholder="0"
         pattern="(0|[1-9][0-9]{0,7})([.][0-9]{1,3})?"
-        title="Enter grams with up to three decimal places"
+        title={copy('Enter grams with up to three decimal places')}
         required={!optional}
         defaultValue={initial}
       />
@@ -41,64 +44,64 @@ function Grams({
   )
 }
 function Receipt() {
+  const copy = useCopy()
+
   const [pla, setPla] = useState(true)
   return (
     <>
       <label>
-        Receipt type
+        {copy('Receipt type')}{' '}
         <select name="kind">
-          <option value="purchase">New purchase</option>
-          <option value="opening_stock">Opening stock</option>
+          <option value="purchase">{copy('New purchase')}</option>
+          <option value="opening_stock">{copy('Opening stock')}</option>
         </select>
       </label>
       <div className="stock-pair">
         <label>
-          Spool label
+          {copy('Spool label')}{' '}
           <input
             name="label"
             required
             maxLength={48}
             placeholder="PLA-001"
             pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]*"
-            title="Use letters, digits, dots, underscores or hyphens"
+            title={copy('Use letters, digits, dots, underscores or hyphens')}
           />
         </label>
         <label>
-          Location
-          <input name="location" required maxLength={80} placeholder="Shelf A" />
+          {copy('Location')} <input name="location" required maxLength={80} placeholder={copy('Shelf A')} />
         </label>
         <label>
-          Material
+          {copy('Material')}{' '}
           <select name="material_key" onChange={(e) => setPla(e.target.value === 'dev-pla')}>
             <option value="dev-pla">PLA</option>
             <option value="dev-petg">PETG</option>
           </select>
         </label>
         <label>
-          Color
+          {copy('Color')}{' '}
           <select name="color_key">
-            {pla && <option value="dev-white">White</option>}
-            <option value="dev-black">Black</option>
+            {pla && <option value="dev-white">{copy('White')}</option>}
+            <option value="dev-black">{copy('Black')}</option>
           </select>
         </label>
         <label>
-          Brand
-          <input name="brand" required maxLength={80} placeholder="Filament brand" />
+          {copy('Brand')} <input name="brand" required maxLength={80} placeholder={copy('Filament brand')} />
         </label>
         <label>
-          Diameter (mm)
+          {copy('Diameter (mm)')}{' '}
           <select name="diameter_mm">
             <option>1.75</option>
             <option>2.85</option>
           </select>
         </label>
-        <Grams label="Net filament (g)" />
-        <Grams label="Tare (g, optional)" name="tare_grams" optional />
+        <Grams label={copy('Net filament (g)')} />
+        <Grams label={copy('Tare (g, optional)')} name="tare_grams" optional />
       </div>
-      <p>Exclude the empty reel from net weight. Current print profiles use 1.75 mm filament.</p>
+      <p>{copy('Exclude the empty reel from net weight. Current print profiles use 1.75 mm filament.')}</p>
       <div className="stock-pair">
         <label>
-          Total cost (MMK)
+          {copy('Total cost (MMK)')}{' '}
           <input
             name="cost_total"
             required
@@ -107,19 +110,17 @@ function Receipt() {
             placeholder="0"
           />
         </label>
-        <Grams name="minimum_g" label="Minimum (g)" initial="200" />
+        <Grams name="minimum_g" label={copy('Minimum (g)')} initial="200" />
       </div>
-      <p>The minimum applies to a new variant. Matching spools share their existing threshold.</p>
+      <p>{copy('The minimum applies to a new variant. Matching spools share their existing threshold.')}</p>
       <details>
-        <summary>Supplier details (optional)</summary>
+        <summary>{copy('Supplier details (optional)')}</summary>
         <div className="stock-pair">
           <label>
-            Supplier
-            <input name="supplier" maxLength={80} />
+            {copy('Supplier')} <input name="supplier" maxLength={80} />
           </label>
           <label>
-            Contact
-            <input name="contact" maxLength={80} />
+            {copy('Contact')} <input name="contact" maxLength={80} />
           </label>
         </div>
       </details>
@@ -127,6 +128,8 @@ function Receipt() {
   )
 }
 function Fields({ edit }: { edit: Edit }) {
+  const copy = useCopy()
+
   const [kind, setKind] = useState('count')
   if (edit.action === 'spools') return <Receipt />
   const r = edit.spool
@@ -137,49 +140,60 @@ function Fields({ edit }: { edit: Edit }) {
           {r.label} · {r.material}
         </strong>
         <small>
-          {weight(r.on_hand)} on hand · {weight(r.reserved)} reserved
+          {weight(r.on_hand)} {copy('on hand ·')} {weight(r.reserved)} {copy('reserved')}
         </small>
       </div>
       {edit.action === 'minimum' ? (
         <>
           <p>
-            Alert when available filament across this brand, material, color and diameter reaches the minimum.
+            {copy(
+              'Alert when available filament across this brand, material, color and diameter reaches the minimum.',
+            )}
           </p>
-          <Grams name="minimum_g" label="Minimum available (g)" initial={r.minimum_g} />
+          <Grams name="minimum_g" label={copy('Minimum available (g)')} initial={r.minimum_g} />
         </>
       ) : edit.action === 'usage' ? (
         <>
           <p>
-            Order #{edit.allocation.order_id.slice(0, 8)} · Item {edit.allocation.order_item_id.slice(0, 8)}.
-            Up to {weight(edit.allocation.remaining_grams)} reserved here.
+            {copy('Order #')}
+            {edit.allocation.order_id.slice(0, 8)} {copy('· Item')}{' '}
+            {edit.allocation.order_item_id.slice(0, 8)}
+            {copy('. Up to')} {weight(edit.allocation.remaining_grams)} {copy('reserved here.')}
           </p>
           <div className="stock-pair">
-            <Grams label="Part weight (g)" />
-            <Grams label="Waste (g)" name="wasted_grams" initial="0" />
+            <Grams label={copy('Part weight (g)')} />
+            <Grams label={copy('Waste (g)')} name="wasted_grams" initial="0" />
           </div>
-          <p>Enter part weight and waste separately. Both reduce the reservation and on-hand weight once.</p>
+          <p>
+            {copy(
+              'Enter part weight and waste separately. Both reduce the reservation and on-hand weight once.',
+            )}
+          </p>
         </>
       ) : (
         <>
           <label>
-            Operation
+            {copy('Operation')}{' '}
             <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="count">Stocktake · set measured weight</option>
-              <option value="waste">Discard waste</option>
-              <option value="return">Return to stock</option>
-              <option value="add">Correction · add</option>
-              <option value="remove">Correction · subtract</option>
+              <option value="count">{copy('Stocktake · set measured weight')}</option>
+              <option value="waste">{copy('Discard waste')}</option>
+              <option value="return">{copy('Return to stock')}</option>
+              <option value="add">{copy('Correction · add')}</option>
+              <option value="remove">{copy('Correction · subtract')}</option>
             </select>
           </label>
-          <Grams key={kind} label={kind === 'count' ? 'Measured net weight (g)' : 'Quantity (g)'} />
+          <Grams
+            key={kind}
+            label={kind === 'count' ? copy('Measured net weight (g)') : copy('Quantity (g)')}
+          />
           <p>
             {kind === 'count'
-              ? 'Include reserved filament. Exclude the empty reel' +
+              ? copy('Include reserved filament. Exclude the empty reel') +
                 (r.tare_grams ? ' (' + weight(r.tare_grams) + ')' : '') +
                 '.'
               : kind === 'waste'
-                ? 'For unreserved waste only. Record print waste with the reservation.'
-                : 'Only available stock can be removed.'}
+                ? copy('For unreserved waste only. Record print waste with the reservation.')
+                : copy('Only available stock can be removed.')}
           </p>
         </>
       )}
@@ -293,6 +307,8 @@ const conflicts: Record<string, string> = {
   variant_changed: 'The minimum changed. Close this form and refresh the spool.',
 }
 export default function StockDialog({ edit, csrf, close, saved }: Props) {
+  const copy = useCopy()
+
   const client = useQueryClient()
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, setPending] = useState<ReturnType<typeof prepare> | null>(null)
@@ -353,23 +369,31 @@ export default function StockDialog({ edit, csrf, close, saved }: Props) {
       <form onSubmit={(e) => void submit(e)}>
         <header className="stock-flex">
           <div>
-            <div className="eyebrow">Simulation · {pending ? 'Review' : 'Inventory'}</div>
-            <h2 id="stock-edit">{titles[edit.action]}</h2>
+            <div className="eyebrow">
+              {copy('Simulation ·')} {pending ? copy('Review') : copy('Inventory')}
+            </div>
+            <h2 id="stock-edit">{copy(titles[edit.action])}</h2>
           </div>
-          <button type="button" aria-label="Close" className="icon-button" disabled={busy} onClick={close}>
+          <button
+            type="button"
+            aria-label={copy('Close')}
+            className="icon-button"
+            disabled={busy}
+            onClick={close}
+          >
             <X />
           </button>
         </header>
         <fieldset hidden={!!pending} disabled={!!pending}>
           <Fields edit={edit} />
           <label>
-            Reason
+            {copy('Reason')}{' '}
             <input
               name="reason"
               required
               minLength={4}
               maxLength={500}
-              placeholder="Reference or reason for the entry"
+              placeholder={copy('Reference or reason for the entry')}
             />
           </label>
         </fieldset>
@@ -378,15 +402,15 @@ export default function StockDialog({ edit, csrf, close, saved }: Props) {
             <dl>
               {[...pending.review, ['Reason', pending.body.reason]].map(([k, v]) => (
                 <div className="stock-flex" key={k}>
-                  <dt>{k}</dt>
+                  <dt>{copy(k ?? '')}</dt>
                   <dd>{v}</dd>
                 </div>
               ))}
             </dl>
-            <p>Saved entries stay in stock history. Corrections require a new entry.</p>
+            <p>{copy('Saved entries stay in stock history. Corrections require a new entry.')}</p>
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{copy(error)}</p>}
         <footer>
           {pending && (
             <Button
@@ -397,11 +421,11 @@ export default function StockDialog({ edit, csrf, close, saved }: Props) {
                 setError('')
               }}
             >
-              Edit
+              {copy('Edit')}
             </Button>
           )}
           <Button type="submit" disabled={busy}>
-            {busy ? 'Saving…' : pending ? 'Confirm entry' : 'Review entry'}
+            {busy ? copy('Saving…') : pending ? copy('Confirm entry') : copy('Review entry')}
           </Button>
         </footer>
       </form>

@@ -1,3 +1,5 @@
+import { useCopy } from '../i18n/language'
+import { LanguagePicker } from '../i18n/LanguageProvider'
 import type { PropsWithChildren } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import { useTelegram } from '../integrations/telegram/TelegramProvider'
@@ -7,12 +9,14 @@ import { Button } from '../components/ui/Button'
 
 /** UI navigation guard; every backend resource independently authorizes access. */
 export function PresentationGate({ children }: PropsWithChildren) {
+  const copy = useCopy()
+
   const { source, isInitializing } = useTelegram()
   const auth = useAuth()
   if (isInitializing || (auth.status === 'loading' && source !== 'mock')) {
     return (
       <main className="entry-gate">
-        <LoadingState label="Checking your session…" />
+        <LoadingState label={copy('Checking your session…')} />
       </main>
     )
   }
@@ -25,34 +29,38 @@ export function PresentationGate({ children }: PropsWithChildren) {
         <div className="entry-brand">
           <img src="/studio/mark.svg" width="32" alt="" />
           <span>3DPS</span>
+          <LanguagePicker />
         </div>
         <img src="/studio/studio.webp" alt="" className="entry-art" />
         <h1>
           {auth.status === 'error'
-            ? 'Unable to sign in'
+            ? copy('Unable to sign in')
             : source === 'telegram'
-              ? 'Sign-in required'
-              : 'Open in Telegram'}
+              ? copy('Sign-in required')
+              : copy('Open in Telegram')}
         </h1>
         <p>
-          {auth.error ??
-            (source === 'telegram'
-              ? 'Close and reopen the Mini App in Telegram to start a fresh, secure sign-in.'
-              : '3DPS brings your printing and design projects together inside Telegram. Open this Mini App from the official bot to sign in securely.')}
+          {auth.error
+            ? copy(auth.error)
+            : source === 'telegram'
+              ? copy('Close and reopen the Mini App in Telegram to start a fresh, secure sign-in.')
+              : copy(
+                  '3DPS brings your printing and design projects together inside Telegram. Open this Mini App from the official bot to sign in securely.',
+                )}
         </p>
         {auth.status === 'error' && (
           <Button variant="secondary" onClick={auth.refreshSession}>
-            Check connection again
+            {copy('Check connection again')}
           </Button>
         )}
         {auth.status === 'unauthenticated' && source === 'telegram' && (
           <Button variant="secondary" onClick={auth.refreshSession}>
-            Check sign-in again
+            {copy('Check sign-in again')}
           </Button>
         )}
         <div className="entry-note">
           <LockKeyhole aria-hidden="true" size={18} />
-          <span>No orders or payments are available in this preview.</span>
+          <span>{copy('No orders or payments are available in this preview.')}</span>
         </div>
         {import.meta.env.DEV && !import.meta.env.PROD && (
           <p className="entry-dev-hint">

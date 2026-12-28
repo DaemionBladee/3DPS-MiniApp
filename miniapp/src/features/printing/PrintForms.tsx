@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import type { ItemDetail, ItemSpecification, PrintingOptions } from './types'
@@ -19,6 +20,8 @@ export function ItemEditor({
   markDirty: (id: string, value: boolean) => void
   clearError: () => void
 }) {
+  const copy = useCopy()
+
   const [spec, setSpec] = useState(item.specification)
   const signature = JSON.stringify(spec)
   const serverSignature = JSON.stringify(item.specification)
@@ -47,15 +50,15 @@ export function ItemEditor({
   const material = catalog.materials.find((option) => option.key === spec.material_key)
   return (
     <fieldset disabled={disabled} className="print-form">
-      <legend>Printing settings</legend>
-      <label htmlFor={`description-${item.id}`}>Item description</label>
+      <legend>{copy('Printing settings')}</legend>
+      <label htmlFor={`description-${item.id}`}>{copy('Item description')}</label>
       <input
         id={`description-${item.id}`}
         maxLength={300}
         value={spec.description ?? ''}
         onChange={(event) => change({ description: event.target.value })}
       />
-      <label htmlFor={`quantity-${item.id}`}>Quantity</label>
+      <label htmlFor={`quantity-${item.id}`}>{copy('Quantity')}</label>
       <input
         id={`quantity-${item.id}`}
         type="number"
@@ -66,10 +69,10 @@ export function ItemEditor({
         onChange={(event) => change({ quantity: Number(event.target.value) })}
       />
       {(!Number.isInteger(spec.quantity) || spec.quantity < 1 || spec.quantity > 1000) && (
-        <p role="alert">Quantity must be between 1 and 1000.</p>
+        <p role="alert">{copy('Quantity must be between 1 and 1000.')}</p>
       )}
-      <h3>Material and finish</h3>
-      <label htmlFor={`material-${item.id}`}>Material</label>
+      <h3>{copy('Material and finish')}</h3>
+      <label htmlFor={`material-${item.id}`}>{copy('Material')}</label>
       <select
         id={`material-${item.id}`}
         value={spec.material_key ?? ''}
@@ -82,14 +85,14 @@ export function ItemEditor({
           })
         }
       >
-        <option value="">Choose a material</option>
+        <option value="">{copy('Choose a material')}</option>
         {catalog.materials.map((option) => (
           <option key={option.key} value={option.key}>
-            {option.label}
+            {copy(option.label)}
           </option>
         ))}
       </select>
-      <label htmlFor={`color-${item.id}`}>Color</label>
+      <label htmlFor={`color-${item.id}`}>{copy('Color')}</label>
       <select
         disabled={!material}
         id={`color-${item.id}`}
@@ -102,16 +105,16 @@ export function ItemEditor({
           })
         }
       >
-        <option value="">{material ? 'Choose a color' : 'Choose a material first'}</option>
+        <option value="">{material ? copy('Choose a color') : copy('Choose a material first')}</option>
         {catalog.colors
           .filter((option) => material?.color_keys.includes(option.key))
           .map((option) => (
             <option key={option.key} value={option.key}>
-              {option.label}
+              {copy(option.label)}
             </option>
           ))}
       </select>
-      <label htmlFor={`quality-${item.id}`}>Quality</label>
+      <label htmlFor={`quality-${item.id}`}>{copy('Quality')}</label>
       <select
         id={`quality-${item.id}`}
         value={spec.quality_key ?? ''}
@@ -123,15 +126,15 @@ export function ItemEditor({
           })
         }
       >
-        <option value="">Choose print quality</option>
+        <option value="">{copy('Choose print quality')}</option>
         {catalog.qualities.map((option) => (
           <option key={option.key} value={option.key}>
-            {option.label}
+            {copy(option.label)}
           </option>
         ))}
       </select>
-      <h3>Size and scale</h3>
-      <label htmlFor={`units-${item.id}`}>Model units</label>
+      <h3>{copy('Size and scale')}</h3>
+      <label htmlFor={`units-${item.id}`}>{copy('Model units')}</label>
       <select
         id={`units-${item.id}`}
         value={spec.unit_key ?? 'mm'}
@@ -141,7 +144,7 @@ export function ItemEditor({
       >
         {catalog.units.map((option) => (
           <option key={option.key} value={option.key}>
-            {option.label}
+            {copy(option.label)}
           </option>
         ))}
       </select>
@@ -151,14 +154,18 @@ export function ItemEditor({
           checked={spec.unit_confirmed ?? false}
           onChange={(event) => change({ unit_confirmed: event.target.checked })}
         />
-        I confirm these are the model’s intended units
+        {copy('I confirm these are the model’s intended units')}
       </label>
       <p>
-        Optional target dimensions in millimeters. Complete all three to check the calculated model scale.
+        {copy(
+          'Optional target dimensions in millimeters. Complete all three to check the calculated model scale.',
+        )}
       </p>
       {(['x', 'y', 'z'] as const).map((axis) => (
         <div key={axis}>
-          <label htmlFor={`dimension-${axis}-${item.id}`}>Target {axis.toUpperCase()} (mm)</label>
+          <label htmlFor={`dimension-${axis}-${item.id}`}>
+            {copy('Target')} {axis.toUpperCase()} (mm)
+          </label>
           <input
             id={`dimension-${axis}-${item.id}`}
             type="number"
@@ -175,10 +182,10 @@ export function ItemEditor({
         </div>
       ))}
       {!dimensionsValid && (
-        <p role="alert">Enter three positive target dimensions, or leave all three blank.</p>
+        <p role="alert">{copy('Enter three positive target dimensions, or leave all three blank.')}</p>
       )}
-      <h3>Timing and requirements</h3>
-      <label htmlFor={`deadline-${item.id}`}>Required by (optional)</label>
+      <h3>{copy('Timing and requirements')}</h3>
+      <label htmlFor={`deadline-${item.id}`}>{copy('Required by (optional)')}</label>
       <input
         id={`deadline-${item.id}`}
         type="date"
@@ -188,7 +195,9 @@ export function ItemEditor({
       {(['safety_critical', 'unusual_tolerance'] as const).map((field) => (
         <div key={field}>
           <label htmlFor={`${field}-${item.id}`}>
-            {field === 'safety_critical' ? 'Safety-critical use?' : 'Unusual tolerance requirements?'}
+            {field === 'safety_critical'
+              ? copy('Safety-critical use?')
+              : copy('Unusual tolerance requirements?')}
           </label>
           <select
             id={`${field}-${item.id}`}
@@ -197,9 +206,9 @@ export function ItemEditor({
               change({ [field]: event.target.value === '' ? null : event.target.value === 'true' })
             }
           >
-            <option value="">Needs discussion</option>
-            <option value="false">No</option>
-            <option value="true">Yes — Owner review required</option>
+            <option value="">{copy('Needs discussion')}</option>
+            <option value="false">{copy('No')}</option>
+            <option value="true">{copy('Yes — Owner review required')}</option>
           </select>
         </div>
       ))}
@@ -209,9 +218,9 @@ export function ItemEditor({
           checked={spec.requirements_confirmed ?? false}
           onChange={(event) => change({ requirements_confirmed: event.target.checked })}
         />
-        I have disclosed the intended use, deadline and special requirements
+        {copy('I have disclosed the intended use, deadline and special requirements')}
       </label>
-      <label htmlFor={`special-${item.id}`}>Special requirements</label>
+      <label htmlFor={`special-${item.id}`}>{copy('Special requirements')}</label>
       <textarea
         id={`special-${item.id}`}
         maxLength={2000}
@@ -219,7 +228,7 @@ export function ItemEditor({
         onChange={(event) => change({ special_requirements: event.target.value })}
       />
       <p className="request-meta" role="status">
-        {signature === serverSignature ? 'Settings saved' : 'Unsaved settings — autosave pending'}
+        {signature === serverSignature ? copy('Settings saved') : copy('Unsaved settings — autosave pending')}
       </p>
     </fieldset>
   )
@@ -244,6 +253,8 @@ export function PreferencesEditor({
   markDirty: (id: string, value: boolean) => void
   clearError: () => void
 }) {
+  const copy = useCopy()
+
   const [values, setValues] = useState({ notes, method, fulfillmentNotes })
   const signature = JSON.stringify(values)
   const savedSignature = JSON.stringify({ notes, method, fulfillmentNotes })
@@ -258,8 +269,8 @@ export function PreferencesEditor({
   }, [signature, savedSignature, disabled, paused, save, markDirty])
   return (
     <fieldset disabled={disabled} className="print-form">
-      <legend>Project and fulfillment preferences</legend>
-      <label htmlFor="print-project-notes">Project notes</label>
+      <legend>{copy('Project and fulfillment preferences')}</legend>
+      <label htmlFor="print-project-notes">{copy('Project notes')}</label>
       <textarea
         id="print-project-notes"
         maxLength={2000}
@@ -270,7 +281,7 @@ export function PreferencesEditor({
           setValues((previous) => ({ ...previous, notes: event.target.value }))
         }}
       />
-      <label htmlFor="print-fulfillment">Preferred handoff</label>
+      <label htmlFor="print-fulfillment">{copy('Preferred handoff')}</label>
       <select
         id="print-fulfillment"
         value={values.method}
@@ -280,10 +291,10 @@ export function PreferencesEditor({
           setValues((previous) => ({ ...previous, method: event.target.value as typeof method }))
         }}
       >
-        <option value="pickup">Pickup preference</option>
-        <option value="delivery">Delivery preference</option>
+        <option value="pickup">{copy('Pickup preference')}</option>
+        <option value="delivery">{copy('Delivery preference')}</option>
       </select>
-      <label htmlFor="print-fulfillment-notes">Fulfillment notes (optional)</label>
+      <label htmlFor="print-fulfillment-notes">{copy('Fulfillment notes (optional)')}</label>
       <textarea
         id="print-fulfillment-notes"
         maxLength={1000}
@@ -295,7 +306,7 @@ export function PreferencesEditor({
         }}
       />
       <p className="request-meta" role="status">
-        {signature === savedSignature ? 'Preferences saved' : 'Saving preferences…'}
+        {signature === savedSignature ? copy('Preferences saved') : copy('Saving preferences…')}
       </p>
     </fieldset>
   )
@@ -312,9 +323,11 @@ export function FilePicker({
   multiple?: boolean
   label?: string
 }) {
+  const copy = useCopy()
+
   return (
     <label className="print-file-picker">
-      {label}
+      {copy(label)}
       <input
         type="file"
         accept=".stl,.3mf,.obj"
@@ -330,9 +343,11 @@ export function FilePicker({
 }
 
 export function DownloadButton({ download, disabled = false }: { download: () => void; disabled?: boolean }) {
+  const copy = useCopy()
+
   return (
     <Button variant="secondary" disabled={disabled} onClick={download}>
-      Download private model
+      {copy('Download private model')}
     </Button>
   )
 }

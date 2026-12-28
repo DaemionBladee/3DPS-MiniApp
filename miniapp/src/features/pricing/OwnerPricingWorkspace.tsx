@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '../../components/ui/Button'
@@ -15,6 +16,8 @@ type Command = {
 }
 
 export function OwnerPricingWorkspace() {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const [open, setOpen] = useState(false),
     [stage, setStage] = useState<'printing' | 'design'>('printing')
@@ -98,22 +101,22 @@ export function OwnerPricingWorkspace() {
   const blocked = busy || !!pending || query.isFetching || !query.data || query.isError
   return (
     <Card>
-      <h2>Simulation pricing configuration</h2>
-      <p>Set test rates. This cannot authorize checkout or reserve stock.</p>
+      <h2>{copy('Simulation pricing configuration')}</h2>
+      <p>{copy('Set test rates. This cannot authorize checkout or reserve stock.')}</p>
       {!open ? (
-        <Button onClick={() => setOpen(true)}>Load pricing workspace</Button>
+        <Button onClick={() => setOpen(true)}>{copy('Load pricing workspace')}</Button>
       ) : (
         <>
-          {query.isPending && <p role="status">Loading private policies…</p>}
+          {query.isPending && <p role="status">{copy('Loading private policies…')}</p>}
           {query.isError && (
             <p role="alert">
-              Configuration unavailable.{' '}
+              {copy('Configuration unavailable.')}{' '}
               <Button
                 onClick={() => {
                   void query.refetch()
                 }}
               >
-                Retry configuration
+                {copy('Retry configuration')}
               </Button>
             </p>
           )}
@@ -122,17 +125,17 @@ export function OwnerPricingWorkspace() {
               <ul>
                 {query.data.policies.map((p) => (
                   <li key={p.id}>
-                    {p.stage_kind} · version {p.version} · {p.currency_code} ·{' '}
-                    {p.active ? 'active simulation' : 'historical'}
+                    {p.stage_kind} {copy('· version')} {p.version} · {p.currency_code} ·{' '}
+                    {p.active ? copy('active simulation') : copy('historical')}
                   </li>
                 ))}
               </ul>
-              <p>Printer time comes from the print schedule.</p>
+              <p>{copy('Printer time comes from the print schedule.')}</p>
             </>
           )}
           <fieldset className="print-form" disabled={blocked}>
-            <legend>Versioned policy</legend>
-            <label htmlFor="pricing-stage">Pricing stage</label>
+            <legend>{copy('Versioned policy')}</legend>
+            <label htmlFor="pricing-stage">{copy('Pricing stage')}</label>
             <select
               id="pricing-stage"
               value={stage}
@@ -141,8 +144,8 @@ export function OwnerPricingWorkspace() {
                 setPolicy('')
               }}
             >
-              <option value="printing">Physical printing · MMK</option>
-              <option value="design">Design simulation · MMK</option>
+              <option value="printing">{copy('Physical printing · MMK')}</option>
+              <option value="design">{copy('Design simulation · MMK')}</option>
             </select>
             <Button
               variant="secondary"
@@ -150,14 +153,14 @@ export function OwnerPricingWorkspace() {
                 void load()
               }}
             >
-              Load hypothetical policy template
+              {copy('Load hypothetical policy template')}
             </Button>
             <p>
-              Template amounts are invented test values. All decimal amounts and fractions must be JSON
-              strings. Use null for unknown costs; a zero requires an explicit zero_cost_reasons entry.
-              Eligibility thresholds must be deliberately configured.
+              {copy(
+                'Template amounts are invented test values. All decimal amounts and fractions must be JSON strings. Use null for unknown costs; a zero requires an explicit zero_cost_reasons entry. Eligibility thresholds must be deliberately configured.',
+              )}
             </p>
-            <label htmlFor="pricing-policy-json">Simulation policy JSON</label>
+            <label htmlFor="pricing-policy-json">{copy('Simulation policy JSON')}</label>
             <textarea
               id="pricing-policy-json"
               className="pricing-json"
@@ -165,7 +168,7 @@ export function OwnerPricingWorkspace() {
               value={policy}
               onChange={(event) => setPolicy(event.target.value)}
             />
-            <label htmlFor="pricing-reason">Configuration review reason</label>
+            <label htmlFor="pricing-reason">{copy('Configuration review reason')}</label>
             <textarea
               id="pricing-reason"
               minLength={8}
@@ -174,7 +177,7 @@ export function OwnerPricingWorkspace() {
               onChange={(event) => setReason(event.target.value)}
             />
           </fieldset>
-          {message && <p role="status">{message}</p>}
+          {message && <p role="status">{copy(message)}</p>}
           {pending ? (
             <div className="print-actions">
               <Button
@@ -183,7 +186,7 @@ export function OwnerPricingWorkspace() {
                   void publish()
                 }}
               >
-                Retry exact configuration command
+                {copy('Retry exact configuration command')}
               </Button>
               <Button
                 disabled={busy}
@@ -194,7 +197,7 @@ export function OwnerPricingWorkspace() {
                   void query.refetch()
                 }}
               >
-                Discard retry and reload configuration
+                {copy('Discard retry and reload configuration')}
               </Button>
             </div>
           ) : (
@@ -205,7 +208,7 @@ export function OwnerPricingWorkspace() {
                   void publish()
                 }}
               >
-                Publish simulation policy version
+                {copy('Publish simulation policy version')}
               </Button>
             </div>
           )}

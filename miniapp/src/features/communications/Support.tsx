@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ChevronRight, MessagesSquare, CheckCircle2, Send, Plus, ArrowUpRight } from 'lucide-react'
@@ -8,8 +9,8 @@ import { Header, Pager } from './shared'
 import { deskPath, home, resourceId, useDecision, useDesk, type Schema } from './desk'
 
 type Topic = Schema['Topic']
-function title(t: Topic) {
-  return (t.stage === 'design' ? 'Design' : 'Printing') + ' #' + t.id.slice(0, 8)
+function title(t: Topic, copy: (key: string) => string) {
+  return copy(t.stage === 'design' ? 'Design' : 'Printing') + ' #' + t.id.slice(0, 8)
 }
 function state(t: Topic, owner: boolean) {
   if (t.state === 'new') return 'Start conversation'
@@ -19,21 +20,23 @@ function state(t: Topic, owner: boolean) {
 }
 const views = { open: 'Open', waiting: 'Your turn', resolved: 'Resolved', new: 'New' }
 function List({ owner }: { owner: boolean }) {
+  const copy = useCopy()
+
   const [view, set] = useState('open')
   const [offset, page] = useState(0)
   const q = useDesk<Schema['Topics']>(`/support?view=${view}&offset=${offset}`)
   return (
     <>
       <Header
-        title="Support"
+        title={copy('Support')}
         back={home(owner)}
-        caption={owner ? 'Workshop' : 'Home'}
+        caption={owner ? copy('Workshop') : copy('Home')}
         refresh={() => void q.refetch()}
       />
       <p>
         {owner
-          ? 'Reply to customers about a specific request.'
-          : 'Message the workshop privately about a submitted request.'}
+          ? copy('Reply to customers about a specific request.')
+          : copy('Message the workshop privately about a submitted request.')}
       </p>
       <div className="desk-tabs">
         {Object.entries(views).map(([key, value]) => (
@@ -45,7 +48,7 @@ function List({ owner }: { owner: boolean }) {
               page(0)
             }}
           >
-            {value}
+            {copy(value)}
           </button>
         ))}
       </div>
@@ -59,11 +62,11 @@ function List({ owner }: { owner: boolean }) {
             {!q.data.items.length && (
               <EmptyState
                 icon={MessagesSquare}
-                title={view === 'new' ? 'No other requests' : 'No conversations here'}
+                title={view === 'new' ? copy('No other requests') : copy('No conversations here')}
                 description={
                   view === 'new'
-                    ? 'Each submitted request has one conversation.'
-                    : 'Choose New to start a conversation about a request.'
+                    ? copy('Each submitted request has one conversation.')
+                    : copy('Choose New to start a conversation about a request.')
                 }
               />
             )}
@@ -75,12 +78,12 @@ function List({ owner }: { owner: boolean }) {
                   <strong>
                     {t.customer && (
                       <>
-                        <bdi>{t.customer}</bdi> ·{' '}
+                        <bdi>{t.customer}</bdi> ·
                       </>
                     )}
-                    {title(t)}
+                    {title(t, copy)}
                   </strong>
-                  <span className="desk-status">{state(t, owner)}</span>
+                  <span className="desk-status">{copy(state(t, owner))}</span>
                 </div>
                 <ChevronRight size={18} />
               </Link>
@@ -90,13 +93,15 @@ function List({ owner }: { owner: boolean }) {
         </>
       )}
       <Link className="desk-link" to={home(owner) + '/notifications'}>
-        View notifications <ChevronRight size={16} />
+        {copy('View notifications')} <ChevronRight size={16} />
       </Link>
     </>
   )
 }
 
 function Thread({ id, owner }: { id: string; owner: boolean }) {
+  const copy = useCopy()
+
   const [pages, setPages] = useState<number[]>([])
   const before = pages.at(-1)
   const path = `/support/${id}` as const
@@ -116,15 +121,15 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
   return (
     <>
       <Header
-        title={t ? title(t) : 'Conversation'}
+        title={t ? title(t, copy) : copy('Conversation')}
         back={home(owner) + '/support'}
-        caption="Support"
+        caption={copy('Support')}
         refresh={() => void q.refetch()}
       />
       {q.isError ? (
         <ErrorState
-          title="Conversation unavailable"
-          description="Check the request and try again."
+          title={copy('Conversation unavailable')}
+          description={copy('Check the request and try again.')}
           onRetry={() => void q.refetch()}
         />
       ) : !data || !t ? (
@@ -133,24 +138,29 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
         <section className="desk-panel desk-pad">
           <div className="desk-line">
             <strong>
-              <bdi>{t.customer ?? 'Workshop support'}</bdi>
+              <bdi>{t.customer ?? copy('Workshop support')}</bdi>
             </strong>
             {target && (
               <Link to={target}>
-                View {target.includes('/orders/') ? 'order' : 'request'} <ArrowUpRight size={16} />
+                {copy('View')} {copy(target.includes('/orders/') ? 'order' : 'request')}{' '}
+                <ArrowUpRight size={16} />
               </Link>
             )}
           </div>
-          <small>{state(t, owner)} · Simulation</small>
+          <small>
+            {copy(state(t, owner))} {copy('· Simulation')}
+          </small>
           {data.older && (
             <Button variant="ghost" onClick={() => setPages([...pages, data.messages[0]!.sequence])}>
-              Older messages
+              {copy('Older messages')}
             </Button>
           )}
           <div className="desk-chat" aria-live="polite">
             {data.messages.length === 0 && (
               <p>
-                Start a private conversation about this request. Only the customer and workshop can read it.
+                {copy(
+                  'Start a private conversation about this request. Only the customer and workshop can read it.',
+                )}
               </p>
             )}
             {data.messages.map((entry) => {
@@ -162,16 +172,21 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
                   className={entry.resolved ? 'desk-resolved' : 'desk-bubble'}
                 >
                   <small>
-                    {mine ? 'You' : owner ? 'Customer' : 'Workshop'} · {format(entry.created_at)}
+                    {mine ? copy('You') : owner ? copy('Customer') : copy('Workshop')} ·{' '}
+                    {format(entry.created_at)}
                   </small>
-                  {entry.resolved ? <strong>Conversation resolved</strong> : <p dir="auto">{entry.body}</p>}
+                  {entry.resolved ? (
+                    <strong>{copy('Conversation resolved')}</strong>
+                  ) : (
+                    <p dir="auto">{entry.body}</p>
+                  )}
                 </article>
               )
             })}
           </div>
           {before ? (
             <Button variant="secondary" onClick={() => setPages(pages.slice(0, -1))}>
-              Newer messages
+              {copy('Newer messages')}
             </Button>
           ) : (
             <form
@@ -182,7 +197,7 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
               }}
             >
               <label htmlFor="support-text">
-                {t.state === 'resolved' ? 'Send a message to reopen' : 'Message'}
+                {t.state === 'resolved' ? copy('Send a message to reopen') : copy('Message')}
               </label>
               <textarea
                 id="support-text"
@@ -191,24 +206,24 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
                 maxLength={1500}
                 required
                 rows={3}
-                placeholder="Write a message…"
+                placeholder={copy('Write a message…')}
                 onChange={(e) => {
                   setDraft(e.target.value)
                   setConfirm(undefined)
                 }}
               />
-              <small>Keep passwords, bank details and payment proofs out of chat.</small>
-              {d.error && <p role="alert">{d.error}</p>}
+              <small>{copy('Keep passwords, bank details and payment proofs out of chat.')}</small>
+              {d.error && <p role="alert">{copy(d.error)}</p>}
               {confirm !== undefined && confirm === t.version ? (
                 <>
-                  <strong>Resolve this conversation?</strong>
-                  <p>Both sides can reopen it by replying.</p>
+                  <strong>{copy('Resolve this conversation?')}</strong>
+                  <p>{copy('Both sides can reopen it by replying.')}</p>
                   <div className="desk-line">
                     <Button variant="secondary" disabled={d.busy} onClick={() => setConfirm(undefined)}>
-                      Cancel
+                      {copy('Cancel')}
                     </Button>
                     <Button disabled={d.busy} onClick={() => submit('resolve', confirm)}>
-                      Confirm resolution
+                      {copy('Confirm resolution')}
                     </Button>
                   </div>
                 </>
@@ -221,13 +236,13 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
                       onClick={() => setConfirm(t.version)}
                     >
                       <CheckCircle2 size={16} />
-                      Resolve
+                      {copy('Resolve')}
                     </Button>
                   ) : (
                     <span />
                   )}
                   <Button disabled={d.busy || !draft.trim()} type="submit">
-                    <Send size={16} /> Send message
+                    <Send size={16} /> {copy('Send message')}
                   </Button>
                 </div>
               )}
@@ -239,9 +254,11 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
   )
 }
 export default function Support({ owner }: { owner: boolean }) {
+  const copy = useCopy()
+
   const { requestId } = useParams()
   if (requestId && !resourceId.test(requestId))
-    return <Link to={home(owner) + '/support'}>Return to support</Link>
+    return <Link to={home(owner) + '/support'}>{copy('Return to support')}</Link>
   return (
     <div className="desk">
       {requestId ? <Thread key={requestId} owner={owner} id={requestId} /> : <List owner={owner} />}

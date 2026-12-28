@@ -1,3 +1,5 @@
+import { IntakeGuide } from '../../components/ui/IntakeGuide'
+import { useCopy } from '../../i18n/language'
 import { invalidateProjectLists } from '../requests/project-cache'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -11,6 +13,8 @@ import type { components } from '../../lib/api/schema'
 import type { DesignDetail } from './types'
 
 export function NewDesignRequest() {
+  const copy = useCopy()
+
   const { session } = useAuth(),
     navigate = useNavigate()
   const cache = useQueryClient()
@@ -40,13 +44,18 @@ export function NewDesignRequest() {
     <div className="dashboard printing-page start-page">
       <Link className="print-back" to="/app">
         <ArrowLeft />
-        Back to studio
+        {copy('Back to studio')}
       </Link>
       <Card>
         <img src={kind === 'custom_design' ? '/studio/design.webp' : '/studio/layers.webp'} alt="" />
-        <p className="eyebrow">{kind === 'custom_design' ? 'Custom design' : 'Design + print'}</p>
-        <h1>Start a design request</h1>
-        <p>Start with a short brief. You can add sketches and reference photos after saving your draft.</p>
+        <p className="eyebrow">{kind === 'custom_design' ? copy('Custom design') : copy('Design + print')}</p>
+        <h1>{copy('Start a design request')}</h1>
+        <p>
+          {copy(
+            'Start with a short brief. You can add sketches and reference photos after saving your draft.',
+          )}
+        </p>
+        <IntakeGuide design />
         <form
           className="print-form"
           onSubmit={(event) => {
@@ -54,37 +63,39 @@ export function NewDesignRequest() {
             if (session) create.mutate()
           }}
         >
-          <label htmlFor="design-service">Design service</label>
+          <label htmlFor="design-service">{copy('Design service')}</label>
           <select
             id="design-service"
             value={kind}
             disabled={create.isPending || create.isError}
             onChange={(event) => setKind(event.target.value as typeof kind)}
           >
-            <option value="custom_design">Custom design — digital files</option>
-            <option value="design_and_print">Design + printing — separate stages</option>
+            <option value="custom_design">{copy('Custom design — digital files')}</option>
+            <option value="design_and_print">{copy('Design + printing — separate stages')}</option>
           </select>
           <p>
             {kind === 'custom_design'
-              ? 'Review a digital model without a printing stage.'
-              : 'Approve the design first, then review a separate printing request.'}
+              ? copy('Review a digital model without a printing stage.')
+              : copy('Approve the design first, then review a separate printing request.')}
           </p>
           <p className="info">
             {session
-              ? 'Simulation only. No live orders or payments.'
-              : 'Preview only. Sign in through Telegram to save your draft.'}
+              ? copy('Simulation only. No live orders or payments.')
+              : copy('Preview only. Sign in through Telegram to save your draft.')}
           </p>
           <Button type="submit" disabled={!session || create.isPending}>
             {create.isPending
-              ? 'Creating…'
+              ? copy('Creating…')
               : create.isError
-                ? 'Retry design draft creation'
-                : 'Create design draft'}
+                ? copy('Retry design draft creation')
+                : copy('Create design draft')}
             <ArrowRight size={18} />
           </Button>
         </form>
         {create.isError && (
-          <p role="alert">We couldn’t confirm the draft. Retry or check My projects before starting again.</p>
+          <p role="alert">
+            {copy('We couldn’t confirm the draft. Retry or check My projects before starting again.')}
+          </p>
         )}
       </Card>
     </div>

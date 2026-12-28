@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, LockKeyhole, ShieldCheck, X, Send } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -37,6 +38,8 @@ export function PaymentDialog({
   done: () => Promise<void>
   stale: boolean
 }) {
+  const copy = useCopy()
+
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef<{ body: string; key: string } | null>(null)
   const sending = useRef(false)
@@ -127,13 +130,16 @@ export function PaymentDialog({
       >
         <header className="payment-form-heading">
           <div>
-            <div className="eyebrow">Simulation · Order #{numberFor(o.order_id)}</div>
-            <h2 id="payment-title">{actionName(action, o)}</h2>
+            <div className="eyebrow">
+              {copy('Simulation · Order #')}
+              {numberFor(o.order_id)}
+            </div>
+            <h2 id="payment-title">{copy(actionName(action, o))}</h2>
           </div>
           <button
             type="button"
             className="icon-button"
-            aria-label="Close form"
+            aria-label={copy('Close form')}
             disabled={busy}
             onClick={close}
           >
@@ -153,30 +159,30 @@ export function PaymentDialog({
             {verifying && (
               <h3 className="payment-caption">
                 <ShieldCheck size={18} />
-                Statement details
+                {copy('Statement details')}
               </h3>
             )}
-            <p>{explain(action, o)}</p>
+            <p>{copy(explain(action, o))}</p>
             {verifying && (
               <label>
-                Settled amount in MMK
+                {copy('Settled amount in MMK')}{' '}
                 <input
                   name="amount"
                   inputMode="numeric"
                   required
                   pattern="[1-9][0-9]{0,15}"
-                  placeholder="Enter credited amount"
+                  placeholder={copy('Enter credited amount')}
                   autoComplete="off"
                 />
               </label>
             )}
             {reference && (
               <label>
-                {action === 'refund' ? 'Refund reference' : 'Transfer reference'}
+                {action === 'refund' ? copy('Refund reference') : copy('Transfer reference')}
                 <input
                   name="reference"
                   autoComplete="off"
-                  placeholder={verifying ? 'Bank transaction ID' : 'Test reference'}
+                  placeholder={verifying ? copy('Bank transaction ID') : copy('Test reference')}
                   required
                   minLength={6}
                   maxLength={64}
@@ -188,11 +194,11 @@ export function PaymentDialog({
               <label className={'file-drop' + (screenshot ? ' selected' : '')}>
                 <ImagePlus size={23} />
                 <span>
-                  {screenshot ? 'Replace screenshot' : 'Choose screenshot'}
-                  <small>PNG or JPEG · Up to 8 MB</small>
+                  {screenshot ? copy('Replace screenshot') : copy('Choose screenshot')}
+                  <small>{copy('PNG or JPEG · Up to 8 MB')}</small>
                 </span>
                 <input
-                  aria-label="Transfer screenshot"
+                  aria-label={copy('Transfer screenshot')}
                   disabled={busy}
                   name="receipt"
                   required
@@ -215,11 +221,11 @@ export function PaymentDialog({
             {owner && (
               <label>
                 {['cancel', 'hold', 'reject', 'request_refund'].includes(action)
-                  ? 'Reason visible to customer'
-                  : 'Internal verification note'}
+                  ? copy('Reason visible to customer')
+                  : copy('Internal verification note')}
                 <textarea
                   name="reason"
-                  placeholder={verifying ? 'How did you verify this transfer?' : 'Add a reason'}
+                  placeholder={verifying ? copy('How did you verify this transfer?') : copy('Add a reason')}
                   required
                   minLength={4}
                   maxLength={500}
@@ -230,18 +236,18 @@ export function PaymentDialog({
             {verifying && (
               <small className="private-hint">
                 <LockKeyhole size={14} />
-                Reference and note are private to the workshop.
+                {copy('Reference and note are private to the workshop.')}
               </small>
             )}
           </div>
         </div>
         <footer className="payment-form-footer">
           {(error || stale) && (
-            <p role="alert">{stale ? 'This order changed. Close and review it again.' : error}</p>
+            <p role="alert">{stale ? copy('This order changed. Close and review it again.') : copy(error)}</p>
           )}
           <div className="payment-buttons">
             <Button variant="ghost" disabled={busy} onClick={close}>
-              {changed || stale ? 'Close' : 'Go back'}
+              {changed || stale ? copy('Close') : copy('Go back')}
             </Button>
             <Button
               type="submit"
@@ -251,12 +257,12 @@ export function PaymentDialog({
               {!busy && verifying && <ShieldCheck size={17} />}
               {!busy && uploading && <Send size={16} />}
               {busy
-                ? 'Recording…'
+                ? copy('Recording…')
                 : action === 'submit_evidence'
-                  ? 'Send for review'
+                  ? copy('Send for review')
                   : action === 'verify'
-                    ? 'Confirm payment'
-                    : 'Confirm'}
+                    ? copy('Confirm payment')
+                    : copy('Confirm')}
             </Button>
           </div>
         </footer>

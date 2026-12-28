@@ -1,3 +1,5 @@
+import { IntakeGuide } from '../../components/ui/IntakeGuide'
+import { useCopy } from '../../i18n/language'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -9,6 +11,8 @@ import type { components } from '../../lib/api/schema'
 import { useAuth } from '../auth/context'
 
 export function NewPrintRequest() {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -38,18 +42,23 @@ export function NewPrintRequest() {
     <div className="dashboard printing-page start-page">
       <Link className="print-back" to="/app">
         <ArrowLeft />
-        Back to studio
+        {copy('Back to studio')}
       </Link>
       <Card>
         <img src="/studio/gear.webp" alt="" />
-        <p className="eyebrow">3D printing</p>
-        <h1>Start a printing request</h1>
-        <p>Save a private draft first. Next, upload your STL, 3MF or OBJ files and choose print settings.</p>
+        <p className="eyebrow">{copy('3D printing')}</p>
+        <h1>{copy('Start a printing request')}</h1>
+        <p>
+          {copy(
+            'Save a private draft first. Next, upload your STL, 3MF or OBJ files and choose print settings.',
+          )}
+        </p>
+        <IntakeGuide />
         <form className="print-form" onSubmit={submit}>
-          <label htmlFor="print-start-notes">Project notes (optional)</label>
+          <label htmlFor="print-start-notes">{copy('Project notes (optional)')}</label>
           <textarea
             id="print-start-notes"
-            placeholder="What are you making? Include any special requirements."
+            placeholder={copy('What are you making? Include any special requirements.')}
             maxLength={2000}
             value={notes}
             disabled={create.isPending || create.isError}
@@ -57,24 +66,26 @@ export function NewPrintRequest() {
           />
           <p className="info">
             {session
-              ? 'Simulation only. No live orders or payments.'
-              : 'Preview only. Sign in through Telegram to save your draft.'}
+              ? copy('Simulation only. No live orders or payments.')
+              : copy('Preview only. Sign in through Telegram to save your draft.')}
           </p>
           <Button type="submit" disabled={!session || create.isPending}>
             {create.isPending
-              ? 'Creating draft…'
+              ? copy('Creating draft…')
               : create.isError
-                ? 'Retry creating draft'
-                : 'Create printing draft'}
+                ? copy('Retry creating draft')
+                : copy('Create printing draft')}
             <ArrowRight size={18} />
           </Button>
         </form>
         {create.isError && (
-          <p role="alert">We couldn’t confirm the draft. Retry or check My projects before starting again.</p>
+          <p role="alert">
+            {copy('We couldn’t confirm the draft. Retry or check My projects before starting again.')}
+          </p>
         )}
       </Card>
       <Link className="print-back" to="/app/requests/design">
-        Need a 3D model? Start a design brief <ArrowRight />
+        {copy('Need a 3D model? Start a design brief')} <ArrowRight />
       </Link>
     </div>
   )

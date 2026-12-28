@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -25,6 +26,8 @@ const categories = {
 }
 
 function Settings({ initial, owner }: { initial: Schema['Subscription']; owner: boolean }) {
+  const copy = useCopy()
+
   const [draft, setValues] = useState<Schema['Subscription']>()
   const values = draft?.version === initial.version ? draft : initial
   const decision = useDecision()
@@ -35,12 +38,14 @@ function Settings({ initial, owner }: { initial: Schema['Subscription']; owner: 
   return (
     <section className="desk-panel desk-pad">
       <h2>
-        <Settings2 size={19} /> Telegram alerts
+        <Settings2 size={19} /> {copy('Telegram alerts')}
       </h2>
-      <p>Choose which updates the bot sends to your private chat. All updates stay in your inbox.</p>
+      <p>
+        {copy('Choose which updates the bot sends to your private chat. All updates stay in your inbox.')}
+      </p>
       {(Object.keys(categories) as Array<keyof typeof categories>).map((k) => (
         <label className="desk-switch" key={k}>
-          {owner && k === 'production' ? 'Production, delivery & stock' : categories[k].label}
+          {owner && k === 'production' ? copy('Production, delivery & stock') : copy(categories[k].label)}
           <input
             type="checkbox"
             role="switch"
@@ -53,21 +58,23 @@ function Settings({ initial, owner }: { initial: Schema['Subscription']; owner: 
           />
         </label>
       ))}
-      {decision.error && <p role="alert">{decision.error}</p>}
-      {notice && <p role="status">{notice}</p>}
+      {decision.error && <p role="alert">{copy(decision.error)}</p>}
+      {notice && <p role="status">{copy(notice)}</p>}
       <Button
         disabled={!changed || decision.busy}
         onClick={() =>
           void decision.post('/notifications/preferences', values, () => setNotice('Preferences saved.'))
         }
       >
-        Save preferences
+        {copy('Save preferences')}
       </Button>
     </section>
   )
 }
 
 function DeliveryReview() {
+  const copy = useCopy()
+
   const [offset, set] = useState(0)
   const q = useDesk<Schema['Failures']>(`/owner/notifications/failures?offset=${offset}`)
   const [review, setReview] = useState<string>()
@@ -78,35 +85,40 @@ function DeliveryReview() {
   return (
     <section className="desk-panel desk-pad">
       <h2>
-        <CircleAlert size={18} /> Delivery issues
+        <CircleAlert size={18} /> {copy('Delivery issues')}
       </h2>
       <p>
-        {q.data.dead} stopped · {q.data.retrying} retrying automatically
+        {q.data.dead} {copy('stopped ·')} {q.data.retrying} {copy('retrying automatically')}
       </p>
-      {d.error && <p role="alert">{d.error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {!q.data.items.length && <p>No failed deliveries on this page.</p>}
+      {d.error && <p role="alert">{copy(d.error)}</p>}
+      {notice && <p role="status">{copy(notice)}</p>}
+      {!q.data.items.length && <p>{copy('No failed deliveries on this page.')}</p>}
       {q.data.items.map((f) => (
         <article key={f.id} className="desk-issue">
           <small>
-            {f.recipient === 'owner' ? 'Owner' : 'Customer'} · {format(f.created_at)}
+            {f.recipient === 'owner' ? copy('Owner') : copy('Customer')} · {format(f.created_at)}
           </small>
-          <strong>{f.title}</strong>
+          <strong>{copy(f.title)}</strong>
           <span>
-            {f.error.replaceAll('_', ' ')} · Attempts {f.attempts}
+            {copy(f.error.replaceAll('_', ' '))} {copy('· Attempts')} {f.attempts}
           </span>
-          <small>Trace {f.correlation_id}</small>
+          <small>
+            {copy('Trace')} {f.correlation_id}
+          </small>
           {f.retry_at ? (
-            <p>Next attempt {format(f.retry_at)}</p>
+            <p>
+              {copy('Next attempt')} {format(f.retry_at)}
+            </p>
           ) : review === f.id ? (
             <>
               <p>
-                Retry this Telegram alert? An earlier attempt may have reached the recipient. Order and
-                payment records stay unchanged.
+                {copy(
+                  'Retry this Telegram alert? An earlier attempt may have reached the recipient. Order and payment records stay unchanged.',
+                )}
               </p>
               <div className="desk-line">
                 <Button variant="secondary" disabled={d.busy} onClick={() => setReview(undefined)}>
-                  Cancel
+                  {copy('Cancel')}
                 </Button>
                 <Button
                   disabled={d.busy}
@@ -118,7 +130,7 @@ function DeliveryReview() {
                     })
                   }
                 >
-                  Confirm retry
+                  {copy('Confirm retry')}
                 </Button>
               </div>
             </>
@@ -130,7 +142,7 @@ function DeliveryReview() {
                 setNotice('')
               }}
             >
-              Review retry
+              {copy('Review retry')}
             </Button>
           )}
         </article>
@@ -141,6 +153,8 @@ function DeliveryReview() {
 }
 
 export default function Notifications({ owner }: { owner: boolean }) {
+  const copy = useCopy()
+
   const [tab, setTab] = useState('All')
   const [offset, setOffset] = useState(0)
   const q = useDesk<Schema['Inbox']>(`/notifications?offset=${offset}&unread=${tab === 'Unread'}`)
@@ -158,9 +172,9 @@ export default function Notifications({ owner }: { owner: boolean }) {
   return (
     <div className="desk">
       <Header
-        title="Notifications"
+        title={copy('Notifications')}
         back={home(owner)}
-        caption={owner ? 'Workshop' : 'Home'}
+        caption={owner ? copy('Workshop') : copy('Home')}
         refresh={() => void cache.invalidateQueries({ queryKey: ['communications'] })}
       />
       <div className="desk-tabs">
@@ -173,14 +187,14 @@ export default function Notifications({ owner }: { owner: boolean }) {
               setOffset(0)
             }}
           >
-            {t}
+            {copy(t)}
           </button>
         ))}
       </div>
       {tab === 'Delivery issues' ? (
         <DeliveryReview />
       ) : q.isError ? (
-        <ErrorState title="Could not load notifications" onRetry={() => void q.refetch()} />
+        <ErrorState title={copy('Could not load notifications')} onRetry={() => void q.refetch()} />
       ) : !data ? (
         <LoadingState />
       ) : tab === 'Settings' ? (
@@ -188,15 +202,15 @@ export default function Notifications({ owner }: { owner: boolean }) {
       ) : (
         <>
           <div className="desk-line">
-            <strong>{data.unread ? data.unread + ' unread' : 'All caught up'}</strong>
-            <small>Simulation</small>
+            <strong>{data.unread ? data.unread + copy(' unread') : copy('All caught up')}</strong>
+            <small>{copy('Simulation')}</small>
           </div>
-          {d.error && <p role="alert">{d.error}</p>}
+          {d.error && <p role="alert">{copy(d.error)}</p>}
           <section className="desk-panel">
             {!data.items.length && (
               <EmptyState
-                title={tab === 'Unread' ? 'No unread updates' : 'No updates yet'}
-                description="New milestones and replies will appear here."
+                title={tab === 'Unread' ? copy('No unread updates') : copy('No updates yet')}
+                description={copy('New milestones and replies will appear here.')}
                 icon={Bell}
               />
             )}
@@ -217,19 +231,23 @@ export default function Notifications({ owner }: { owner: boolean }) {
                   </span>
                   <span className="desk-copy">
                     <small>
-                      {n.priority && <b>Priority · </b>}
+                      {n.priority && <b>{copy('Priority ·')} </b>}
                       {format(n.created_at)}
                     </small>
-                    <strong>{n.title}</strong>
+                    <strong>{copy(n.title)}</strong>
                     <small>
                       {!target
-                        ? 'Link unavailable'
+                        ? copy('Link unavailable')
                         : reference
-                          ? categories[n.category].label + ' · #' + reference
-                          : 'Inventory · Low stock'}
+                          ? copy(categories[n.category].label) + ' · #' + reference
+                          : copy('Inventory · Low stock')}
                     </small>
                   </span>
-                  {n.unread ? <span className="desk-dot" aria-label="Unread" /> : <ChevronRight size={16} />}
+                  {n.unread ? (
+                    <span className="desk-dot" aria-label={copy('Unread')} />
+                  ) : (
+                    <ChevronRight size={16} />
+                  )}
                 </button>
               )
             })}
@@ -239,7 +257,7 @@ export default function Notifications({ owner }: { owner: boolean }) {
       )}
       <Link className="desk-link" to={home(owner) + '/support'}>
         <MessageCircle size={18} />
-        Support conversations <ChevronRight size={17} />
+        {copy('Support conversations')} <ChevronRight size={17} />
       </Link>
     </div>
   )

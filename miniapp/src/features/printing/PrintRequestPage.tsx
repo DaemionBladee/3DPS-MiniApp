@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
@@ -30,6 +31,8 @@ export function PrintRequestPage({ owner = false }: { owner?: boolean }) {
 }
 
 function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolean }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const intake = usePrintIntake(requestId)
   const [step, setStep] = useState(0)
@@ -44,8 +47,8 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
   if (!session)
     return (
       <ErrorState
-        title="Sign in to manage printing requests"
-        description="The isolated UI preview has no authenticated draft records."
+        title={copy('Sign in to manage printing requests')}
+        description={copy('The isolated UI preview has no authenticated draft records.')}
       />
     )
   if (
@@ -53,12 +56,12 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
     intake.catalog.isPending ||
     (intake.query.isFetching && !intake.query.isFetchedAfterMount)
   )
-    return <LoadingState label="Loading saved printing request…" />
+    return <LoadingState label={copy('Loading saved printing request…')} />
   if (intake.query.isError || intake.catalog.isError || !intake.query.data || !intake.catalog.data)
     return (
       <ErrorState
-        title="Printing request unavailable"
-        description="Check your connection and resource access."
+        title={copy('Printing request unavailable')}
+        description={copy('Check your connection and resource access.')}
         onRetry={() => {
           void intake.query.refetch()
           void intake.catalog.refetch()
@@ -86,27 +89,27 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
   return (
     <div className="dashboard printing-page">
       <Link to={owner ? '/owner#projects' : '/app#projects'} className="print-back">
-        ← {owner ? 'Owner workspace' : 'Your projects'}
+        ← {owner ? copy('Owner workspace') : copy('Your projects')}
       </Link>
       <section className="welcome-row">
         <div>
-          <p className="eyebrow">PRIVATE PRINTING REQUEST</p>
+          <p className="eyebrow">{copy('PRIVATE PRINTING REQUEST')}</p>
           <h1>
             {submitted
-              ? 'Printing request submitted'
+              ? copy('Printing request submitted')
               : data.request.status === 'cancelled'
-                ? 'Cancelled printing request'
+                ? copy('Cancelled printing request')
                 : owner
-                  ? 'Customer printing draft'
-                  : 'Your printing draft'}
+                  ? copy('Customer printing draft')
+                  : copy('Your printing draft')}
           </h1>
           <p className="page-description">
             {owner
-              ? `Customer: ${data.customer_display_name}`
-              : 'Your files and settings are saved privately to this request.'}
+              ? `${copy('Customer')}: ${data.customer_display_name}`
+              : copy('Your files and settings are saved privately to this request.')}
           </p>
         </div>
-        <Badge tone="accent">Simulation only</Badge>
+        <Badge tone="accent">{copy('Simulation only')}</Badge>
       </section>
       {submitted && (
         <AnalysisPanel
@@ -120,7 +123,7 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
         <PricingPanel key={requestId} requestId={requestId} version={data.request.version} owner={owner} />
       )}
       {editable && (
-        <nav aria-label="Printing intake steps" className="print-steps">
+        <nav aria-label={copy('Printing intake steps')} className="print-steps">
           {['Models', 'Specifications', 'Fulfillment', 'Review'].map((name, index) => (
             <Button
               key={name}
@@ -129,35 +132,40 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
               disabled={intake.busy || hasDirty || intake.locked}
               onClick={() => goToStep(index)}
             >
-              {index + 1}. {name}
+              {index + 1}. {copy(name)}
             </Button>
           ))}
         </nav>
       )}
       <Card className="print-notice">
-        <p>{catalog.notice}</p>
+        <p>{copy(catalog.notice)}</p>
         {editable && step === 0 && (
-          <>
+          <details open>
+            <summary>{copy('File requirements')}</summary>
             <p>
-              STL, Core 3MF and OBJ · up to {Math.floor(catalog.max_file_bytes / 1024 / 1024)} MiB each ·{' '}
-              {catalog.max_request_files} models per request.
+              {copy('STL, Core 3MF and OBJ · up to')} {Math.floor(catalog.max_file_bytes / 1024 / 1024)}{' '}
+              {copy('MiB each ·')} {catalog.max_request_files} {copy('models per request.')}
             </p>
             <p>
-              OBJ material/texture references and unsupported 3MF extensions must be removed before upload.
+              {copy(
+                'OBJ material/texture references and unsupported 3MF extensions must be removed before upload.',
+              )}
             </p>
-          </>
+          </details>
         )}
       </Card>
       {intake.error && (
         <Card role="alert">
           <h2>
-            {intake.error.status === 409 ? 'Draft changed or upload conflicted' : 'Draft could not be saved'}
+            {intake.error.status === 409
+              ? copy('Draft changed or upload conflicted')
+              : copy('Draft could not be saved')}
           </h2>
-          <p>{intake.error.message}</p>
+          <p>{copy(intake.error.message)}</p>
           <div className="print-actions">
             {intake.canRetry && (
               <Button disabled={intake.busy} onClick={intake.retry}>
-                Retry saved change
+                {copy('Retry saved change')}
               </Button>
             )}
             <Button
@@ -169,16 +177,16 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
                   .catch(() => undefined)
               }}
             >
-              Reload saved draft
+              {copy('Reload saved draft')}
             </Button>
           </div>
         </Card>
       )}
-      {downloadError && <p role="alert">{downloadError}</p>}
+      {downloadError && <p role="alert">{copy(downloadError)}</p>}
       {editable && step === 0 && (
         <Card>
-          <h2>1. Model upload</h2>
-          <p>Choose one model for each print item. Uploads remain private.</p>
+          <h2>{copy('1. Model upload')}</h2>
+          <p>{copy('Choose one model for each print item. Uploads remain private.')}</p>
           <FilePicker
             disabled={disabled || hasDirty || data.items.length >= catalog.max_request_files}
             onFiles={(files) => {
@@ -189,21 +197,30 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
       )}
       {intake.uploadProgress && (
         <Card role="status">
-          <p>Uploading {intake.uploadProgress.name}</p>
-          <progress max={100} value={intake.uploadProgress.percent} aria-label="Model upload progress" />
-          <p>{intake.uploadProgress.percent}% transferred — structural validation follows.</p>
+          <p>
+            {copy('Uploading')} {intake.uploadProgress.name}
+          </p>
+          <progress
+            max={100}
+            value={intake.uploadProgress.percent}
+            aria-label={copy('Model upload progress')}
+          />
+          <p>
+            {intake.uploadProgress.percent}
+            {copy('% transferred — structural validation follows.')}
+          </p>
           <Button variant="secondary" onClick={intake.cancelUpload}>
-            Cancel upload
+            {copy('Cancel upload')}
           </Button>
         </Card>
       )}
       {intake.failedUploads.map((upload) => (
         <Card key={upload.itemId} role="alert">
           <p>
-            {upload.file.name}: {upload.message}
+            {upload.file.name}: {copy(upload.message)}
           </p>
           <Button disabled={intake.busy} onClick={() => intake.retryUpload(upload)}>
-            Retry upload
+            {copy('Retry upload')}
           </Button>
         </Card>
       ))}
@@ -212,29 +229,34 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
           <Card
             className="print-item"
             key={`${item.id}-${intake.resetEpoch}`}
-            aria-label={`Print item ${index + 1}`}
+            aria-label={`${copy('Print item')} ${index + 1}`}
           >
             <div className="section-heading">
-              <h2>{item.model_file?.original_name ?? `Model ${index + 1} — upload incomplete`}</h2>
+              <h2>
+                {item.model_file?.original_name ??
+                  `${copy('Model')} ${index + 1} — ${copy('upload incomplete')}`}
+              </h2>
               <Badge>
-                {item.model_file?.validation_status === 'validated' ? 'Format checked' : 'Upload required'}
+                {item.model_file?.validation_status === 'validated'
+                  ? copy('Format checked')
+                  : copy('Upload required')}
               </Badge>
             </div>
             {item.model_file && (
               <p className="request-meta">
-                {item.model_file.format?.toUpperCase()} · {item.model_file.size_bytes.toLocaleString()} bytes
-                · uploaded at revision {item.model_file.request_revision}
+                {item.model_file.format?.toUpperCase()} · {item.model_file.size_bytes.toLocaleString()}{' '}
+                {copy('bytes · uploaded at revision')} {item.model_file.request_revision}
               </p>
             )}
             {typeof item.model_file?.format_details['declared_unit'] === 'string' && (
               <p className="request-meta">
-                File-declared units: {String(item.model_file.format_details['declared_unit'])}
+                {copy('File-declared units:')} {String(item.model_file.format_details['declared_unit'])}
               </p>
             )}
             {!item.model_file && editable && (
               <FilePicker
                 multiple={false}
-                label="Choose a model for this item"
+                label={copy('Choose a model for this item')}
                 disabled={disabled || hasDirty}
                 onFiles={(files) => {
                   if (files[0]) void intake.uploadForItem(item.id, files[0]).catch(() => undefined)
@@ -271,7 +293,7 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
                   void intake.removeItem(item.id).catch(() => undefined)
                 }}
               >
-                Remove model item
+                {copy('Remove model item')}
               </Button>
             )}
           </Card>
@@ -279,15 +301,15 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
       {editable && step === 1 && !data.items.length && (
         <Card>
           <EmptyState
-            title="Add a model first"
-            description="Each model has its own material, color and print settings."
+            title={copy('Add a model first')}
+            description={copy('Each model has its own material, color and print settings.')}
           />
-          <Button onClick={() => goToStep(0)}>Back to model upload</Button>
+          <Button onClick={() => goToStep(0)}>{copy('Back to model upload')}</Button>
         </Card>
       )}
       {editable && step === 2 && (
         <Card>
-          <h2>3. Fulfillment preferences</h2>
+          <h2>{copy('3. Fulfillment preferences')}</h2>
           <PreferencesEditor
             key={intake.resetEpoch}
             notes={data.request.customer_notes}
@@ -306,19 +328,19 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
         <div className="print-bottom-bar">
           <p role="status">
             {intake.error
-              ? 'Check the save error above'
+              ? copy('Check the save error above')
               : intake.busy
-                ? 'Saving securely…'
+                ? copy('Saving securely…')
                 : hasDirty
-                  ? 'Waiting for draft autosave…'
-                  : 'All displayed changes saved'}
+                  ? copy('Waiting for draft autosave…')
+                  : copy('All displayed changes saved')}
           </p>
           {step < 3 ? (
             <Button
               disabled={disabled || hasDirty || (step < 2 && !data.items.length)}
               onClick={() => goToStep(step + 1)}
             >
-              Continue
+              {copy('Continue')}
             </Button>
           ) : (
             <Button
@@ -327,7 +349,7 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
                 void intake.submit().catch(() => undefined)
               }}
             >
-              Submit printing request
+              {copy('Submit printing request')}
             </Button>
           )}
         </div>

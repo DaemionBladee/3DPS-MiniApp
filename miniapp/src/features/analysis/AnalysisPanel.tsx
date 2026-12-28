@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '../../components/ui/Button'
@@ -32,6 +33,8 @@ export function AnalysisPanel({
   owner?: boolean
   refresh: () => Promise<unknown>
 }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const [refreshFailed, setRefreshFailed] = useState(false)
   // Keep a single cache entry per revision. A poll must not leave a new query
@@ -55,12 +58,12 @@ export function AnalysisPanel({
       setRefreshFailed(true)
     }
   }
-  if (analysis.isPending) return <LoadingState label="Loading private analysis status…" />
+  if (analysis.isPending) return <LoadingState label={copy('Loading private analysis status…')} />
   if (analysis.isError || refreshFailed)
     return (
       <ErrorState
-        title="Analysis unavailable"
-        description="Check your session and try again."
+        title={copy('Analysis unavailable')}
+        description={copy('Check your session and try again.')}
         onRetry={() => {
           void reload()
         }}
@@ -72,41 +75,51 @@ export function AnalysisPanel({
   } = analysis.data
   return (
     <Card className="analysis-panel">
-      <h2>{labels[state]}</h2>
-      <p className="print-notice">Simulation estimate — not a final quotation.</p>
+      <h2>{copy(labels[state])}</h2>
+      <p className="print-notice">{copy('Simulation estimate — not a final quotation.')}</p>
       {state === 'pending' && (
         <p>
-          Your submitted revision is saved. Analysis is not running yet; no slicing result or quotation is
-          available.
+          {copy(
+            'Your submitted revision is saved. Analysis is not running yet; no slicing result or quotation is available.',
+          )}
         </p>
       )}
-      {state === 'processing' && <p>A private model is being processed in an isolated virtual slicer.</p>}
+      {state === 'processing' && (
+        <p>{copy('A private model is being processed in an isolated virtual slicer.')}</p>
+      )}
       {state === 'needs_clarification' && (
         <p>
-          Confirm the model’s intended scale and dimensions with the Owner. The submitted specification
-          remains frozen.
+          {copy(
+            'Confirm the model’s intended scale and dimensions with the Owner. The submitted specification remains frozen.',
+          )}
         </p>
       )}
       {['manual_review', 'failed'].includes(state) && (
-        <p>The Owner must review this request. No quote or production is authorized.</p>
+        <p>{copy('The Owner must review this request. No quote or production is authorized.')}</p>
       )}
       {tasks.map((task) => (
         <div key={task.id} className="print-summary">
           <p>
-            Model analysis: {task.state} · attempt {task.attempts ?? 0}
+            {copy('Model analysis:')} {copy(task.state)} {copy('· attempt')} {task.attempts ?? 0}
           </p>
-          {task.error_code && <p role="status">Reason: {task.error_code.replaceAll('_', ' ')}</p>}
+          {task.error_code && (
+            <p role="status">
+              {copy('Reason:')} {copy(task.error_code.replaceAll('_', ' '))}
+            </p>
+          )}
           {owner && session?.user.role === 'owner' && ['failed', 'succeeded'].includes(task.state) && (
             <TaskRetry taskId={task.id} requestId={requestId} refresh={reload} />
           )}
         </div>
       ))}
       {results.items.map((item) => (
-        <section key={item.id} aria-label="Model simulation result" className="print-summary">
-          <h3>{item.outcome === 'estimated' ? 'Virtual slicing estimate' : 'Model requires review'}</h3>
+        <section key={item.id} aria-label={copy('Model simulation result')} className="print-summary">
+          <h3>
+            {item.outcome === 'estimated' ? copy('Virtual slicing estimate') : copy('Model requires review')}
+          </h3>
           <dl>
             <div>
-              <dt>Calculated dimensions (mm)</dt>
+              <dt>{copy('Calculated dimensions (mm)')}</dt>
               <dd>
                 {['x', 'y', 'z']
                   .map((axis) => item.geometry.dimensions_mm[axis as 'x' | 'y' | 'z'].toFixed(2))
@@ -114,35 +127,37 @@ export function AnalysisPanel({
               </dd>
             </div>
             <div>
-              <dt>Customer scale</dt>
+              <dt>{copy('Customer scale')}</dt>
               <dd>
                 {item.submitted_specification.unit_key} ·{' '}
                 {item.submitted_specification.dimension_x_mm != null
                   ? `${item.submitted_specification.dimension_x_mm} × ${item.submitted_specification.dimension_y_mm} × ${item.submitted_specification.dimension_z_mm} mm`
-                  : 'Confirmed units; no target dimensions supplied'}
+                  : copy('Confirmed units; no target dimensions supplied')}
               </dd>
             </div>
             <div>
-              <dt>Mesh volume</dt>
+              <dt>{copy('Mesh volume')}</dt>
               <dd>
                 {item.geometry.volume_mm3 == null
-                  ? 'Uncertain'
+                  ? copy('Uncertain')
                   : `${item.geometry.volume_mm3.toFixed(2)} mm³`}
               </dd>
             </div>
             <div>
-              <dt>Topology</dt>
+              <dt>{copy('Topology')}</dt>
               <dd>
-                {item.geometry.watertight ? 'Watertight' : 'Review required'} ·{' '}
-                {item.geometry.component_count} component(s)
+                {item.geometry.watertight ? copy('Watertight') : copy('Review required')} ·{' '}
+                {item.geometry.component_count} {copy('component(s)')}
               </dd>
             </div>
             <div>
-              <dt>Build volume</dt>
-              <dd>{item.geometry.build_volume_compatible ? 'Fits virtual profile' : 'Incompatible'}</dd>
+              <dt>{copy('Build volume')}</dt>
+              <dd>
+                {item.geometry.build_volume_compatible ? copy('Fits virtual profile') : copy('Incompatible')}
+              </dd>
             </div>
             <div>
-              <dt>Profile</dt>
+              <dt>{copy('Profile')}</dt>
               <dd>
                 {item.profile.key} · v{item.profile.version} · PrusaSlicer {item.engine_version}
               </dd>
@@ -151,39 +166,48 @@ export function AnalysisPanel({
           {item.estimate && (
             <>
               <p>
-                Per model: {item.estimate.filament_g.toFixed(2)} g ·{' '}
-                {Math.ceil(item.estimate.print_seconds / 60)} min ({item.estimate.print_seconds} seconds).
+                {copy('Per model:')} {item.estimate.filament_g.toFixed(2)} g ·{' '}
+                {Math.ceil(item.estimate.print_seconds / 60)} {copy('min (')}
+                {item.estimate.print_seconds} {copy('seconds).')}
               </p>
               <p>
-                Requested quantity: {item.quantity}. Batch packing and total production time have not been
-                estimated.
+                {copy('Requested quantity:')} {item.quantity}
+                {copy('. Batch packing and total production time have not been estimated.')}
               </p>
-              <p>Support material estimate unavailable. This profile has supports disabled.</p>
+              <p>{copy('Support material estimate unavailable. This profile has supports disabled.')}</p>
             </>
           )}
           {item.special_requirements && (
-            <p className="print-special">Special requirements need Owner review.</p>
+            <p className="print-special">{copy('Special requirements need Owner review.')}</p>
           )}
           {item.geometry.review_reasons.length > 0 && (
             <p>
-              Review: {item.geometry.review_reasons.map((value) => value.replaceAll('_', ' ')).join('; ')}.
+              {copy('Review:')}{' '}
+              {item.geometry.review_reasons.map((value) => value.replaceAll('_', ' ')).join('; ')}.
             </p>
           )}
-          <p>Warnings: {item.geometry.warnings.map((value) => value.replaceAll('_', ' ')).join('; ')}.</p>
+          <p>
+            {copy('Warnings:')} {item.geometry.warnings.map((value) => value.replaceAll('_', ' ')).join('; ')}
+            .
+          </p>
           <details>
-            <summary>Revision and profile provenance</summary>
+            <summary>{copy('Revision and profile provenance')}</summary>
             <p>
-              Request revision {item.request_revision} · result {item.id}
+              {copy('Request revision')} {item.request_revision} {copy('· result')} {item.id}
             </p>
-            <p className="analysis-checksum">Input SHA-256: {item.input_sha256}</p>
-            <p className="analysis-checksum">Profile SHA-256: {item.profile.config_sha256}</p>
+            <p className="analysis-checksum">
+              {copy('Input SHA-256:')} {item.input_sha256}
+            </p>
+            <p className="analysis-checksum">
+              {copy('Profile SHA-256:')} {item.profile.config_sha256}
+            </p>
           </details>
         </section>
       ))}
       {results.items.length === 0 && ['completed', 'superseded'].includes(state) && (
         <EmptyState
-          title="No current result"
-          description="Only results matching the current revision are displayed."
+          title={copy('No current result')}
+          description={copy('Only results matching the current revision are displayed.')}
         />
       )}
       <Button
@@ -192,9 +216,11 @@ export function AnalysisPanel({
           void reload()
         }}
       >
-        Refresh analysis
+        {copy('Refresh analysis')}
       </Button>
-      <span className="sr-only">Request version {version}</span>
+      <span className="sr-only">
+        {copy('Request version')} {version}
+      </span>
     </Card>
   )
 }

@@ -1,6 +1,7 @@
+import { useCopy } from '../i18n/language'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, ArrowRight, FolderOpen, Plus, X, LockKeyhole } from 'lucide-react'
+import { ChevronRight, ArrowRight, FolderOpen, Plus, X, ShieldCheck } from 'lucide-react'
 import { DesignQueue } from '../features/design/DesignQueue'
 import { useAuth } from '../features/auth/context'
 import { RequestWorkspace } from '../features/requests/RequestWorkspace'
@@ -9,28 +10,30 @@ import { Button } from '../components/ui/Button'
 const services = [
   {
     title: '3D printing',
-    description: 'Print from an existing 3D model.',
+    description: 'Upload an STL, 3MF or OBJ file.',
     image: 'gear',
     to: '/app/requests/new',
-    detail: 'STL, 3MF or OBJ files',
+    detail: 'I have a model ready to print',
   },
   {
     title: 'Custom design',
-    description: 'Turn your idea into a 3D model.',
+    description: 'Start with a sketch or description.',
     image: 'design',
     to: '/app/requests/design',
-    detail: 'Start with a brief or sketch',
+    detail: 'I only need a digital model',
   },
   {
     title: 'Design + print',
-    description: 'From initial sketch to finished print.',
+    description: 'Approve the model, then print it.',
     image: 'layers',
     to: '/app/requests/design?service=combined',
-    detail: 'Approve the design before printing',
+    detail: 'I need a design and a physical print',
   },
 ]
 
 export default function CustomerDashboard() {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const picker = useRef<HTMLDialogElement>(null)
   const start = () => picker.current?.showModal()
@@ -41,45 +44,49 @@ export default function CustomerDashboard() {
         <div className="hero-copy">
           <p className="mode">
             <span />
-            {session ? 'Simulation mode' : 'Studio preview'}
+            {session ? copy('Simulation mode') : copy('Studio preview')}
           </p>
           <h1 id="customer-title">
-            Your next idea, <br />
-            <span>made real.</span>
+            {copy('Your next idea,')} <br />
+            <span>{copy('made real.')}</span>
           </h1>
-          <p className="intro">3D printing and custom design, all in one place.</p>
+          <p className="intro">{copy('Choose a service to save your first draft.')}</p>
           <Button onClick={start}>
             <Plus size={20} />
-            Start a project
+            {copy('Start a project')}
           </Button>
         </div>
       </section>
       <section aria-labelledby="services-title">
         <div className="section-heading">
-          <h2 id="services-title">Our services</h2>
+          <h2 id="services-title">{copy('Choose a service')}</h2>
         </div>
         <div className="service-grid">
           {services.map(({ title, description, image, to }) => (
             <Link className="card service" key={title} to={to}>
               <img src={`/studio/${image}.webp`} alt="" />
               <div>
-                <h3>{title}</h3>
-                <p>{description}</p>
+                <h3>{copy(title)}</h3>
+                <p>{copy(description)}</p>
               </div>
-              <ArrowUpRight aria-hidden="true" />
+              <ChevronRight aria-hidden="true" />
             </Link>
           ))}
         </div>
       </section>
       <section id="projects" tabIndex={-1} aria-labelledby="projects-title">
         <div className="section-heading">
-          <h2 id="projects-title">My projects</h2>
-          <LockKeyhole size={17} />
+          <h2 id="projects-title">{copy('My projects')}</h2>
+          <span className="private">
+            <ShieldCheck size={16} /> {copy('Private')}
+          </span>
         </div>
         {session ? (
           <div className="project-grid">
             <div className="card">
-              <h2>Project drafts</h2>
+              <h2>
+                <FolderOpen /> {copy('Project drafts')}
+              </h2>
               <RequestWorkspace />
             </div>
             <DesignQueue />
@@ -90,36 +97,41 @@ export default function CustomerDashboard() {
               <FolderOpen />
             </div>
             <div>
-              <h3>No projects yet</h3>
-              <p>Open 3DPS in Telegram to save drafts and track requests.</p>
+              <h3>{copy('No projects yet')}</h3>
+              <p>{copy('Open 3DPS in Telegram to save drafts and track requests.')}</p>
             </div>
             <button onClick={start}>
-              Explore services <ArrowRight />
+              {copy('Explore services')} <ArrowRight />
             </button>
           </div>
         )}
       </section>
       <dialog ref={picker} className="sheet" aria-labelledby="picker-title">
         <div className="section-heading">
-          <h2 id="picker-title">Start a project</h2>
-          <button className="icon-button" aria-label="Close services" onClick={() => picker.current?.close()}>
+          <h2 id="picker-title">{copy('Start a project')}</h2>
+          <button
+            className="icon-button"
+            aria-label={copy('Close services')}
+            onClick={() => picker.current?.close()}
+          >
             <X />
           </button>
         </div>
+        <p className="question">{copy('What do you need?')}</p>
         {services.map(({ title, to, detail, image }) => (
           <Link key={title} className="choice" to={to}>
             <img src={`/studio/${image}.webp`} alt="" />
             <div>
-              <h3>{title}</h3>
-              <p>{detail}</p>
+              <h3>{copy(title)}</h3>
+              <p>{copy(detail)}</p>
             </div>
-            <ArrowRight />
+            <ChevronRight />
           </Link>
         ))}
         <p className="info">
           {session
-            ? 'Simulation only. No live orders or payments.'
-            : 'Explore any form. Saving requires Telegram sign-in.'}
+            ? copy('Simulation only. No live orders or payments.')
+            : copy('Explore any form. Saving requires Telegram sign-in.')}
         </p>
       </dialog>
     </div>

@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { AlertTriangle, CalendarCheck } from 'lucide-react'
 import { DecisionSheet as Sheet } from '../../components/ui/DecisionSheet'
@@ -6,6 +7,8 @@ import { localTime, period, useSave, type Fleet, type Machine, type Plan, type S
 type Controls = { close: () => void; done: (message: string) => void }
 export type ShiftEdit = { printer?: Machine; maintenance?: boolean }
 export function ShiftDialog({ fleet, edit, close, done }: Controls & { fleet: Fleet; edit: ShiftEdit }) {
+  const copy = useCopy()
+
   const { printer, maintenance } = edit
   const { busy, error, setError, save } = useSave()
   const [modelId, setModelId] = useState(fleet.models[0]?.id ?? '')
@@ -58,7 +61,7 @@ export function ShiftDialog({ fleet, edit, close, done }: Controls & { fleet: Fl
   return (
     <Sheet
       title={title}
-      label={maintenance ? 'Pause printer' : printer ? 'Save shift' : 'Add printer'}
+      label={maintenance ? copy('Pause printer') : printer ? copy('Save shift') : copy('Add printer')}
       close={close}
       busy={busy}
       error={error}
@@ -69,11 +72,11 @@ export function ShiftDialog({ fleet, edit, close, done }: Controls & { fleet: Fl
       ) : (
         <>
           <label>
-            Printer name
+            {copy('Printer name')}{' '}
             <input name="name" placeholder="Studio 01" required minLength={2} maxLength={48} />
           </label>
           <label>
-            Model class
+            {copy('Model class')}{' '}
             <select value={modelId} onChange={(e) => setModelId(e.target.value)} required>
               {fleet.models.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -84,16 +87,16 @@ export function ShiftDialog({ fleet, edit, close, done }: Controls & { fleet: Fl
           </label>
           {model && (
             <p>
-              {model.build.join(' × ')} mm build area · {model.nozzle} mm nozzle
+              {model.build.join(' × ')} {copy('mm build area ·')} {model.nozzle} {copy('mm nozzle')}
             </p>
           )}
           <label>
-            Compatible filament
+            {copy('Compatible filament')}{' '}
             <select name="material" key={modelId}>
-              {model && model.materials.length > 1 && <option value="both">PLA and PETG</option>}
+              {model && model.materials.length > 1 && <option value="both">{copy('PLA and PETG')}</option>}
               {model?.materials.map((m) => (
                 <option value={m} key={m}>
-                  {m.slice(4).toUpperCase()} only
+                  {m.slice(4).toUpperCase()} {copy('only')}
                 </option>
               ))}
             </select>
@@ -104,19 +107,20 @@ export function ShiftDialog({ fleet, edit, close, done }: Controls & { fleet: Fl
         <div className="sc-warning">
           <AlertTriangle size={17} />
           <p>
-            {printer?.affected_orders || 0} {printer?.affected_orders === 1 ? 'order' : 'orders'} affected at
-            last refresh. Pausing releases reservations for unpaid orders. Paid orders move to owner hold and
-            keep their filament. Existing assignments will need new approval.
+            {printer?.affected_orders || 0} {copy(printer?.affected_orders === 1 ? 'order' : 'orders')}{' '}
+            {copy(
+              'affected at last refresh. Pausing releases reservations for unpaid orders. Paid orders move to owner hold and keep their filament. Existing assignments will need new approval.',
+            )}
           </p>
         </div>
       ) : (
         <>
           <label>
-            Shift starts
+            {copy('Shift starts')}{' '}
             <input type="datetime-local" required value={start} onChange={(e) => setStart(e.target.value)} />
           </label>
           <label>
-            Shift ends
+            {copy('Shift ends')}{' '}
             <input type="datetime-local" required value={end} onChange={(e) => setEnd(e.target.value)} />
           </label>
           <div className="sc-presets">
@@ -127,11 +131,15 @@ export function ShiftDialog({ fleet, edit, close, done }: Controls & { fleet: Fl
                 disabled={!start}
                 onClick={() => setEnd(localTime(new Date(new Date(start).getTime() + hours * 3600000)))}
               >
-                {hours} h
+                {hours} {copy('h')}
               </button>
             ))}
           </div>
-          <p>Local time · Up to 7 days per shift. Allow 15 minutes for checkout before the first print.</p>
+          <p>
+            {copy(
+              'Local time · Up to 7 days per shift. Allow 15 minutes for checkout before the first print.',
+            )}
+          </p>
         </>
       )}
     </Sheet>
@@ -144,6 +152,8 @@ export function ApprovalDialog({
   done,
   close,
 }: Controls & { plan: Plan; printer: string; start: string }) {
+  const copy = useCopy()
+
   const { error, busy, save, setError } = useSave()
   const queued = plan.state === 'queued'
   function submit(data: FormData) {
@@ -170,9 +180,9 @@ export function ApprovalDialog({
   }
   return (
     <Sheet
-      title={queued ? 'Review reassignment' : 'Review assignment'}
+      title={queued ? copy('Review reassignment') : copy('Review assignment')}
       submit={submit}
-      label={queued ? 'Confirm change' : 'Confirm schedule'}
+      label={queued ? copy('Confirm change') : copy('Confirm schedule')}
       error={error}
       busy={busy}
       close={close}
@@ -189,14 +199,14 @@ export function ApprovalDialog({
       {plan.proposed.map((w) => (
         <div key={w.printer_id + w.start}>
           <strong>
-            {w.printer} · {w.quantity} {w.quantity === 1 ? 'copy' : 'copies'}
+            {w.printer} · {w.quantity} {copy(w.quantity === 1 ? 'copy' : 'copies')}
           </strong>
           <p>{period(w.start, w.end)}</p>
         </div>
       ))}
       <p>
-        {queued ? 'This will replace the current assignment and keep its history. ' : ''}Approval queues a
-        test order. No physical printer will start.
+        {queued ? copy('This will replace the current assignment and keep its history. ') : ''}
+        {copy('Approval queues a test order. No physical printer will start.')}
       </p>
     </Sheet>
   )

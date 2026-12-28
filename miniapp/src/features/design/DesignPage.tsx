@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
@@ -18,6 +19,8 @@ export function DesignPage({ owner = false }: { owner?: boolean }) {
 }
 
 function DesignWorkspace({ owner }: { owner: boolean }) {
+  const copy = useCopy()
+
   const { designId, requestId } = useParams()
   const { session } = useAuth()
   const design = useDesign(designId, requestId)
@@ -30,12 +33,12 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
   if (!session)
     return (
       <ErrorState
-        title="Sign in to view designs"
-        description="Design projects require an authenticated session."
+        title={copy('Sign in to view designs')}
+        description={copy('Design projects require an authenticated session.')}
       />
     )
   if (design.query.isPending || (design.query.isFetching && !design.query.isFetchedAfterMount))
-    return <LoadingState label="Loading private design project…" />
+    return <LoadingState label={copy('Loading private design project…')} />
   if (design.query.isError || !design.query.data) {
     const canInitialize =
       !owner &&
@@ -45,11 +48,11 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
     return (
       <div className="dashboard printing-page">
         <ErrorState
-          title="Design unavailable"
+          title={copy('Design unavailable')}
           description={
             canInitialize
-              ? 'Initialize this earlier draft to start editing.'
-              : 'Check your connection and access.'
+              ? copy('Initialize this earlier draft to start editing.')
+              : copy('Check your connection and access.')
           }
           onRetry={() => {
             void design.query.refetch()
@@ -62,10 +65,10 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
               void design.initialize()
             }}
           >
-            Initialize earlier design draft
+            {copy('Initialize earlier design draft')}
           </Button>
         )}
-        {design.error && <p role="alert">{design.error.message}</p>}
+        {design.error && <p role="alert">{copy(design.error.message)}</p>}
       </div>
     )
   }
@@ -98,40 +101,40 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
   return (
     <div className="dashboard printing-page design-page">
       <Link className="print-back" to={owner ? '/owner#projects' : '/app#projects'}>
-        ← {owner ? 'Owner workspace' : 'Your projects'}
+        ← {owner ? copy('Owner workspace') : copy('Your projects')}
       </Link>
       <section className="welcome-row">
         <div>
-          <p className="eyebrow">PRIVATE DESIGN PROJECT</p>
-          <h1>{editable ? 'Your design draft' : 'Design request details'}</h1>
+          <p className="eyebrow">{copy('PRIVATE DESIGN PROJECT')}</p>
+          <h1>{editable ? copy('Your design draft') : copy('Design request details')}</h1>
           <p>
             {owner
-              ? `Customer: ${data.customer_display_name}`
-              : 'Brief, scope and exact-version proof review.'}
+              ? `${copy('Customer')}: ${data.customer_display_name}`
+              : copy('Brief, scope and exact-version proof review.')}
           </p>
         </div>
-        <Badge tone="accent">Simulation only</Badge>
+        <Badge tone="accent">{copy('Simulation only')}</Badge>
       </section>
       <Card className="print-notice">
         <strong>
-          {data.state.replaceAll('_', ' ')} · Revision {data.request.revision}
+          {copy(data.state.replaceAll('_', ' '))} {copy('· Revision')} {data.request.revision}
         </strong>
         <p>{data.notice}</p>
         {!editable && (
-          <nav className="jump-links" aria-label="Design sections">
-            <a href="#scope">Scope</a>
-            <a href="#proofs">Proofs</a>
-            {data.request.service_type === 'design_and_print' && <a href="#printing">Printing</a>}
+          <nav className="jump-links" aria-label={copy('Design sections')}>
+            <a href="#scope">{copy('Scope')}</a>
+            <a href="#proofs">{copy('Proofs')}</a>
+            {data.request.service_type === 'design_and_print' && <a href="#printing">{copy('Printing')}</a>}
           </nav>
         )}
       </Card>
       {design.error && (
         <Card role="alert">
-          <h2>Design change needs attention</h2>
-          <p>{design.error.message}</p>
+          <h2>{copy('Design change needs attention')}</h2>
+          <p>{copy(design.error.message)}</p>
           <div className="print-actions">
             <Button disabled={design.busy} onClick={design.retry}>
-              Retry exact change
+              {copy('Retry exact change')}
             </Button>
             <Button
               disabled={design.busy}
@@ -143,7 +146,7 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
                   .catch(() => undefined)
               }}
             >
-              Reload saved design
+              {copy('Reload saved design')}
             </Button>
           </div>
         </Card>
@@ -158,9 +161,9 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
           scopeId={data.scopes.at(-1)?.id}
         />
       )}
-      {downloadError && <p role="alert">{downloadError}</p>}
+      {downloadError && <p role="alert">{copy(downloadError)}</p>}
       {editable && (
-        <nav className="print-steps" aria-label="Design intake steps">
+        <nav className="print-steps" aria-label={copy('Design intake steps')}>
           {['Brief', 'References', 'Review'].map((label, index) => (
             <Button
               key={label}
@@ -169,7 +172,7 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
               aria-current={step === index ? 'step' : undefined}
               onClick={() => goToStep(index)}
             >
-              {index + 1}. {label}
+              {index + 1}. {copy(label)}
             </Button>
           ))}
         </nav>
@@ -189,39 +192,48 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
       ) : (
         (!editable || step === 2) && (
           <Card>
-            <h2>Design brief</h2>
+            <h2>{copy('Design brief')}</h2>
             <p className="design-copy">{data.brief.description}</p>
             <dl className="design-details">
               <div>
-                <dt>Intended use</dt>
+                <dt>{copy('Intended use')}</dt>
                 <dd>{data.brief.intended_use}</dd>
               </div>
               <div>
-                <dt>Dimensions</dt>
+                <dt>{copy('Dimensions')}</dt>
                 <dd>
-                  {data.brief.dimensions} · {data.brief.units}
+                  {data.brief.dimensions} ·{' '}
+                  {data.brief.units === 'not_sure' ? copy('Not sure — Owner review') : data.brief.units}
                 </dd>
               </div>
               <div>
-                <dt>Tolerances</dt>
+                <dt>{copy('Tolerances')}</dt>
                 <dd>{data.brief.tolerances}</dd>
               </div>
               <div>
-                <dt>Manufacturing preferences</dt>
-                <dd>{data.brief.manufacturing_preferences || 'None specified'}</dd>
+                <dt>{copy('Manufacturing preferences')}</dt>
+                <dd>{data.brief.manufacturing_preferences || copy('None specified')}</dd>
               </div>
               <div>
-                <dt>Desired completion</dt>
-                <dd>{data.brief.desired_completion_date || 'To discuss'}</dd>
+                <dt>{copy('Desired completion')}</dt>
+                <dd>{data.brief.desired_completion_date || copy('To discuss')}</dd>
               </div>
               <div>
-                <dt>Requested deliverables</dt>
-                <dd>{data.brief.delivery_kind}</dd>
+                <dt>{copy('Requested deliverables')}</dt>
+                <dd>
+                  {copy(
+                    data.brief.delivery_kind === 'digital'
+                      ? 'Digital design files'
+                      : data.brief.delivery_kind === 'both'
+                        ? 'Digital design files and printing'
+                        : 'Manufacturing design + physical print; no digital source rights',
+                  )}
+                </dd>
               </div>
             </dl>
             {data.brief.special_requirements && (
               <div className="print-special">
-                <Badge>Special requirements</Badge>
+                <Badge>{copy('Special requirements')}</Badge>
                 <p>{data.brief.special_requirements}</p>
               </div>
             )}
@@ -230,16 +242,16 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
       )}
       {(!editable || step > 0) && (
         <Card>
-          <h2>Private references</h2>
+          <h2>{copy('Private references')}</h2>
           {data.references.length ? (
             <ul className="request-list">
               {data.references.map((file) => (
                 <li key={file.id} className="request-row">
                   <p>
-                    {file.original_name} · {file.size_bytes.toLocaleString()} bytes · format checked
+                    {file.original_name} · {file.size_bytes.toLocaleString()} {copy('bytes · format checked')}
                   </p>
                   <Button variant="secondary" onClick={() => download(file)}>
-                    Download reference {file.original_name}
+                    {copy('Download reference')} {file.original_name}
                   </Button>
                   {editable && (
                     <Button
@@ -247,14 +259,18 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
                       disabled={disabled || dirty}
                       onClick={() => run('remove-reference', { file_id: file.id })}
                     >
-                      Remove reference {file.original_name}
+                      {copy('Remove reference')} {file.original_name}
                     </Button>
                   )}
                 </li>
               ))}
             </ul>
           ) : (
-            <p>No reference attachments. A complete design brief can be submitted without model files.</p>
+            <p>
+              {copy(
+                'No reference attachments. A complete design brief can be submitted without model files.',
+              )}
+            </p>
           )}
           {editable && step === 1 && (
             <DesignFilePicker
@@ -269,22 +285,26 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
       )}
       {design.progress !== null && (
         <Card role="status">
-          <p>Uploading private file…</p>
-          <progress max={100} value={design.progress} aria-label="Design file upload progress" />
-          <p>{design.progress}% transferred; structural validation follows.</p>
+          <p>{copy('Uploading private file…')}</p>
+          <progress max={100} value={design.progress} aria-label={copy('Design file upload progress')} />
+          <p>
+            {design.progress}
+            {copy('% transferred; structural validation follows.')}
+          </p>
           <Button variant="secondary" onClick={design.cancel}>
-            Cancel design upload
+            {copy('Cancel design upload')}
           </Button>
         </Card>
       )}
       {editable && step === 2 && missing.length > 0 && (
         <div role="alert">
           <p>
-            Complete these fields with at least three characters each: {missing.join(', ')}. Enter “Not sure”
-            if you need advice.
+            {copy('Complete these fields with at least three characters each:')}{' '}
+            {missing.map(copy).join(', ')}
+            {copy('. Enter “Not sure” if you need advice.')}
           </p>
           <Button variant="ghost" onClick={() => goToStep(0)}>
-            Edit brief
+            {copy('Edit brief')}
           </Button>
         </div>
       )}
@@ -292,18 +312,18 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
         <div className="print-bottom-bar">
           <p role="status">
             {design.busy
-              ? 'Saving securely…'
+              ? copy('Saving securely…')
               : dirty
-                ? 'Draft autosave pending…'
-                : 'All design changes saved'}
+                ? copy('Draft autosave pending…')
+                : copy('All design changes saved')}
           </p>
           {step < 2 ? (
             <Button disabled={disabled || dirty} onClick={() => goToStep(step + 1)}>
-              Continue design intake
+              {copy('Continue design intake')}
             </Button>
           ) : (
             <Button disabled={disabled || dirty || missing.length > 0} onClick={() => run('submit')}>
-              Submit design brief
+              {copy('Submit design brief')}
             </Button>
           )}
         </div>

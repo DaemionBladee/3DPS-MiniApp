@@ -1,9 +1,12 @@
+import { useCopy } from '../../i18n/language'
 import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { apiPrivateBlob } from '../../lib/api/client'
 import type { DesignFile } from './types'
 
 export function ProofViewer({ file }: { file: DesignFile }) {
+  const copy = useCopy()
+
   const [opened, setOpened] = useState(false)
   const [url, setUrl] = useState<string | null>(null),
     [content, setContent] = useState<string | null>(null),
@@ -34,16 +37,18 @@ export function ProofViewer({ file }: { file: DesignFile }) {
     <div className="design-proof-viewer">
       {!opened ? (
         <Button variant="secondary" onClick={() => setOpened(true)}>
-          View proof {file.original_name}
+          {copy('View proof')} {file.original_name}
         </Button>
       ) : error ? (
-        <p role="alert">This private proof could not be loaded. Check your session and reopen the request.</p>
+        <p role="alert">
+          {copy('This private proof could not be loaded. Check your session and reopen the request.')}
+        </p>
       ) : url ? (
         <img className="design-proof-image" src={url} alt={`Design proof: ${file.original_name}`} />
       ) : content !== null ? (
         <pre className="design-proof-text">{content}</pre>
       ) : (
-        <p role="status">Loading private proof…</p>
+        <p role="status">{copy('Loading private proof…')}</p>
       )}
     </div>
   )

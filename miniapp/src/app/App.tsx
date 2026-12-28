@@ -1,3 +1,5 @@
+import { useCopy } from '../i18n/language'
+import { LanguagePicker } from '../i18n/LanguageProvider'
 import { DesignPage } from '../features/design/DesignPage'
 import { NewDesignRequest } from '../features/design/NewDesignRequest'
 import { NewPrintRequest } from '../features/printing/NewPrintRequest'
@@ -23,6 +25,21 @@ const Orders = lazy(() => import('../features/orders/Orders'))
 const Quotations = lazy(() => import('../features/quotations/Quotations'))
 const OwnerDashboard = lazy(() => import('../pages/OwnerDashboard'))
 
+function AppFailure() {
+  const copy = useCopy()
+  return (
+    <main className="entry-gate">
+      <div className="entry-card" role="alert">
+        <LanguagePicker />
+        <h1>{copy('Something went wrong.')}</h1>
+        <p>{copy('Reload the app to try again.')}</p>
+        <button className="button button--primary" onClick={() => window.location.reload()}>
+          {copy('Reload app')}
+        </button>
+      </div>
+    </main>
+  )
+}
 class AppErrorBoundary extends Component<PropsWithChildren, { failed: boolean }> {
   override state = { failed: false }
   static getDerivedStateFromError() {
@@ -33,18 +50,7 @@ class AppErrorBoundary extends Component<PropsWithChildren, { failed: boolean }>
     /* M01 has no telemetry sink. */
   }
   override render() {
-    if (this.state.failed)
-      return (
-        <main className="entry-gate">
-          <div className="entry-card" role="alert">
-            <h1>Something went wrong.</h1>
-            <p>Reload the app to try again.</p>
-            <button className="button button--primary" onClick={() => window.location.reload()}>
-              Reload app
-            </button>
-          </div>
-        </main>
-      )
+    if (this.state.failed) return <AppFailure />
     return this.props.children
   }
 }
@@ -89,8 +95,11 @@ function RoutePresentation() {
     )
   }, [navigate, home, location.pathname])
   useTelegramBackButton(!!location.hash || location.pathname !== home, goBack)
+  const copy = useCopy()
   useEffect(() => {
-    document.title = owner ? 'Owner workshop · 3DPS' : 'Customer studio · 3DPS'
+    document.title = copy(owner ? 'Owner workshop · 3DPS' : 'Customer studio · 3DPS')
+  }, [copy, owner])
+  useEffect(() => {
     if (location.hash === '#projects') return
     const anchor = ['#scope', '#proofs', '#printing'].includes(location.hash)
     const target = document.getElementById(anchor ? location.hash.slice(1) : 'main-content')
@@ -111,7 +120,7 @@ function RoutePresentation() {
               <Suspense fallback={<LoadingState />}>
                 <Dashboard owner={owner} />
               </Suspense>
-              <ServiceConnection />
+              {source === 'mock' && <ServiceConnection />}
             </>
           }
         />

@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/States'
@@ -13,6 +14,8 @@ export function ItemSummary({
   catalog: PrintingOptions
   download: () => void
 }) {
+  const copy = useCopy()
+
   const spec = item.specification
   const labels = [...catalog.materials, ...catalog.colors, ...catalog.qualities, ...catalog.units]
   const label = (key: string | null | undefined) =>
@@ -21,47 +24,55 @@ export function ItemSummary({
     <div className="print-summary">
       <dl>
         <div>
-          <dt>Quantity</dt>
+          <dt>{copy('Quantity')}</dt>
           <dd>{spec.quantity}</dd>
         </div>
         <div>
-          <dt>Material</dt>
-          <dd>{label(spec.material_key)}</dd>
+          <dt>{copy('Material')}</dt>
+          <dd>{copy(label(spec.material_key))}</dd>
         </div>
         <div>
-          <dt>Color</dt>
-          <dd>{label(spec.color_key)}</dd>
+          <dt>{copy('Color')}</dt>
+          <dd>{copy(label(spec.color_key))}</dd>
         </div>
         <div>
-          <dt>Quality</dt>
-          <dd>{label(spec.quality_key)}</dd>
+          <dt>{copy('Quality')}</dt>
+          <dd>{copy(label(spec.quality_key))}</dd>
         </div>
         <div>
-          <dt>Units</dt>
+          <dt>{copy('Units')}</dt>
           <dd>
-            {label(spec.unit_key)} · {spec.unit_confirmed ? 'Confirmed' : 'Not confirmed'}
+            {copy(label(spec.unit_key))} · {spec.unit_confirmed ? copy('Confirmed') : copy('Not confirmed')}
           </dd>
         </div>
       </dl>
       <p>
-        Required by: {spec.required_by || 'Not specified'} · requirements{' '}
-        {spec.requirements_confirmed ? 'confirmed' : 'unconfirmed'}
+        {copy('Required by:')} {spec.required_by || copy('Not specified')} {copy('· requirements')}{' '}
+        {spec.requirements_confirmed ? copy('confirmed') : copy('unconfirmed')}
       </p>
       <p>
-        Safety-critical use:{' '}
-        {spec.safety_critical == null ? 'Needs discussion' : spec.safety_critical ? 'Yes' : 'No'} · unusual
-        tolerance:{' '}
-        {spec.unusual_tolerance == null ? 'Needs discussion' : spec.unusual_tolerance ? 'Yes' : 'No'}
+        {copy('Safety-critical use:')}{' '}
+        {spec.safety_critical == null
+          ? copy('Needs discussion')
+          : spec.safety_critical
+            ? copy('Yes')
+            : copy('No')}{' '}
+        {copy('· unusual tolerance:')}{' '}
+        {spec.unusual_tolerance == null
+          ? copy('Needs discussion')
+          : spec.unusual_tolerance
+            ? copy('Yes')
+            : copy('No')}
       </p>
       {spec.description && <p>{spec.description}</p>}
       {spec.special_requirements && (
         <div className="print-special">
-          <Badge tone="accent">Special requirements</Badge>
+          <Badge tone="accent">{copy('Special requirements')}</Badge>
           <p>{spec.special_requirements}</p>
         </div>
       )}
       {[spec.material_key, spec.color_key, spec.quality_key].includes('not-sure') && (
-        <p>Owner review required for uncertain settings.</p>
+        <p>{copy('Owner review required for uncertain settings.')}</p>
       )}
       {item.model_file?.validation_status === 'validated' &&
         item.model_file.storage_state === 'ready' &&
@@ -71,27 +82,33 @@ export function ItemSummary({
 }
 
 export function SavedSummary({ data, complete }: { data: IntakeDetail; complete: boolean }) {
+  const copy = useCopy()
+
   return (
     <Card>
-      <h2>Request summary</h2>
-      <p>{data.request.customer_notes || 'No project notes.'}</p>
-      <p>Handoff preference: {data.request.fulfillment_method === 'pickup' ? 'Pickup' : 'Delivery'}</p>
+      <h2>{copy('Request summary')}</h2>
+      <p>{data.request.customer_notes || copy('No project notes.')}</p>
+      <p>
+        {copy('Handoff preference:')}{' '}
+        {data.request.fulfillment_method === 'pickup' ? copy('Pickup') : copy('Delivery')}
+      </p>
       <p>{data.request.fulfillment_notes}</p>
       <p className="request-meta">
-        Revision {data.request.revision} · {data.items.length} model{data.items.length === 1 ? '' : 's'} ·
-        Simulation
+        {copy('Revision')} {data.request.revision} · {data.items.length}{' '}
+        {copy(data.items.length === 1 ? 'model' : 'models')} {copy('· Simulation')}
       </p>
       <p className="print-notice">
-        Development options do not represent commercial stock or printer capability. No quotation or payment
-        is available.
+        {copy(
+          'Development options do not represent commercial stock or printer capability. No quotation or payment is available.',
+        )}
       </p>
       {data.items.length > 0 && !complete && (
-        <p role="alert">Complete every model upload and printing setting before submitting.</p>
+        <p role="alert">{copy('Complete every model upload and printing setting before submitting.')}</p>
       )}
       {data.items.length === 0 && (
         <EmptyState
-          title="No print models yet"
-          description="Add at least one model to complete this printing request."
+          title={copy('No print models yet')}
+          description={copy('Add at least one model to complete this printing request.')}
         />
       )}
     </Card>

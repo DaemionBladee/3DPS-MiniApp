@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { Status } from './Status'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, CheckCircle2, RefreshCw, X } from 'lucide-react'
@@ -107,6 +108,8 @@ function Confirm({
   error: string
   close: () => void
 }) {
+  const copy = useCopy()
+
   const ref = useRef<HTMLDialogElement>(null)
   const [text, setText] = useState('')
   const [title, body, label] = decisions[decision]
@@ -159,11 +162,11 @@ function Confirm({
         }}
       >
         <div className="q-between">
-          <h2 id="confirm-quote">{title}</h2>
+          <h2 id="confirm-quote">{copy(title)}</h2>
           <button
             type="button"
             className="icon-button"
-            aria-label="Dismiss dialog"
+            aria-label={copy('Dismiss dialog')}
             disabled={busy}
             onClick={close}
           >
@@ -172,15 +175,21 @@ function Confirm({
         </div>
         {doc && ['publish', 'revise', 'accept', 'decline', 'request_change'].includes(decision) && (
           <div className="q-notice">
-            <b>Simulation offer · Version {doc.version}</b>
+            <b>
+              {copy('Simulation offer · Version')} {doc.version}
+            </b>
             <div className="q-amount">{price(doc.total, doc.currency_code)}</div>
-            {doc.expires_at && <p>Valid until {date(doc.expires_at)}</p>}
+            {doc.expires_at && (
+              <p>
+                {copy('Valid until')} {date(doc.expires_at)}
+              </p>
+            )}
           </div>
         )}
-        <p>{body}</p>
+        <p>{copy(body)}</p>
         {label && (
           <label>
-            {label}
+            {copy(label)}
             <textarea
               rows={4}
               maxLength={500}
@@ -191,17 +200,17 @@ function Confirm({
             <small aria-hidden="true">{text.length} / 500</small>
           </label>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{copy(error)}</p>}
         <div className="q-actions">
           <Button
             type="submit"
             className={decision === 'reject' || decision === 'decline' ? 'q-danger' : ''}
             disabled={busy || stale || !!(label && decision !== 'decline' && !text.trim())}
           >
-            {busy ? 'Sending…' : confirm[decision]}
+            {busy ? copy('Sending…') : copy(confirm[decision])}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={close}>
-            {stale ? 'Close' : 'Cancel'}
+            {stale ? copy('Close') : copy('Cancel')}
           </Button>
         </div>
       </form>
@@ -210,64 +219,74 @@ function Confirm({
 }
 
 function Guidance({ review, owner }: { review: Review; owner: boolean }) {
+  const copy = useCopy()
+
   const state = review.item.status
   const doc = review.documents[0]
   switch (state) {
     case 'clarification_requested':
-      return <p>{owner ? 'Waiting for the customer to reply.' : 'The workshop needs your reply.'}</p>
+      return (
+        <p>{owner ? copy('Waiting for the customer to reply.') : copy('The workshop needs your reply.')}</p>
+      )
     case 'changes_requested':
       return (
         <p>
           {owner
-            ? 'Review the question before preparing a replacement.'
-            : 'The workshop will review your question. The previous version is closed.'}
+            ? copy('Review the question before preparing a replacement.')
+            : copy('The workshop will review your question. The previous version is closed.')}
         </p>
       )
     case 'draft':
       return (
         <p>
-          Private draft · Valid for up to {doc?.validity_minutes} minutes after publication, limited by
-          estimate expiry and midnight UTC.
+          {copy('Private draft · Valid for up to')} {doc?.validity_minutes}{' '}
+          {copy('minutes after publication, limited by estimate expiry and midnight UTC.')}
         </p>
       )
     case 'pending_review':
       return (
         <p>
           {owner
-            ? 'Check the requirements and pricing before proceeding.'
-            : 'The workshop is reviewing your request. We’ll update you here.'}
+            ? copy('Check the requirements and pricing before proceeding.')
+            : copy('The workshop is reviewing your request. We’ll update you here.')}
         </p>
       )
     case 'expired':
       return (
         <p>
-          This version has expired.{' '}
-          {owner ? 'Check the estimate before reissuing.' : 'Only a new version can be accepted.'}
+          {copy('This version has expired.')}{' '}
+          {owner ? copy('Check the estimate before reissuing.') : copy('Only a new version can be accepted.')}
         </p>
       )
     case 'accepted':
       return (
         <p>
-          Accepted {doc?.accepted_at && date(doc.accepted_at)}. Only a simulation order can use this
-          acceptance.
+          {copy('Accepted')} {doc?.accepted_at && date(doc.accepted_at)}
+          {copy('. Only a simulation order can use this acceptance.')}
         </p>
       )
     case 'rejected':
-      return <p>This review is closed. {doc?.rejected_at && 'Declined ' + date(doc.rejected_at) + '.'}</p>
+      return (
+        <p>
+          {copy('This review is closed.')} {doc?.rejected_at && 'Declined ' + date(doc.rejected_at) + '.'}
+        </p>
+      )
     case 'issued':
       return (
         <p>
           {!review.can_accept
-            ? 'Pricing or scope has changed. A revised quotation is required.'
+            ? copy('Pricing or scope has changed. A revised quotation is required.')
             : owner
-              ? 'Waiting for the customer’s decision.'
-              : 'Review the breakdown and terms before you decide.'}
+              ? copy('Waiting for the customer’s decision.')
+              : copy('Review the breakdown and terms before you decide.')}
         </p>
       )
   }
 }
 
 export function ReviewPage({ id, owner, session }: { id: string; owner: boolean; session: AuthResponse }) {
+  const copy = useCopy()
+
   const path = `/${owner ? 'owner/' : ''}quotations/${id}` as const
   const cache = useQueryClient()
   const query = useQuery({
@@ -350,18 +369,18 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
   }
   const back = (
     <Link className="print-back" to={owner ? '/owner/quotations' : '/app/quotations'}>
-      <ArrowLeft /> Quotations
+      <ArrowLeft /> {copy('Quotations')}
     </Link>
   )
-  if (query.isPending) return <LoadingState label="Opening review…" />
+  if (query.isPending) return <LoadingState label={copy('Opening review…')} />
   if (query.isError || !review)
     return (
       <>
         {back}
-        {notice && <p role="status">{notice}</p>}
+        {notice && <p role="status">{copy(notice)}</p>}
         <ErrorState
-          title="Review unavailable"
-          description="Check your connection and access to this request."
+          title={copy('Review unavailable')}
+          description={copy('Check your connection and access to this request.')}
           onRetry={() => void refetch()}
         />
       </>
@@ -397,19 +416,23 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
                     })
                 }}
               >
-                {busy ? 'Preparing…' : item.version ? 'Prepare new version' : 'Approve & draft'}
+                {busy
+                  ? copy('Preparing…')
+                  : item.version
+                    ? copy('Prepare new version')
+                    : copy('Approve & draft')}
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => open('clarify')}>
-                Ask customer
+                {copy('Ask customer')}
               </Button>
               <Button variant="ghost" className="q-critical" disabled={busy} onClick={() => open('reject')}>
-                Reject request
+                {copy('Reject request')}
               </Button>
             </>
           )}
           {state === 'issued' && (
             <Button disabled={!editable} onClick={() => open('revise')}>
-              Revise quotation
+              {copy('Revise quotation')}
             </Button>
           )}
           {state === 'draft' && !editing && (
@@ -418,10 +441,10 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
                 disabled={!editable || doc?.estimate_id !== review.estimate?.id}
                 onClick={() => open('publish')}
               >
-                Publish quotation
+                {copy('Publish quotation')}
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => open('edit')}>
-                Edit draft
+                {copy('Edit draft')}
               </Button>
             </>
           )}
@@ -430,19 +453,19 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
         <>
           {state === 'clarification_requested' && (
             <Button disabled={busy} onClick={() => open('reply')}>
-              Reply to workshop
+              {copy('Reply to workshop')}
             </Button>
           )}
           {state === 'issued' && (
             <>
               <Button disabled={busy || !review.can_accept} onClick={() => open('accept')}>
-                Accept quotation
+                {copy('Accept quotation')}
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => open('request_change')}>
-                Ask a question
+                {copy('Ask a question')}
               </Button>
               <Button variant="ghost" className="q-critical" disabled={busy} onClick={() => open('decline')}>
-                Decline
+                {copy('Decline')}
               </Button>
             </>
           )}
@@ -456,7 +479,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
         {back}
         <button
           className="icon-button"
-          aria-label="Refresh quotation"
+          aria-label={copy('Refresh quotation')}
           disabled={editing || busy || query.isFetching}
           onClick={() => {
             fail('')
@@ -469,26 +492,30 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
       </div>
       <header>
         <div className="eyebrow">
-          {stageName(item)} · Simulation {item.version ? ' / v' + item.version : ''}
+          {copy(stageName(item))} {copy('· Simulation')} {item.version ? ' / v' + item.version : ''}
         </div>
         <h1>{item.title}</h1>
         <Link className="q-link" to={(owner ? '/owner' : '/app') + '/support/' + id}>
-          Quotation support
+          {copy('Quotation support')}
         </Link>
       </header>
       {notice && (
         <div role="status" className="q-success">
           <CheckCircle2 size={18} />
-          {notice}
+          {copy(notice)}
         </div>
       )}
-      {error && !decision && !editing && <p role="alert">{error}</p>}
+      {error && !decision && !editing && <p role="alert">{copy(error)}</p>}
       <div className="q-layout">
         <div className="q-stack">
           <section className={offer ? 'q-strip q-stack' : 'q-panel q-pad q-stack'}>
             <div className="q-between">
               <Status state={state} owner={owner} />
-              {state === 'issued' && doc?.expires_at && <strong>Until {date(doc.expires_at)}</strong>}
+              {state === 'issued' && doc?.expires_at && (
+                <strong>
+                  {copy('Until')} {date(doc.expires_at)}
+                </strong>
+              )}
             </div>
             {!offer || !review.can_accept ? <Guidance review={review} owner={owner} /> : null}
             {state === 'draft' &&
@@ -496,13 +523,15 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
               review.can_prepare &&
               doc?.estimate_id !== review.estimate?.id && (
                 <p className="q-notice">
-                  The estimate changed. Review the costs and save your draft again to confirm its prices.
+                  {copy(
+                    'The estimate changed. Review the costs and save your draft again to confirm its prices.',
+                  )}
                 </p>
               )}
             {message && (
               <div className="q-notice">
                 <b>
-                  {['clarify', 'reject'].includes(message.action) ? 'Workshop' : 'Customer'} ·{' '}
+                  {['clarify', 'reject'].includes(message.action) ? copy('Workshop') : copy('Customer')} ·{' '}
                   {date(message.created_at)}
                 </b>
                 <p>{message.message}</p>
@@ -518,7 +547,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
                   (review.order_exists ? '' : '/payment?offer=' + doc.id)
                 }
               >
-                {review.order_exists ? 'View order' : 'Prepare test order'}
+                {review.order_exists ? copy('View order') : copy('Prepare test order')}
               </Link>
             )}
             {!editing && !offer && controls}
@@ -533,7 +562,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
                 stale={stale}
                 onCancel={close}
               />
-              {error && <p role="alert">{error}</p>}
+              {error && <p role="alert">{copy(error)}</p>}
             </>
           ) : active && doc ? (
             <Paper doc={doc} />
@@ -541,14 +570,14 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
           {!active && <Summary owner={owner} review={review} />}
           {offer && (
             <section className="q-panel q-pad q-stack">
-              <h2>Your decision</h2>
+              <h2>{copy('Your decision')}</h2>
               {controls}
             </section>
           )}
           {past.map((old) => (
             <details className="q-panel q-pad" key={old.id}>
               <summary>
-                Version {old.version} · {old.status.replace('test_', '')} ·{' '}
+                {copy('Version')} {old.version} · {old.status.replace('test_', '')} ·{' '}
                 {price(old.total, old.currency_code)}
               </summary>
               <Paper doc={old} />

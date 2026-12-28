@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import type { DesignBrief, DesignFile, DesignScope } from './types'
@@ -17,6 +18,8 @@ export function BriefEditor({
   save: (brief: DesignBrief) => Promise<unknown>
   dirty: (value: boolean) => void
 }) {
+  const copy = useCopy()
+
   const [value, setValue] = useState(brief)
   const signature = JSON.stringify(value),
     saved = JSON.stringify(brief)
@@ -34,99 +37,104 @@ export function BriefEditor({
   }
   return (
     <fieldset className="print-form" disabled={disabled}>
-      <legend>Design brief</legend>
+      <legend>{copy('Design brief')}</legend>
       <p>
-        Complete the four required fields below. Enter “Not sure” if you need advice on dimensions or
-        tolerances.
+        {copy(
+          'Complete the four required fields below. Enter “Not sure” if you need advice on dimensions or tolerances.',
+        )}
       </p>
-      <label htmlFor="design-description">Project description</label>
+      <label htmlFor="design-description">{copy('Project description')}</label>
       <textarea
         id="design-description"
         required
         minLength={3}
-        placeholder="What should we design?"
+        placeholder={copy('What should we design?')}
         value={value.description}
         maxLength={4000}
         onChange={(event) => change({ description: event.target.value })}
       />
-      <label htmlFor="design-use">Intended use</label>
+      <label htmlFor="design-use">{copy('Intended use')}</label>
       <textarea
         id="design-use"
         required
         minLength={3}
-        placeholder="Where and how will you use it?"
+        placeholder={copy('Where and how will you use it?')}
         value={value.intended_use}
         maxLength={2000}
         onChange={(event) => change({ intended_use: event.target.value })}
       />
-      <label htmlFor="design-dimensions">Dimensions or size requirements</label>
+      <label htmlFor="design-dimensions">{copy('Dimensions or size requirements')}</label>
       <input
         id="design-dimensions"
         required
         minLength={3}
-        placeholder="For example, 120 × 80 × 25"
+        placeholder={copy('For example, 120 × 80 × 25')}
         value={value.dimensions}
         maxLength={1000}
         onChange={(event) => change({ dimensions: event.target.value })}
       />
-      <label htmlFor="design-units">Dimension units</label>
+      <label htmlFor="design-units">{copy('Dimension units')}</label>
       <select
         id="design-units"
         value={value.units}
         onChange={(event) => change({ units: event.target.value as DesignBrief['units'] })}
       >
-        <option value="mm">Millimeters</option>
-        <option value="cm">Centimeters</option>
-        <option value="inch">Inches</option>
-        <option value="not_sure">Not sure — Owner review</option>
+        <option value="mm">{copy('Millimeters')}</option>
+        <option value="cm">{copy('Centimeters')}</option>
+        <option value="inch">{copy('Inches')}</option>
+        <option value="not_sure">{copy('Not sure — Owner review')}</option>
       </select>
-      <label htmlFor="design-tolerances">Tolerances or precision needs</label>
+      <label htmlFor="design-tolerances">{copy('Tolerances or precision needs')}</label>
       <input
         id="design-tolerances"
         required
         minLength={3}
         value={value.tolerances}
         maxLength={1000}
-        placeholder="Not sure — please advise"
+        placeholder={copy('Not sure — please advise')}
         onChange={(event) => change({ tolerances: event.target.value })}
       />
-      <h3>Preferences</h3>
-      <label htmlFor="design-manufacturing">Material or manufacturing preferences</label>
+      <h3>{copy('Preferences')}</h3>
+      <label htmlFor="design-manufacturing">{copy('Material or manufacturing preferences')}</label>
       <textarea
         id="design-manufacturing"
         value={value.manufacturing_preferences}
         maxLength={1000}
         onChange={(event) => change({ manufacturing_preferences: event.target.value })}
       />
-      <label htmlFor="design-date">Desired completion date</label>
+      <label htmlFor="design-date">{copy('Desired completion date')}</label>
       <input
         type="date"
         id="design-date"
         value={value.desired_completion_date ?? ''}
         onChange={(event) => change({ desired_completion_date: event.target.value || null })}
       />
-      <label htmlFor="design-special">Special requirements</label>
+      <label htmlFor="design-special">{copy('Special requirements')}</label>
       <textarea
         id="design-special"
         value={value.special_requirements}
         maxLength={2000}
         onChange={(event) => change({ special_requirements: event.target.value })}
       />
-      <label htmlFor="design-delivery">Requested service deliverables</label>
+      <label htmlFor="design-delivery">{copy('Requested service deliverables')}</label>
       <select
         id="design-delivery"
         value={value.delivery_kind}
         onChange={(event) => change({ delivery_kind: event.target.value as DesignBrief['delivery_kind'] })}
       >
-        {!combined && <option value="digital">Digital design files</option>}
+        {!combined && <option value="digital">{copy('Digital design files')}</option>}
         {combined && (
           <>
-            <option value="printing">Manufacturing design + physical print; no digital source rights</option>
-            <option value="both">Digital design files and printing</option>
+            <option value="printing">
+              {copy('Manufacturing design + physical print; no digital source rights')}
+            </option>
+            <option value="both">{copy('Digital design files and printing')}</option>
           </>
         )}
       </select>
-      <p role="status">{signature === saved ? 'Design brief saved' : 'Draft autosave pending…'}</p>
+      <p role="status">
+        {signature === saved ? copy('Design brief saved') : copy('Draft autosave pending…')}
+      </p>
     </fieldset>
   )
 }
@@ -140,13 +148,15 @@ export function DesignFilePicker({
   purpose: 'design_reference' | 'design_proof' | 'design_manufacturing'
   onFile: (file: File) => void
 }) {
+  const copy = useCopy()
+
   return (
     <label className="print-file-picker">
       {purpose === 'design_reference'
-        ? 'Choose a private reference'
+        ? copy('Choose a private reference')
         : purpose === 'design_proof'
-          ? 'Choose a review proof'
-          : 'Choose a private manufacturing model'}
+          ? copy('Choose a review proof')
+          : copy('Choose a private manufacturing model')}
       <input
         type="file"
         disabled={disabled}
@@ -159,8 +169,8 @@ export function DesignFilePicker({
       />
       <span className="request-meta">
         {purpose === 'design_manufacturing'
-          ? 'STL, Core 3MF or OBJ. Private until authorized release.'
-          : 'PNG/JPEG images or plain UTF-8 TXT documents. No PDF, SVG or Office files.'}
+          ? copy('STL, Core 3MF or OBJ. Private until authorized release.')
+          : copy('PNG/JPEG images or plain UTF-8 TXT documents. No PDF, SVG or Office files.')}
       </span>
     </label>
   )
@@ -175,6 +185,8 @@ export function ScopeEditor({
   disabled: boolean
   propose: (scope: DesignScope, reason: string) => void
 }) {
+  const copy = useCopy()
+
   const [value, setValue] = useState<DesignScope>({
     deliverables: '',
     permitted_revisions: 1,
@@ -187,10 +199,10 @@ export function ScopeEditor({
     propose(value, reason)
   }
   return (
-    <form className="print-form" aria-label="Propose design scope" onSubmit={submit}>
+    <form className="print-form" aria-label={copy('Propose design scope')} onSubmit={submit}>
       <fieldset disabled={disabled} className="print-form">
-        <legend>New scope proposal</legend>
-        <label htmlFor="scope-deliverables">Agreed deliverables proposal</label>
+        <legend>{copy('New scope proposal')}</legend>
+        <label htmlFor="scope-deliverables">{copy('Agreed deliverables proposal')}</label>
         <textarea
           id="scope-deliverables"
           required
@@ -199,7 +211,7 @@ export function ScopeEditor({
           value={value.deliverables}
           onChange={(event) => setValue((previous) => ({ ...previous, deliverables: event.target.value }))}
         />
-        <label htmlFor="scope-revisions">Permitted revisions after first proof</label>
+        <label htmlFor="scope-revisions">{copy('Permitted revisions after first proof')}</label>
         <input
           type="number"
           id="scope-revisions"
@@ -211,7 +223,7 @@ export function ScopeEditor({
             setValue((previous) => ({ ...previous, permitted_revisions: Number(event.target.value) }))
           }
         />
-        <label htmlFor="scope-exclusions">Exclusions</label>
+        <label htmlFor="scope-exclusions">{copy('Exclusions')}</label>
         <textarea
           id="scope-exclusions"
           maxLength={2000}
@@ -227,9 +239,9 @@ export function ScopeEditor({
               setValue((previous) => ({ ...previous, includes_digital_delivery: event.target.checked }))
             }
           />
-          Scope includes digital-file delivery rights
+          {copy('Scope includes digital-file delivery rights')}
         </label>
-        <label htmlFor="scope-reason">Reason for scope proposal</label>
+        <label htmlFor="scope-reason">{copy('Reason for scope proposal')}</label>
         <input
           id="scope-reason"
           minLength={3}
@@ -238,8 +250,10 @@ export function ScopeEditor({
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        <Button type="submit">Propose simulation scope</Button>
-        <p>Unapproved proposal. Customer agreement is required; no binding contract is issued in M05.</p>
+        <Button type="submit">{copy('Propose simulation scope')}</Button>
+        <p>
+          {copy('Unapproved proposal. Customer agreement is required; no binding contract is issued in M05.')}
+        </p>
       </fieldset>
     </form>
   )
@@ -256,6 +270,8 @@ export function PublishForm({
   disabled: boolean
   publish: (preview: string, model: string | null, notes: string) => void
 }) {
+  const copy = useCopy()
+
   const [preview, setPreview] = useState(''),
     [model, setModel] = useState(''),
     [notes, setNotes] = useState('')
@@ -268,15 +284,15 @@ export function PublishForm({
       }}
     >
       <fieldset className="print-form" disabled={disabled}>
-        <legend>Publish immutable proof</legend>
-        <label htmlFor="proof-preview">Review proof file</label>
+        <legend>{copy('Publish immutable proof')}</legend>
+        <label htmlFor="proof-preview">{copy('Review proof file')}</label>
         <select
           id="proof-preview"
           required
           value={preview}
           onChange={(event) => setPreview(event.target.value)}
         >
-          <option value="">Choose an uploaded preview</option>
+          <option value="">{copy('Choose an uploaded preview')}</option>
           {files
             .filter((file) => file.purpose === 'design_proof')
             .map((file) => (
@@ -285,14 +301,16 @@ export function PublishForm({
               </option>
             ))}
         </select>
-        <label htmlFor="proof-manufacturing">Final model (required for handoff)</label>
+        <label htmlFor="proof-manufacturing">{copy('Final model (required for handoff)')}</label>
         <select
           required={finalProof}
           id="proof-manufacturing"
           value={model}
           onChange={(event) => setModel(event.target.value)}
         >
-          <option value="">{finalProof ? 'Select the final model' : 'Review only · No handoff'}</option>
+          <option value="">
+            {finalProof ? copy('Select the final model') : copy('Review only · No handoff')}
+          </option>
           {files
             .filter((file) => file.purpose === 'design_manufacturing')
             .map((file) => (
@@ -304,11 +322,13 @@ export function PublishForm({
         {!model && (
           <small>
             {finalProof
-              ? 'This is the last proof in scope. Attach a model to allow handoff.'
-              : 'A preview alone uses a proof version. Handoff will require another version and approval.'}
+              ? copy('This is the last proof in scope. Attach a model to allow handoff.')
+              : copy(
+                  'A preview alone uses a proof version. Handoff will require another version and approval.',
+                )}
           </small>
         )}
-        <label htmlFor="proof-notes">Proof release notes</label>
+        <label htmlFor="proof-notes">{copy('Proof release notes')}</label>
         <textarea
           id="proof-notes"
           required
@@ -317,7 +337,7 @@ export function PublishForm({
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
         />
-        <Button type="submit">Publish simulation proof</Button>
+        <Button type="submit">{copy('Publish simulation proof')}</Button>
       </fieldset>
     </form>
   )

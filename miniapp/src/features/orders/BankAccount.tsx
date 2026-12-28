@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Landmark } from 'lucide-react'
@@ -9,8 +10,10 @@ type Account = components['schemas']['AccountDetails']
 const endpoint = '/owner/payment-account'
 
 export function Recipient({ account }: { account: Account }) {
+  const copy = useCopy()
+
   return (
-    <section className="recipient-line" aria-label="Receiving account">
+    <section className="recipient-line" aria-label={copy('Receiving account')}>
       <Landmark size={19} />
       <div>
         <small>
@@ -23,7 +26,9 @@ export function Recipient({ account }: { account: Account }) {
 }
 
 export function BankDetails({ account }: { account: Account }) {
-  const [copy, setCopy] = useState<'idle' | 'ok' | 'manual'>('idle')
+  const copy = useCopy()
+
+  const [copyState, setCopy] = useState<'idle' | 'ok' | 'manual'>('idle')
   async function copyNumber() {
     try {
       await navigator.clipboard.writeText(account.account_number)
@@ -33,39 +38,39 @@ export function BankDetails({ account }: { account: Account }) {
     }
   }
   return (
-    <section className="bank-details" aria-label="Bank transfer details">
+    <section className="bank-details" aria-label={copy('Bank transfer details')}>
       <div className="bank-title">
         <span>
           <Landmark size={20} />
         </span>
         <div>
-          <small>Receiving bank</small>
+          <small>{copy('Receiving bank')}</small>
           {account.bank_name}
         </div>
       </div>
       <div>
-        <small>Account holder</small>
+        <small>{copy('Account holder')}</small>
         <strong>{account.account_name}</strong>
       </div>
       <div>
-        <small>Account number</small>
+        <small>{copy('Account number')}</small>
         <div className="q-between">
           <strong className="bank-number">{account.account_number}</strong>
           <button
             type="button"
             className="bank-copy"
             onClick={() => void copyNumber()}
-            aria-label="Copy account number"
+            aria-label={copy('Copy account number')}
           >
-            {copy === 'ok' ? <Check size={15} /> : <Copy size={15} />}
-            {copy === 'ok' ? 'Copied' : 'Copy'}
+            {copyState === 'ok' ? <Check size={15} /> : <Copy size={15} />}
+            {copyState === 'ok' ? copy('Copied') : copy('Copy')}
           </button>
         </div>
-        <small className={copy === 'ok' ? 'sr-only' : ''} role="status">
-          {copy === 'ok'
-            ? 'Account number copied'
-            : copy === 'manual'
-              ? 'Press and hold the number to copy it.'
+        <small className={copyState === 'ok' ? 'sr-only' : ''} role="status">
+          {copyState === 'ok'
+            ? copy('Account number copied')
+            : copyState === 'manual'
+              ? copy('Press and hold the number to copy it.')
               : ''}
         </small>
       </div>
@@ -74,6 +79,8 @@ export function BankDetails({ account }: { account: Account }) {
 }
 
 export function AccountSettings({ csrf, user }: { csrf: string; user: string }) {
+  const copy = useCopy()
+
   const cache = useQueryClient()
   const [opened, setOpened] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -93,13 +100,13 @@ export function AccountSettings({ csrf, user }: { csrf: string; user: string }) 
             setOpened(true)
           }}
         >
-          <Landmark size={18} /> Bank details
+          <Landmark size={18} /> {copy('Bank details')}
         </Button>
-        {saved && <small role="status">Bank details saved</small>}
+        {saved && <small role="status">{copy('Bank details saved')}</small>}
       </div>
-      {opened && query.isFetching && <p role="status">Loading bank details…</p>}
+      {opened && query.isFetching && <p role="status">{copy('Loading bank details…')}</p>}
       {opened && query.isError && !query.isFetching && (
-        <Button onClick={() => void query.refetch()}>Retry loading bank details</Button>
+        <Button onClick={() => void query.refetch()}>{copy('Retry loading bank details')}</Button>
       )}
       {opened && query.isSuccess && !query.isFetching && (
         <AccountEditor
@@ -125,6 +132,8 @@ function AccountEditor({
   csrf: string
   close: (ok: boolean) => void
 }) {
+  const copy = useCopy()
+
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef<{ body: string; key: string } | null>(null)
   const [error, fail] = useState('')
@@ -179,15 +188,16 @@ function AccountEditor({
         }}
       >
         <div>
-          <div className="eyebrow">Simulation only</div>
-          <h2 id="bank-heading">Receiving bank account</h2>
+          <div className="eyebrow">{copy('Simulation only')}</div>
+          <h2 id="bank-heading">{copy('Receiving bank account')}</h2>
         </div>
         <p>
-          Use fictional details only. Customers see this account when they start checkout. Open checkouts keep
-          their original details.
+          {copy(
+            'Use fictional details only. Customers see this account when they start checkout. Open checkouts keep their original details.',
+          )}
         </p>
         <label>
-          Bank name
+          {copy('Bank name')}{' '}
           <input
             name="bank"
             required
@@ -198,7 +208,7 @@ function AccountEditor({
           />
         </label>
         <label>
-          Account holder
+          {copy('Account holder')}{' '}
           <input
             name="name"
             required
@@ -209,7 +219,7 @@ function AccountEditor({
           />
         </label>
         <label>
-          Account number
+          {copy('Account number')}{' '}
           <input
             name="number"
             inputMode="numeric"
@@ -218,16 +228,16 @@ function AccountEditor({
             pattern="[0-9]{6,34}"
             maxLength={34}
             defaultValue={account?.account_number}
-            placeholder="6–34 digits"
+            placeholder={copy('6–34 digits')}
           />
         </label>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{copy(error)}</p>}
         <div className="q-actions">
           <Button type="submit" disabled={busy}>
-            {busy ? 'Saving…' : 'Save bank details'}
+            {busy ? copy('Saving…') : copy('Save bank details')}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={() => close(false)}>
-            Cancel
+            {copy('Cancel')}
           </Button>
         </div>
       </form>

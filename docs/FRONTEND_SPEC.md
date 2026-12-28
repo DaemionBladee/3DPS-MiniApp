@@ -4,6 +4,16 @@
 
 The bell opens the current role's notifications with All, Unread and Settings. Owners also get Delivery issues with confirmation before requeue. The routes `/app/support/:requestId?` and `/owner/support/:requestId?` open a queue or an authorized request conversation. Order and quotation links preserve context. Only the owner workspace exposes `/owner/reports`. Reports separate modes and currencies, show the date range and label waste as part of consumption. See [workflow and examples](COMMUNICATIONS.md).
 
+## Mini App language and navigation
+
+Burmese is the default. Choose **မြန်မာ** or **English** in the header on the sign-in screen or in either workspace. Switching changes labels in place without submitting forms, changing the service or clearing draft text. The only preference stored by the UI is `3dps.language` (`my` or `en`) on this origin in this WebView. If storage is blocked, the selection lasts until reload.
+
+Use `useCopy()` with the English UI label and add its Burmese translation to `miniapp/src/i18n/my.ts`. Keep option values, request bodies, IDs, customer notes, filenames, bank details and merchant-entered content unchanged. Unknown server labels fall back to the original text. The selector applies to the Mini App, not messages sent by the Telegram bot.
+
+The print and design forms show the path from a private draft to review. The first screen creates a draft only. In the signed-in workspace, open **How it works** for guidance, support and connection checks. In development preview the connection check remains in the dashboard footer.
+
+For browser coverage run `npm run test:e2e` from `miniapp`. Before live use, verify terms with a Burmese-speaking print operator, test Burmese and English keyboard entry in Telegram on iOS and Android, and confirm that changing language leaves an in-progress order unchanged.
+
 ## Current studio navigation
 
 The bot opens one Mini App. After sign-in, the server's verified role selects
@@ -20,7 +30,7 @@ mounting the requested page. Neither workspace has a role switcher.
 - **Orders** opens the [stage workflow](STAGE_PAYMENTS.md) at `/app/orders` or `/owner/orders`. Each detail page links back to its exact quotation. Only customers initiate checkout. Only owners verify or refund.
 - The header moves navigation to a bottom bar on narrow screens. Printing and design forms keep save status and the next action above it. Design review links jump to scope, proofs and the linked print stage when applicable.
 - In development preview, the service picker and first-step forms are available without a session. Saving, private data and owner tools require authentication. The production browser gate still requires Telegram or a verified session.
-- Studio artwork and Manrope are served locally from `miniapp/public/studio`. The font license is included there.
+- Studio artwork, Manrope and Noto Sans Myanmar are served locally from `miniapp/public/studio` with font licenses.
 
 ## Implemented M05 design workflow
 

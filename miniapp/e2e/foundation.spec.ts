@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('3dps.language', 'en'))
   // Presentation tests need no external Telegram network or bot credentials.
   await page.route('https://telegram.org/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }))
   // Browser auth gates use explicit denial fixtures. Backend proof validation has

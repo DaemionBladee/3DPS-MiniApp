@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -31,6 +32,8 @@ const tabs = [
 const size = 16
 const states = { queued: 'Queued', on_hold: 'On hold', awaiting_assignment: 'Needs approval' }
 function Work({ user, calendar }: { user: string; calendar: boolean }) {
+  const copy = useCopy()
+
   const [offset, setOffset] = useState(0)
   const query = useQuery<Schema['HoldPage' | 'QueuePage']>({
     queryKey: ['schedule', user, calendar, offset],
@@ -43,21 +46,21 @@ function Work({ user, calendar }: { user: string; calendar: boolean }) {
   })
   const data = query.data
   if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />
-  if (!data) return <LoadingState label="Checking reservations…" />
+  if (!data) return <LoadingState label={copy('Checking reservations…')} />
   return (
     <section className="sc-panel">
       <div className="sc-flex">
-        <h2>{calendar ? 'Reserved windows' : 'Paid print orders'}</h2>
-        <small>Local time</small>
+        <h2>{calendar ? copy('Reserved windows') : copy('Paid print orders')}</h2>
+        <small>{copy('Local time')}</small>
       </div>
       {!data.items.length ? (
         <EmptyState
           icon={calendar ? CalendarDays : Layers3}
-          title={calendar ? 'No time reserved' : 'No paid print orders'}
+          title={calendar ? copy('No time reserved') : copy('No paid print orders')}
           description={
             calendar
-              ? 'Active checkout and confirmed windows appear here.'
-              : 'Once you verify a printing payment, review its proposed schedule here.'
+              ? copy('Active checkout and confirmed windows appear here.')
+              : copy('Once you verify a printing payment, review its proposed schedule here.')
           }
         />
       ) : (
@@ -68,7 +71,7 @@ function Work({ user, calendar }: { user: string; calendar: boolean }) {
                 <div className="sc-flex">
                   <strong>{item.title}</strong>
                   <span className="sc-tag" data-state={item.state}>
-                    {states[item.state]}
+                    {copy(states[item.state])}
                   </span>
                 </div>
                 <small>
@@ -77,7 +80,7 @@ function Work({ user, calendar }: { user: string; calendar: boolean }) {
                 </small>
                 <p>
                   <Clock3 size={15} />
-                  {item.start && item.end ? period(item.start, item.end) : 'Review resources'}
+                  {item.start && item.end ? period(item.start, item.end) : copy('Review resources')}
                 </p>
               </div>
               <ChevronRight size={18} />
@@ -98,17 +101,25 @@ function Work({ user, calendar }: { user: string; calendar: boolean }) {
                 <div className="sc-flex">
                   <b>{period(item.start, item.end)}</b>
                   <span className="sc-tag" data-state={item.status}>
-                    {item.status === 'held' ? 'Checkout' : item.in_production ? 'In production' : 'Confirmed'}
+                    {item.status === 'held'
+                      ? copy('Checkout')
+                      : item.in_production
+                        ? copy('In production')
+                        : copy('Confirmed')}
                   </span>
                 </div>
                 <strong>
-                  {item.printer} · Qty {item.quantity}
+                  {item.printer} {copy('· Qty')} {item.quantity}
                 </strong>
                 <small>
                   #{item.order_id.slice(0, 8)} ·{' '}
                   {item.profile.replace('virtual-dev-', '').replace('-dev-', ' · ').toUpperCase()}
                 </small>
-                {item.expires_at && <small>Hold expires {format(item.expires_at)}</small>}
+                {item.expires_at && (
+                  <small>
+                    {copy('Hold expires')} {format(item.expires_at)}
+                  </small>
+                )}
               </div>
               <ChevronRight size={17} />
             </Link>
@@ -118,11 +129,11 @@ function Work({ user, calendar }: { user: string; calendar: boolean }) {
       {(offset > 0 || data.more) && (
         <div className="sc-flex">
           <Button variant="secondary" disabled={!offset} onClick={() => setOffset(offset - size)}>
-            Previous
+            {copy('Previous')}
           </Button>
           <span>{offset / size + 1}</span>
           <Button variant="secondary" disabled={!data.more} onClick={() => setOffset(offset + size)}>
-            Next
+            {copy('Next')}
           </Button>
         </div>
       )}
@@ -130,26 +141,30 @@ function Work({ user, calendar }: { user: string; calendar: boolean }) {
   )
 }
 function Machines({ data, open }: { data: Fleet; open: (edit: ShiftEdit) => void }) {
+  const copy = useCopy()
+
   return (
     <>
       <div className="sc-flex">
-        <h2>Virtual printers</h2>
+        <h2>{copy('Virtual printers')}</h2>
         <Button disabled={!data.models.length} onClick={() => open({})}>
           <Plus size={17} />
-          Add printer
+          {copy('Add printer')}
         </Button>
       </div>
       {!data.models.length && (
         <p role="alert">
-          No active simulation profiles. Register an approved slicing profile to enable shifts.
+          {copy('No active simulation profiles. Register an approved slicing profile to enable shifts.')}
         </p>
       )}
       {!data.printers.length && (
         <section className="sc-panel">
           <EmptyState
-            title="Set up your first shift"
+            title={copy('Set up your first shift')}
             icon={Printer}
-            description="Choose a model, compatible filament and available hours. Only virtual printers contribute time to this simulation."
+            description={copy(
+              'Choose a model, compatible filament and available hours. Only virtual printers contribute time to this simulation.',
+            )}
           />
         </section>
       )}
@@ -169,21 +184,23 @@ function Machines({ data, open }: { data: Fleet; open: (edit: ShiftEdit) => void
                 </h2>
                 <span className="sc-tag" data-state={ready && !elapsed && m ? 'queued' : 'on_hold'}>
                   {!ready
-                    ? 'Maintenance'
+                    ? copy('Maintenance')
                     : !m
-                      ? 'Profile inactive'
+                      ? copy('Profile inactive')
                       : elapsed
-                        ? 'Shift ended'
+                        ? copy('Shift ended')
                         : p.reserved_seconds >= seconds
-                          ? 'Fully booked'
+                          ? copy('Fully booked')
                           : upcoming
-                            ? 'Upcoming'
-                            : 'Available'}
+                            ? copy('Upcoming')
+                            : copy('Available')}
                 </span>
               </div>
               <p>
                 {material(p.material)} ·{' '}
-                {m ? m.build.join(' × ') + ' mm · ' + m.nozzle + ' mm nozzle' : 'Check model profile'}
+                {m
+                  ? m.build.join(' × ') + ' mm · ' + m.nozzle + copy(' mm nozzle')
+                  : copy('Check model profile')}
               </p>
               <div className="sc-meter">
                 <strong>{period(p.start, p.end)}</strong>
@@ -191,20 +208,20 @@ function Machines({ data, open }: { data: Fleet; open: (edit: ShiftEdit) => void
                   <i style={{ width: Math.min(100, (100 * p.reserved_seconds) / seconds) + '%' }} />
                 </div>
                 <small>
-                  {duration(p.reserved_seconds)} reserved of {duration(seconds)} · {p.affected_orders}{' '}
-                  {p.affected_orders === 1 ? 'order' : 'orders'}
+                  {duration(p.reserved_seconds)} {copy('reserved of')} {duration(seconds)} ·{' '}
+                  {p.affected_orders} {copy(p.affected_orders === 1 ? 'order' : 'orders')}
                 </small>
               </div>
               <div className="sc-flex">
                 {!p.affected_orders && (
                   <Button variant="secondary" onClick={() => open({ printer: p })}>
-                    {ready ? 'Edit shift' : 'Restore shift'}
+                    {ready ? copy('Edit shift') : copy('Restore shift')}
                   </Button>
                 )}
                 {ready && (
                   <Button variant="ghost" onClick={() => open({ printer: p, maintenance: true })}>
                     <Wrench size={16} />
-                    Maintenance
+                    {copy('Maintenance')}
                   </Button>
                 )}
               </div>
@@ -213,24 +230,26 @@ function Machines({ data, open }: { data: Fleet; open: (edit: ShiftEdit) => void
         })}
       </div>
       <section className="sc-panel">
-        <h2>Physical printers</h2>
+        <h2>{copy('Physical printers')}</h2>
         {data.physical.map((p) => (
           <div className="sc-flex" key={p.name}>
             <strong>{p.name}</strong>
             <span>
-              {p.status} · {p.calibrated ? 'Calibrated' : 'Uncalibrated'}
+              {p.status} · {p.calibrated ? copy('Calibrated') : copy('Uncalibrated')}
             </span>
           </div>
         ))}
         <p>
-          {!data.physical.length && 'No physical printers registered. '}Physical devices cannot receive
-          simulation orders.
+          {!data.physical.length && 'No physical printers registered. '}
+          {copy('Physical devices cannot receive simulation orders.')}
         </p>
       </section>
     </>
   )
 }
 function Board({ user }: { user: string }) {
+  const copy = useCopy()
+
   const location = useLocation()
   const page =
     location.pathname === '/owner/printers'
@@ -260,12 +279,12 @@ function Board({ user }: { user: string }) {
       <div className="sc-flex">
         <Link className="sc-link" to="/owner">
           <ArrowLeft size={16} />
-          Workshop
+          {copy('Workshop')}
         </Link>
         <button
           className="icon-button"
           disabled={fleet.isFetching}
-          aria-label="Refresh schedule"
+          aria-label={copy('Refresh schedule')}
           onClick={() => void cache.invalidateQueries({ queryKey: ['schedule'] })}
         >
           <RefreshCw />
@@ -274,31 +293,31 @@ function Board({ user }: { user: string }) {
       <header className="sc-hero">
         <div className="sc-flex">
           <div>
-            <div className="eyebrow">Workshop · Simulation</div>
-            <h1>Print schedule</h1>
+            <div className="eyebrow">{copy('Workshop · Simulation')}</div>
+            <h1>{copy('Print schedule')}</h1>
           </div>
           <CalendarDays size={34} />
         </div>
         {data && (
           <div className="sc-stats">
             <div>
-              <small>Open shifts</small>
+              <small>{copy('Open shifts')}</small>
               <strong>
                 {ready.length} / {data.printers.length}
               </strong>
             </div>
             <div>
-              <small>Reserved time</small>
+              <small>{copy('Reserved time')}</small>
               <strong>{duration(data.printers.reduce((n, p) => n + p.reserved_seconds, 0))}</strong>
             </div>
             <div>
-              <small>Maintenance</small>
+              <small>{copy('Maintenance')}</small>
               <strong>{data.printers.filter((p) => p.status === 'maintenance').length}</strong>
             </div>
           </div>
         )}
       </header>
-      <nav className="sc-tabs" aria-label="Schedule views">
+      <nav className="sc-tabs" aria-label={copy('Schedule views')}>
         {tabs.map(([url, label], i) => (
           <Link
             key={url}
@@ -306,20 +325,20 @@ function Board({ user }: { user: string }) {
             aria-current={page === i ? 'page' : undefined}
             onClick={() => setNotice('')}
           >
-            {label}
+            {copy(label)}
           </Link>
         ))}
       </nav>
       {notice && (
         <div className="sc-callout sc-flex" role="status">
-          <span>{notice}</span>
-          <button aria-label="Dismiss" onClick={() => setNotice('')}>
+          <span>{copy(notice)}</span>
+          <button aria-label={copy('Dismiss')} onClick={() => setNotice('')}>
             <X size={18} />
           </button>
         </div>
       )}
       {fleet.isError ? (
-        <ErrorState title="Cannot load printers" onRetry={() => void fleet.refetch()} />
+        <ErrorState title={copy('Cannot load printers')} onRetry={() => void fleet.refetch()} />
       ) : !data ? (
         <LoadingState />
       ) : page === 2 ? (
@@ -330,8 +349,8 @@ function Board({ user }: { user: string }) {
             <Link className="sc-callout" to="/owner/printers">
               <CalendarDays size={18} />
               <div>
-                <strong>Add a virtual shift</strong>
-                <p>Checkout needs available printer time.</p>
+                <strong>{copy('Add a virtual shift')}</strong>
+                <p>{copy('Checkout needs available printer time.')}</p>
               </div>
               <ChevronRight size={18} />
             </Link>
@@ -340,7 +359,11 @@ function Board({ user }: { user: string }) {
           {page === 0 && (
             <div className="sc-help">
               <CheckCircle2 size={18} />
-              <p>Verified payments reserve time. Only your approval adds a print to the simulation queue.</p>
+              <p>
+                {copy(
+                  'Verified payments reserve time. Only your approval adds a print to the simulation queue.',
+                )}
+              </p>
             </div>
           )}
         </>
@@ -360,9 +383,11 @@ function Board({ user }: { user: string }) {
   )
 }
 export default function Schedule() {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const { orderId } = useParams()
-  if (!session || session.user.role !== 'owner') return <ErrorState title="Owner sign-in required" />
+  if (!session || session.user.role !== 'owner') return <ErrorState title={copy('Owner sign-in required')} />
   return (
     <section className="schedule">
       {orderId ? <Job key={orderId} id={orderId} user={session.user.id} /> : <Board user={session.user.id} />}

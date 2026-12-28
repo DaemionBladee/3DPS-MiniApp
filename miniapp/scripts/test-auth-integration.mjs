@@ -75,6 +75,7 @@ async function installTelegramPresentation(context, initData) {
   // Every /api request uses the actual FastAPI server and PostgreSQL database.
   await context.route('https://telegram.org/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }))
   await context.addInitScript(raw => {
+    localStorage.setItem("3dps.language", "en")
     window.Telegram = { WebApp: {
       initData: raw,
       colorScheme: 'light',
@@ -408,7 +409,7 @@ try {
   await page.getByRole('heading', { name: 'Printing request submitted', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Pending analysis', exact: true }).waitFor()
   assert(submitted.tasks.length === 2 && submitted.tasks.every(task => task.state === 'pending'), 'Submission creates one pending task per model; no fake analysis.')
-  assert((await page.evaluate(() => Object.keys(localStorage))).length === 0, 'Printing intake must not persist private data in localStorage.')
+  assert((await page.evaluate(() => Object.keys(localStorage).filter(key => key !== '3dps.language' || localStorage.getItem(key) !== 'en'))).length === 0, 'Printing intake must not persist private data in localStorage.')
   console.log('PASS 8/10: mobile multi-model upload, autosave, reload recovery, preferences and validated submission persist through real APIs.')
 
   const outsider = await browser.newContext({ ignoreHTTPSErrors: true })

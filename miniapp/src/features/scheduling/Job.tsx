@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -9,6 +10,8 @@ import { duration, format, period, type Plan } from './shared'
 import { ApprovalDialog } from './Dialogs'
 
 export function Job({ id, user }: { id: string; user: string }) {
+  const copy = useCopy()
+
   const [printer, setPrinter] = useState('')
   const [start, setStart] = useState('')
   const [offset, setOffset] = useState(0)
@@ -44,57 +47,60 @@ export function Job({ id, user }: { id: string; user: string }) {
       <div className="sc-flex">
         <Link to="/owner/production" className="sc-link">
           <ArrowLeft size={17} />
-          Print schedule
+          {copy('Print schedule')}
         </Link>
         <Link className="sc-link" to={'/owner/orders/' + id}>
-          Order #{id.slice(0, 8)}
+          {copy('Order #')}
+          {id.slice(0, 8)}
           <ChevronRight size={15} />
         </Link>
       </div>
       {notice && (
         <div className="sc-callout" role="status">
           <CheckCircle2 size={18} />
-          {notice}
+          {copy(notice)}
         </div>
       )}
       {query.isError ? (
         <ErrorState
-          title="Schedule unavailable"
-          description="Open the order to check payment and reservation status."
+          title={copy('Schedule unavailable')}
+          description={copy('Open the order to check payment and reservation status.')}
           onRetry={() => void query.refetch()}
         />
       ) : !plan ? (
-        <LoadingState label="Checking availability…" />
+        <LoadingState label={copy('Checking availability…')} />
       ) : (
         <>
           <header className="sc-flex">
             <div>
-              <div className="eyebrow">Simulation · {plan.customer}</div>
+              <div className="eyebrow">
+                {copy('Simulation ·')} {plan.customer}
+              </div>
               <h1>{plan.title}</h1>
             </div>
             <span className="sc-tag" data-state={plan.state}>
-              {held ? 'On hold' : queued ? 'Queued' : 'Needs approval'}
+              {held ? copy('On hold') : queued ? copy('Queued') : copy('Needs approval')}
             </span>
           </header>
           {queued && (
             <Link className="button button--primary" to={'/owner/work/' + id}>
-              Open production <ChevronRight size={16} />
+              {copy('Open production')} <ChevronRight size={16} />
             </Link>
           )}
           {held ? (
             <section className="sc-panel">
-              <h2>Resolve the hold</h2>
-              <p>{plan.message}</p>
+              <h2>{copy('Resolve the hold')}</h2>
+              <p>{copy(plan.message)}</p>
               <Link to={'/owner/orders/' + id} className="button button--primary">
-                Review payment and holds
+                {copy('Review payment and holds')}
               </Link>
             </section>
           ) : (
             <div className="sc-columns">
               <section className="sc-panel sc-fields">
-                <h2>Assignment options</h2>
+                <h2>{copy('Assignment options')}</h2>
                 <label>
-                  Virtual printer
+                  {copy('Virtual printer')}{' '}
                   <select
                     value={printer}
                     onChange={(e) => {
@@ -104,23 +110,23 @@ export function Job({ id, user }: { id: string; user: string }) {
                   >
                     <option value="">
                       {start
-                        ? 'Best available combination'
+                        ? copy('Best available combination')
                         : queued
-                          ? 'Current assignment'
-                          : 'Recommended plan'}
+                          ? copy('Current assignment')
+                          : copy('Recommended plan')}
                     </option>
                     {plan.options.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} · {duration(p.reserved_seconds)} reserved
+                        {p.name} · {duration(p.reserved_seconds)} {copy('reserved')}
                       </option>
                     ))}
                     {printer && !plan.options.some((p) => p.id === printer) && (
-                      <option value={printer}>Unavailable</option>
+                      <option value={printer}>{copy('Unavailable')}</option>
                     )}
                   </select>
                 </label>
                 <label>
-                  Start no earlier than
+                  {copy('Start no earlier than')}{' '}
                   <input
                     type="datetime-local"
                     value={start}
@@ -131,12 +137,13 @@ export function Job({ id, user }: { id: string; user: string }) {
                   />
                 </label>
                 <p>
-                  Times use your local time zone. A single printer must fit the whole order. Automatic
-                  planning can split copies across compatible printers.
+                  {copy(
+                    'Times use your local time zone. A single printer must fit the whole order. Automatic planning can split copies across compatible printers.',
+                  )}
                 </p>
                 {(start || printer) && (
                   <Button variant="secondary" onClick={reset}>
-                    Reset options
+                    {copy('Reset options')}
                   </Button>
                 )}
               </section>
@@ -144,14 +151,14 @@ export function Job({ id, user }: { id: string; user: string }) {
                 <div className="sc-flex">
                   <h2 aria-live="polite">
                     {query.isPlaceholderData
-                      ? 'Checking availability…'
+                      ? copy('Checking availability…')
                       : queued && !plan.token && !printer && !start
-                        ? 'Approved windows'
-                        : 'Proposed windows'}
+                        ? copy('Approved windows')
+                        : copy('Proposed windows')}
                   </h2>
                   {!!quantity && (
                     <span className="sc-tag">
-                      {quantity} {quantity === 1 ? 'copy' : 'copies'}
+                      {quantity} {copy(quantity === 1 ? 'copy' : 'copies')}
                     </span>
                   )}
                 </div>
@@ -166,24 +173,24 @@ export function Job({ id, user }: { id: string; user: string }) {
                     </div>
                     <strong>{period(w.start, w.end)}</strong>
                     <small>
-                      {w.profile.replace('virtual-dev-', '').replace('-dev-', ' · ').toUpperCase()} · Item{' '}
-                      {w.item_id.slice(0, 8)}
+                      {w.profile.replace('virtual-dev-', '').replace('-dev-', ' · ').toUpperCase()}{' '}
+                      {copy('· Item')} {w.item_id.slice(0, 8)}
                     </small>
                   </div>
                 ))}
                 {finish && (
                   <div className="sc-flex">
-                    <span>Estimated finish</span>
+                    <span>{copy('Estimated finish')}</span>
                     <strong>{format(finish)}</strong>
                   </div>
                 )}
-                <p>{plan.message}</p>
+                <p>{copy(plan.message)}</p>
                 {plan.token && (
                   <Button
                     disabled={query.isFetching || query.isPlaceholderData}
                     onClick={() => setReview(plan)}
                   >
-                    {queued ? 'Review reassignment' : 'Approve schedule'}
+                    {queued ? copy('Review reassignment') : copy('Approve schedule')}
                     <ChevronRight size={16} />
                   </Button>
                 )}
@@ -194,7 +201,7 @@ export function Job({ id, user }: { id: string; user: string }) {
             <section className="sc-panel">
               <h2>
                 <History size={18} />
-                Assignment history
+                {copy('Assignment history')}
               </h2>
               {plan.history.map((h) => (
                 <article className="sc-log" key={h.revision + h.start + h.printer_id}>
@@ -214,14 +221,14 @@ export function Job({ id, user }: { id: string; user: string }) {
               {(offset > 0 || plan.more_history) && (
                 <div className="sc-flex">
                   <Button variant="secondary" disabled={!offset} onClick={() => setOffset(offset - 20)}>
-                    Newer
+                    {copy('Newer')}
                   </Button>
                   <Button
                     variant="secondary"
                     disabled={!plan.more_history}
                     onClick={() => setOffset(offset + 20)}
                   >
-                    Older
+                    {copy('Older')}
                   </Button>
                 </div>
               )}

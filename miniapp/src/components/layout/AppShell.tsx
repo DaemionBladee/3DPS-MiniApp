@@ -1,3 +1,6 @@
+import { useCopy } from '../../i18n/language'
+import { ServiceConnection } from '../../app/ServiceConnection'
+import { LanguagePicker } from '../../i18n/LanguageProvider'
 import {
   Bell,
   Boxes,
@@ -17,6 +20,8 @@ import { useTelegram } from '../../integrations/telegram/TelegramProvider'
 import { useAuth } from '../../features/auth/context'
 
 export function AppShell({ owner }: { owner: boolean }) {
+  const copy = useCopy()
+
   const telegram = useTelegram()
   const auth = useAuth()
   const location = useLocation()
@@ -26,28 +31,28 @@ export function AppShell({ owner }: { owner: boolean }) {
   return (
     <div className="app-frame">
       <a className="skip-link" href="#main-content">
-        Skip to content
+        {copy('Skip to content')}
       </a>
       <header className="masthead">
         <div className="wrap top-row">
-          <Link className="brand" to={home} aria-label="3DPS home">
+          <Link className="brand" to={home} aria-label={copy('3DPS home')}>
             <img src="/studio/mark.svg" width="35" height="36" alt="" />
             3DPS
           </Link>
-          <nav className="primary-nav" aria-label="Main navigation">
+          <nav className="primary-nav" aria-label={copy('Main navigation')}>
             <Link to={home} aria-current={!projects && location.pathname === home ? 'page' : undefined}>
               <House />
-              {owner ? 'Workshop' : 'Home'}
+              {owner ? copy('Workshop') : copy('Home')}
             </Link>
             <Link to={home + '#projects'} aria-current={projects ? 'location' : undefined}>
               <FolderClosed />
-              {owner ? 'Queues' : 'My projects'}
+              {owner ? copy('Queues') : copy('My projects')}
             </Link>
             <Link
               to={home + '/quotations'}
               aria-current={location.pathname.startsWith(home + '/quotations') ? 'page' : undefined}
             >
-              <FileText /> Quotes
+              <FileText /> {copy('Quotes')}
             </Link>
             <Link
               to={home + '/orders'}
@@ -58,7 +63,7 @@ export function AppShell({ owner }: { owner: boolean }) {
                   : undefined
               }
             >
-              <ClipboardList /> Orders
+              <ClipboardList /> {copy('Orders')}
             </Link>
             {owner && (
               <Link
@@ -66,22 +71,23 @@ export function AppShell({ owner }: { owner: boolean }) {
                 aria-current={location.pathname.startsWith('/owner/inventory') ? 'page' : undefined}
               >
                 <Boxes />
-                Stock
+                {copy('Stock')}
               </Link>
             )}
             <button
               className={owner ? 'owner-guide' : undefined}
-              aria-label="How it works"
+              aria-label={copy('How it works')}
               onClick={() => guide.current?.showModal()}
             >
               <CircleHelp />
-              <span className="guide-label">How it works</span>
+              <span className="guide-label">{copy('How it works')}</span>
             </button>
           </nav>
+          <LanguagePicker />
           {owner && (
             <button
               className="icon-button compact-guide"
-              aria-label="How it works"
+              aria-label={copy('How it works')}
               onClick={() => guide.current?.showModal()}
             >
               <CircleHelp />
@@ -92,7 +98,11 @@ export function AppShell({ owner }: { owner: boolean }) {
               <button
                 className="icon-button"
                 onClick={telegram.toggleMockTheme}
-                aria-label={`Switch to ${telegram.colorScheme === 'light' ? 'dark' : 'light'} theme`}
+                aria-label={
+                  telegram.colorScheme === 'light'
+                    ? copy('Switch to dark theme')
+                    : copy('Switch to light theme')
+                }
               >
                 {telegram.colorScheme === 'light' ? <Moon /> : <Sun />}
               </button>
@@ -103,16 +113,18 @@ export function AppShell({ owner }: { owner: boolean }) {
               <Link
                 to={home + '/notifications'}
                 className="icon-button"
-                aria-label="Notifications"
-                title="Notifications"
+                aria-label={copy('Notifications')}
+                title={copy('Notifications')}
               >
                 <Bell />
               </Link>
-              <span className="account-name">{auth.session.user.display_name}</span>
+              <span className="account-name" dir="auto">
+                {auth.session.user.display_name}
+              </span>
               <button
                 className="icon-button"
-                aria-label="Sign out"
-                title="Sign out"
+                aria-label={copy('Sign out')}
+                title={copy('Sign out')}
                 disabled={auth.isLoggingOut}
                 onClick={() => {
                   void auth.logout()
@@ -126,7 +138,7 @@ export function AppShell({ owner }: { owner: boolean }) {
       </header>
       {auth.status === 'authenticated' && auth.error && (
         <p className="wrap" role="alert">
-          {auth.error}
+          {copy(auth.error)}
         </p>
       )}
       <main id="main-content" className="wrap" tabIndex={-1}>
@@ -134,8 +146,12 @@ export function AppShell({ owner }: { owner: boolean }) {
       </main>
       <dialog className="sheet" ref={guide} aria-labelledby="guide-title">
         <div className="section-heading">
-          <h2 id="guide-title">How it works</h2>
-          <button className="icon-button" aria-label="Close guide" onClick={() => guide.current?.close()}>
+          <h2 id="guide-title">{copy('How it works')}</h2>
+          <button
+            className="icon-button"
+            aria-label={copy('Close guide')}
+            onClick={() => guide.current?.close()}
+          >
             <X />
           </button>
         </div>
@@ -145,7 +161,7 @@ export function AppShell({ owner }: { owner: boolean }) {
             to={home + '/support'}
             onClick={() => guide.current?.close()}
           >
-            Open support
+            {copy('Open support')}
           </Link>
         )}
         <ol className="guide">
@@ -181,16 +197,17 @@ export function AppShell({ owner }: { owner: boolean }) {
               ]
           ).map(([title, body]) => (
             <li key={title}>
-              <h3>{title}</h3>
-              <p>{body}</p>
+              <h3>{copy(title ?? '')}</h3>
+              <p>{copy(body ?? '')}</p>
             </li>
           ))}
         </ol>
         <p className="info">
           {auth.session
-            ? 'Simulation only. No live orders, payments or production.'
-            : 'Preview only. Open in Telegram to save a simulation project.'}
+            ? copy('Simulation only. No live orders, payments or production.')
+            : copy('Preview only. Open in Telegram to save a simulation project.')}
         </p>
+        {telegram.source !== 'mock' && <ServiceConnection />}
       </dialog>
     </div>
   )

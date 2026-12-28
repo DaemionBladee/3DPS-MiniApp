@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -38,6 +39,8 @@ const base = (owner: boolean) => (owner ? '/owner/orders' : '/orders')
 const home = (owner: boolean) => (owner ? '/owner' : '/app')
 const stage = (o: Row) => (o.stage === 'design' ? 'Design' : 'Printing')
 function List({ owner, session }: Props) {
+  const copy = useCopy()
+
   const priority = owner ? 'payment_under_review' : 'awaiting_payment'
   const [filter, setFilter] = useState('')
   const [offset, setOffset] = useState(0)
@@ -53,14 +56,16 @@ function List({ owner, session }: Props) {
   return (
     <section className="quotes q-stack orders">
       <header className="order-list-title">
-        <div className="eyebrow">{owner ? 'Workshop' : 'My studio'} · Simulation</div>
+        <div className="eyebrow">
+          {owner ? copy('Workshop') : copy('My studio')} {copy('· Simulation')}
+        </div>
         <div className="q-between">
-          <h1>{owner ? 'Orders & payments' : 'My orders'}</h1>
+          <h1>{owner ? copy('Orders & payments') : copy('My orders')}</h1>
           <div className="q-between">
             {owner && <AccountSettings csrf={session.csrf_token} user={session.user.id} />}
             <button
               className="icon-button"
-              aria-label="Refresh orders"
+              aria-label={copy('Refresh orders')}
               disabled={query.isFetching}
               onClick={() => void query.refetch()}
             >
@@ -70,8 +75,8 @@ function List({ owner, session }: Props) {
         </div>
         <p>
           {owner
-            ? 'Review customer transfers against your bank statement.'
-            : 'Find transfer details, submit a screenshot and track your payment.'}
+            ? copy('Review customer transfers against your bank statement.')
+            : copy('Find transfer details, submit a screenshot and track your payment.')}
         </p>
       </header>
       <section className="q-panel payment-queue">
@@ -85,38 +90,38 @@ function List({ owner, session }: Props) {
             }}
           >
             <ClipboardList size={16} />
-            {owner ? 'Needs review' : 'Awaiting payment'}
+            {owner ? copy('Needs review') : copy('Awaiting payment')}
           </button>
           <select
-            aria-label="Filter orders by status"
+            aria-label={copy('Filter orders by status')}
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value)
               setOffset(0)
             }}
           >
-            <option value="">All statuses</option>
+            <option value="">{copy('All statuses')}</option>
             {Object.entries(status).map(([key, value]) => (
               <option key={key} value={key}>
-                {value}
+                {copy(value)}
               </option>
             ))}
           </select>
         </div>
         {query.isPending ? (
-          <LoadingState label="Loading orders…" />
+          <LoadingState label={copy('Loading orders…')} />
         ) : query.isError ? (
           <ErrorState
-            title="Orders unavailable"
-            description="Check your connection and try again."
+            title={copy('Orders unavailable')}
+            description={copy('Check your connection and try again.')}
             onRetry={() => void query.refetch()}
           />
         ) : data?.items.length ? (
           <>
             <div className="order-columns" aria-hidden="true">
-              <span>Order</span>
-              <span>Payment status</span>
-              <span>Amount</span>
+              <span>{copy('Order')}</span>
+              <span>{copy('Payment status')}</span>
+              <span>{copy('Amount')}</span>
             </div>
             {data.items.map((o) => {
               const Icon = o.stage === 'design' ? PenTool : Box
@@ -129,7 +134,7 @@ function List({ owner, session }: Props) {
                     <strong>{o.title}</strong>
                     <small>
                       {owner ? o.customer + ' · ' : ''}
-                      {stage(o)} · #{numberFor(o.order_id)} · {date(o.updated_at)}
+                      {copy(stage(o))} · #{numberFor(o.order_id)} · {date(o.updated_at)}
                     </small>
                   </div>
                   <Badge order={o} />
@@ -142,20 +147,20 @@ function List({ owner, session }: Props) {
         ) : (
           <div className="feedback-state">
             <ClipboardList />
-            <h2>{filter ? 'No matching orders' : 'No orders yet'}</h2>
-            <p>{filter ? 'Try another status.' : 'Accepted quotations will appear here.'}</p>
+            <h2>{filter ? copy('No matching orders') : copy('No orders yet')}</h2>
+            <p>{filter ? copy('Try another status.') : copy('Accepted quotations will appear here.')}</p>
             <Link className="q-link" to={home(owner) + '/quotations'}>
-              View quotations <ArrowRight size={16} />
+              {copy('View quotations')} <ArrowRight size={16} />
             </Link>
           </div>
         )}
         {(offset > 0 || data?.more) && (
           <footer className="q-between">
             <Button variant="secondary" disabled={!offset} onClick={() => setOffset(offset - 20)}>
-              Previous
+              {copy('Previous')}
             </Button>
             <Button disabled={!data?.more} onClick={() => setOffset(offset + 20)}>
-              Next
+              {copy('Next')}
             </Button>
           </footer>
         )}
@@ -165,6 +170,8 @@ function List({ owner, session }: Props) {
 }
 
 function Legacy({ id, offer, session }: { id: string; offer: string; session: AuthResponse }) {
+  const copy = useCopy()
+
   const navigate = useNavigate()
   const key = useRef('')
   const [busy, setBusy] = useState(false)
@@ -188,18 +195,22 @@ function Legacy({ id, offer, session }: { id: string; offer: string; session: Au
   }
   return (
     <section className="quotes q-stack q-panel q-pad">
-      <h1>Prepare test order</h1>
-      <p>We’ll check that this previously accepted offer is still valid. No payment will be taken.</p>
-      {error && <p role="alert">{error}</p>}
+      <h1>{copy('Prepare test order')}</h1>
+      <p>
+        {copy('We’ll check that this previously accepted offer is still valid. No payment will be taken.')}
+      </p>
+      {error && <p role="alert">{copy(error)}</p>}
       <Button disabled={busy} onClick={() => void prepare()}>
-        Create test order
+        {copy('Create test order')}
       </Button>
-      <Link to={'/app/quotations/' + id}>Return to quotation</Link>
+      <Link to={'/app/quotations/' + id}>{copy('Return to quotation')}</Link>
     </section>
   )
 }
 
 function Detail({ id, owner, session }: Props & { id: string }) {
+  const copy = useCopy()
+
   const [params] = useSearchParams()
   const cache = useQueryClient()
   const query = useQuery({
@@ -223,10 +234,10 @@ function Detail({ id, owner, session }: Props & { id: string }) {
   }, [o, refetch])
   const back = (
     <Link className="print-back" to={home(owner) + '/orders'}>
-      <ArrowLeft /> Orders
+      <ArrowLeft /> {copy('Orders')}
     </Link>
   )
-  if (query.isPending) return <LoadingState label="Opening order…" />
+  if (query.isPending) return <LoadingState label={copy('Opening order…')} />
   const offer = params.get('offer')
   if (!owner && offer && query.error instanceof ApiError && query.error.status === 404)
     return <Legacy id={id} offer={offer} session={session} />
@@ -235,8 +246,8 @@ function Detail({ id, owner, session }: Props & { id: string }) {
       <>
         {back}
         <ErrorState
-          title="Order unavailable"
-          description="Check your access or return to your orders."
+          title={copy('Order unavailable')}
+          description={copy('Check your access or return to your orders.')}
           onRetry={() => void refetch()}
         />
       </>
@@ -255,7 +266,7 @@ function Detail({ id, owner, session }: Props & { id: string }) {
       <div className="q-between">
         {back}
         <button
-          aria-label="Refresh order"
+          aria-label={copy('Refresh order')}
           className="icon-button"
           disabled={query.isFetching}
           onClick={() => {
@@ -267,14 +278,18 @@ function Detail({ id, owner, session }: Props & { id: string }) {
       </div>
       <header className="payment-heading">
         <div className="eyebrow">
-          {stage(o)} · Order #{numberFor(id)}
+          {copy(stage(o))} {copy('· Order #')}
+          {numberFor(id)}
         </div>
         <h1>{o.title}</h1>
         <div className="payment-context">
-          <span>Project #{numberFor(o.project_id)}</span>
+          <span>
+            {copy('Project #')}
+            {numberFor(o.project_id)}
+          </span>
           <span>
             <FlaskConical size={14} />
-            Simulation · No real funds
+            {copy('Simulation · No real funds')}
           </span>
         </div>
       </header>
@@ -285,7 +300,7 @@ function Detail({ id, owner, session }: Props & { id: string }) {
             {o.progress ? (
               <Tracker p={o.progress} id={o.order_id} owner={owner} />
             ) : (
-              <p aria-live="polite">{guidance(o, owner)}</p>
+              <p aria-live="polite">{copy(guidance(o, owner))}</p>
             )}
             {reason &&
               ['reject', 'hold', 'cancel', 'request_refund'].includes(o.history[0]?.action ?? '') && (
@@ -299,65 +314,73 @@ function Detail({ id, owner, session }: Props & { id: string }) {
             <dl className="order-summary">
               {!design && !o.progress && (
                 <div>
-                  <dt>Filament & printer time</dt>
+                  <dt>{copy('Filament & printer time')}</dt>
                   <dd>
                     {o.hold === 'held' && o.hold_until
-                      ? 'Until ' + date(o.hold_until)
+                      ? copy('Until ') + date(o.hold_until)
                       : o.hold === 'firm'
                         ? o.status === 'on_hold'
-                          ? 'Filament held · time pending'
-                          : 'Reserved'
+                          ? copy('Filament held · time pending')
+                          : copy('Reserved')
                         : o.hold === 'expired'
-                          ? 'Expired'
-                          : 'No reservation'}
+                          ? copy('Expired')
+                          : copy('No reservation')}
                   </dd>
                 </div>
               )}
               {o.schedule_state && (
                 <div>
-                  <dt>Print schedule</dt>
-                  <dd>{o.schedule_state === 'queued' ? 'Queued · simulation' : 'Awaiting assignment'}</dd>
+                  <dt>{copy('Print schedule')}</dt>
+                  <dd>
+                    {o.schedule_state === 'queued'
+                      ? copy('Queued · simulation')
+                      : copy('Awaiting assignment')}
+                  </dd>
                 </div>
               )}
               {o.planned_start && o.planned_end && (
                 <div>
-                  <dt>Planned window</dt>
+                  <dt>{copy('Planned window')}</dt>
                   <dd>{period(o.planned_start, o.planned_end)}</dd>
                 </div>
               )}
               {o.settlement_reference && (
                 <div>
-                  <dt>Settlement ID</dt>
+                  <dt>{copy('Settlement ID')}</dt>
                   <dd>{o.settlement_reference}</dd>
                 </div>
               )}
               {o.refunded_at && (
                 <div>
-                  <dt>Refund recorded</dt>
+                  <dt>{copy('Refund recorded')}</dt>
                   <dd>{date(o.refunded_at)}</dd>
                 </div>
               )}
             </dl>
             {owner && o.schedule_state === 'queued' && (
               <Link className="button button--primary" to={'/owner/work/' + id}>
-                Open production <ArrowRight size={16} />
+                {copy('Open production')} <ArrowRight size={16} />
               </Link>
             )}
             {owner && !design && o.schedule_state && (
               <Link className="button button--secondary" to={'/owner/jobs/' + o.order_id}>
-                {o.schedule_state === 'queued' ? 'View schedule' : 'Review assignment'}
+                {o.schedule_state === 'queued' ? copy('View schedule') : copy('Review assignment')}
                 <ChevronRight size={17} />
               </Link>
             )}
             {o.has_receipt && (
               <div className="payment-proof">
                 <div className="q-between">
-                  <h3>{o.status === 'awaiting_payment' ? 'Previous submission' : 'Proof of transfer'}</h3>
+                  <h3>
+                    {o.status === 'awaiting_payment'
+                      ? copy('Previous submission')
+                      : copy('Proof of transfer')}
+                  </h3>
                   {owner && (
                     <button
                       type="button"
                       className="q-link"
-                      aria-label="Download screenshot"
+                      aria-label={copy('Download screenshot')}
                       onClick={() => {
                         fail('')
                         void apiDownload(
@@ -366,14 +389,14 @@ function Detail({ id, owner, session }: Props & { id: string }) {
                         ).catch(() => fail('Could not retrieve the receipt. Please retry.'))
                       }}
                     >
-                      <Download size={16} /> Download
+                      <Download size={16} /> {copy('Download')}
                     </button>
                   )}
                 </div>
                 <ReceiptPreview key={o.version} order={o} />
               </div>
             )}
-            {downloadError && <p role="alert">{downloadError}</p>}
+            {downloadError && <p role="alert">{copy(downloadError)}</p>}
             {o.actions.length > 0 && (
               <div className="q-actions payment-actions">
                 {o.actions.map((action, i) => (
@@ -387,14 +410,14 @@ function Detail({ id, owner, session }: Props & { id: string }) {
                   >
                     {action === 'verify' && <ShieldCheck size={18} />}
                     {action === 'submit_evidence' && <UploadCloud size={18} />}
-                    {actionName(action, o)}
+                    {copy(actionName(action, o))}
                   </Button>
                 ))}
               </div>
             )}
             {design && o.status === 'confirmed' && (
               <Link className="q-link" to={home(owner) + '/design-requests/' + id}>
-                Open design workspace <ArrowRight size={16} />
+                {copy('Open design workspace')} <ArrowRight size={16} />
               </Link>
             )}
           </div>
@@ -404,10 +427,11 @@ function Detail({ id, owner, session }: Props & { id: string }) {
             <div className="q-between">
               <h2 className="payment-caption">
                 <FileText size={18} />
-                Order summary
+                {copy('Order summary')}
               </h2>
               <Link className="q-link" to={home(owner) + '/quotations/' + id}>
-                Quotation v{o.quote_version}
+                {copy('Quotation v')}
+                {o.quote_version}
               </Link>
             </div>
             {o.lines.map((l, i) => (
@@ -423,18 +447,18 @@ function Detail({ id, owner, session }: Props & { id: string }) {
             ))}
             {o.notes && <p>{o.notes}</p>}
             <Link className="q-link" to={home(owner) + '/support/' + id}>
-              Order support <ArrowRight size={16} />
+              {copy('Order support')} <ArrowRight size={16} />
             </Link>
           </section>
           <section className="q-panel q-pad">
             <h2 className="payment-caption">
               <History size={18} />
-              Order activity
+              {copy('Order activity')}
             </h2>
             <ol className="q-history">
               {o.history.map((event) => (
                 <li key={event.version}>
-                  <b>{history[event.action] ?? event.action}</b>
+                  <b>{copy(history[event.action] ?? event.action)}</b>
                   <small>{date(event.created_at)}</small>
                   {event.reason && <p>{event.reason}</p>}
                 </li>
@@ -461,11 +485,16 @@ function Detail({ id, owner, session }: Props & { id: string }) {
   )
 }
 export default function Orders({ owner }: { owner: boolean }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const { orderId } = useParams()
   if (!session)
     return (
-      <ErrorState title="Orders are private" description="Open 3DPS in Telegram to review your orders." />
+      <ErrorState
+        title={copy('Orders are private')}
+        description={copy('Open 3DPS in Telegram to review your orders.')}
+      />
     )
   return orderId ? (
     <Detail key={orderId} id={orderId} session={session} owner={owner} />

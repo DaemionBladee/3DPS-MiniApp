@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { DecisionSheet } from '../../components/ui/DecisionSheet'
@@ -7,18 +8,22 @@ import { useAuth } from '../auth/context'
 import { decision, label, type Selection, type Schema } from './work'
 
 function Inspection({ total }: { total: number }) {
+  const copy = useCopy()
+
   const [counts, setCounts] = useState({ passed: '', rework: '0', rejected: '0' })
   const remaining = total - Number(counts.passed) - Number(counts.rework) - Number(counts.rejected)
   return (
     <>
       <p>
-        {total === 1 ? 'Inspect the finished unit.' : 'Inspect all ' + total + ' finished units.'} Only passed
-        units count toward fulfillment. The decision is permanent.
+        {total === 1
+          ? copy('Inspect the finished unit.')
+          : copy('Inspect all ') + total + copy(' finished units.')}{' '}
+        {copy('Only passed units count toward fulfillment. The decision is permanent.')}
       </p>
       <div className="work-numbers">
         {(['passed', 'rework', 'rejected'] as const).map((k) => (
           <label key={k}>
-            {k === 'passed' ? 'Passed' : k === 'rework' ? 'Rework' : 'Rejected'}
+            {k === 'passed' ? copy('Passed') : k === 'rework' ? copy('Rework') : copy('Rejected')}
             <input
               name={k}
               value={counts[k]}
@@ -35,46 +40,55 @@ function Inspection({ total }: { total: number }) {
       </div>
       <p className="work-count" role="status">
         {remaining === 0
-          ? 'All units accounted for'
+          ? copy('All units accounted for')
           : remaining > 0
-            ? remaining + ' left to inspect'
-            : -remaining + (remaining === -1 ? ' extra unit' : ' extra units')}
+            ? remaining + copy(' left to inspect')
+            : -remaining + (remaining === -1 ? copy(' extra unit') : copy(' extra units'))}
       </p>
     </>
   )
 }
 
 function ReviewFields({ action, work, job }: Selection) {
+  const copy = useCopy()
+
   const pickup = work.progress.method === 'pickup'
   switch (action) {
     case 'start':
       return (
-        <p>Log a manual simulation start against this approved window. No physical printer will start.</p>
+        <p>
+          {copy(
+            'Log a manual simulation start against this approved window. No physical printer will start.',
+          )}
+        </p>
       )
     case 'pause':
       return (
         <p>
-          Keep the reservation while paused. Resume before the approved window ends or cancel this attempt.
+          {copy(
+            'Keep the reservation while paused. Resume before the approved window ends or cancel this attempt.',
+          )}
         </p>
       )
     case 'resume':
-      return <p>Resume this simulation using the existing reservation.</p>
+      return <p>{copy('Resume this simulation using the existing reservation.')}</p>
     case 'reprint':
       return (
         job?.retry && (
           <>
             <div className="sc-slot">
               <strong>
-                {job.retry.quantity} replacement {job.retry.quantity === 1 ? 'unit' : 'units'} ·{' '}
-                {job.retry.grams} g
+                {job.retry.quantity} {copy('replacement')}{' '}
+                {job.retry.quantity === 1 ? copy('unit') : copy('units')} · {job.retry.grams} g
               </strong>
               {job.retry.printer}
               <br />
               {period(job.retry.start, job.retry.end)}
             </div>
             <p>
-              Approve the new time and filament reservation. Previous results and costs remain recorded. Start
-              the replacement separately.
+              {copy(
+                'Approve the new time and filament reservation. Previous results and costs remain recorded. Start the replacement separately.',
+              )}
             </p>
           </>
         )
@@ -90,7 +104,7 @@ function ReviewFields({ action, work, job }: Selection) {
             {action === 'fail' ? (
               <>
                 <label>
-                  Finished units before failure
+                  {copy('Finished units before failure')}{' '}
                   <input
                     name="completed"
                     type="number"
@@ -102,7 +116,7 @@ function ReviewFields({ action, work, job }: Selection) {
                   />
                 </label>
                 <label>
-                  Downtime (minutes)
+                  {copy('Downtime (minutes)')}{' '}
                   <input
                     name="downtime"
                     min={0}
@@ -110,7 +124,7 @@ function ReviewFields({ action, work, job }: Selection) {
                     step={1}
                     inputMode="numeric"
                     type="number"
-                    placeholder="Optional"
+                    placeholder={copy('Optional')}
                   />
                 </label>
               </>
@@ -118,22 +132,23 @@ function ReviewFields({ action, work, job }: Selection) {
               <p>
                 {action === 'finish'
                   ? (job.quantity === 1
-                      ? 'Send the finished unit to quality control.'
-                      : 'Send all ' + job.quantity + ' units to quality control.') +
-                    ' Report a failure if any work is unfinished.'
-                  : 'Cancel this attempt and release its time. Reprints need separate approval.'}
+                      ? copy('Send the finished unit to quality control.')
+                      : copy('Send all ') + job.quantity + copy(' units to quality control.')) +
+                    copy(' Report a failure if any work is unfinished.')
+                  : copy('Cancel this attempt and release its time. Reprints need separate approval.')}
               </p>
             )}
             {job.status !== 'queued' && (
               <>
                 <p>
-                  {job.available} g reserved for this item. Enter only additional usage. Already recorded{' '}
-                  {job.grams} g of parts and {job.waste} g of waste.
+                  {job.available}{' '}
+                  {copy('g reserved for this item. Enter only additional usage. Already recorded')}{' '}
+                  {job.grams} {copy('g of parts and')} {job.waste} {copy('g of waste.')}
                 </p>
                 <div className="work-numbers">
                   {['grams', 'waste'].map((k) => (
                     <label key={k}>
-                      {k === 'grams' ? 'Part weight (g)' : 'Waste (g)'}
+                      {k === 'grams' ? copy('Part weight (g)') : copy('Waste (g)')}
                       <input
                         name={k}
                         required
@@ -146,8 +161,9 @@ function ReviewFields({ action, work, job }: Selection) {
                   ))}
                 </div>
                 <p>
-                  Measured usage posts to stock immediately. Unused material is released when this item’s
-                  attempts end.
+                  {copy(
+                    'Measured usage posts to stock immediately. Unused material is released when this item’s attempts end.',
+                  )}
                 </p>
               </>
             )}
@@ -155,39 +171,50 @@ function ReviewFields({ action, work, job }: Selection) {
         )
       )
     case 'prepare':
-      return <p>All units passed inspection. Prepare the order for {pickup ? 'pickup' : 'delivery'}.</p>
+      return (
+        <p>
+          {copy('All units passed inspection. Prepare the order for')} {copy(pickup ? 'pickup' : 'delivery')}.
+        </p>
+      )
     case 'dispatch':
       return (
         <label>
-          {pickup ? 'Pickup location and hours' : 'Carrier and tracking reference'}
+          {pickup ? copy('Pickup location and hours') : copy('Carrier and tracking reference')}
           <input
             name="details"
             required
             minLength={4}
             maxLength={500}
-            placeholder={pickup ? 'Collection point and time' : 'Carrier · tracking ID'}
+            placeholder={pickup ? copy('Collection point and time') : copy('Carrier · tracking ID')}
           />
-          <small>Visible to the customer</small>
+          <small>{copy('Visible to the customer')}</small>
         </label>
       )
     case 'handover':
       return (
         <p>
-          Confirm only after the customer has received the order. Record the recipient or delivery
-          confirmation in the private note.
+          {copy(
+            'Confirm only after the customer has received the order. Record the recipient or delivery confirmation in the private note.',
+          )}
         </p>
       )
     case 'close':
-      return <p>Handover has been recorded. This closes the order and moves it to Completed.</p>
+      return <p>{copy('Handover has been recorded. This closes the order and moves it to Completed.')}</p>
     case 'release_design':
       return (
         <>
-          <strong>Approved version {work.progress.design_version}</strong>
+          <strong>
+            {copy('Approved version')} {work.progress.design_version}
+          </strong>
           <p>{work.scope}</p>
           <p>
             {work.digital
-              ? 'Grant this customer access to ' + work.release_name + ' and close the design stage.'
-              : 'The agreement covers manufacturing only. Complete this design without granting file access.'}
+              ? copy('Grant this customer access to ') +
+                work.release_name +
+                copy(' and close the design stage.')
+              : copy(
+                  'The agreement covers manufacturing only. Complete this design without granting file access.',
+                )}
           </p>
         </>
       )
@@ -203,6 +230,8 @@ export function Review({
   close: () => void
   done: (message: string) => void
 }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const cache = useQueryClient()
   const [busy, setBusy] = useState(false)
@@ -248,7 +277,7 @@ export function Review({
   return (
     <DecisionSheet
       title={title}
-      label="Confirm decision"
+      label={copy('Confirm decision')}
       close={close}
       busy={busy}
       error={error}
@@ -260,7 +289,7 @@ export function Review({
         </strong>
         {job && (
           <span>
-            {job.item} · Attempt {job.attempt}
+            {job.item} {copy('· Attempt')} {job.attempt}
           </span>
         )}
       </div>

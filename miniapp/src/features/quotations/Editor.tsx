@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
@@ -18,6 +19,8 @@ export function Editor({
   stale: boolean
   onCancel: () => void
 }) {
+  const copy = useCopy()
+
   const [lines, setLines] = useState(() =>
     doc.lines.map(({ quantity, unit_price, description }, id) => ({
       id,
@@ -60,14 +63,22 @@ export function Editor({
       }}
     >
       <div>
-        <h2>Edit draft · v{doc.version}</h2>
-        <p>Saved total · {price(doc.total, doc.currency_code)}. Save to recalculate.</p>
+        <h2>
+          {copy('Edit draft · v')}
+          {doc.version}
+        </h2>
+        <p>
+          {copy('Saved total ·')} {price(doc.total, doc.currency_code)}
+          {copy('. Save to recalculate.')}
+        </p>
       </div>
       {lines.map((l, index) => (
         <fieldset key={l.id} disabled={busy} className="q-fields">
-          <legend>Line {index + 1}</legend>
+          <legend>
+            {copy('Line')} {index + 1}
+          </legend>
           <label>
-            Service or fee
+            {copy('Service or fee')}{' '}
             <input
               value={l.description}
               required
@@ -76,7 +87,7 @@ export function Editor({
             />
           </label>
           <label>
-            Quantity
+            {copy('Quantity')}{' '}
             <input
               type="number"
               inputMode="numeric"
@@ -88,7 +99,7 @@ export function Editor({
             />
           </label>
           <label>
-            Unit price · {doc.currency_code}
+            {copy('Unit price ·')} {doc.currency_code}
             <input
               inputMode={doc.currency_code === 'XTR' ? 'numeric' : 'decimal'}
               pattern={doc.currency_code === 'XTR' ? '[0-9]+' : '[0-9]+([.][0-9]{1,8})?'}
@@ -101,7 +112,7 @@ export function Editor({
           <button
             type="button"
             className="icon-button"
-            aria-label={'Remove line ' + (index + 1)}
+            aria-label={copy('Remove line ') + (index + 1)}
             disabled={lines.length === 1}
             onClick={() => setLines(lines.filter((a) => a.id !== l.id))}
           >
@@ -120,10 +131,10 @@ export function Editor({
         }
       >
         <Plus size={18} />
-        Add service or fee
+        {copy('Add service or fee')}
       </Button>
       <label>
-        Validity in minutes
+        {copy('Validity in minutes')}{' '}
         <input
           type="number"
           min="1"
@@ -135,41 +146,43 @@ export function Editor({
         />
       </label>
       <small>
-        Limited by estimate expiry and midnight UTC.{' '}
-        {doc.currency_code === 'XTR' ? 'Historical currency.' : 'Total must follow the policy rounding step.'}
+        {copy('Limited by estimate expiry and midnight UTC.')}{' '}
+        {doc.currency_code === 'XTR'
+          ? copy('Historical currency.')
+          : copy('Total must follow the policy rounding step.')}
       </small>
       <label>
-        Customer notes
+        {copy('Customer notes')}{' '}
         <textarea
           rows={3}
           maxLength={1500}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Scope, inclusions or timing"
+          placeholder={copy('Scope, inclusions or timing')}
         />
       </label>
       <label>
-        Internal notes · Owner only
+        {copy('Internal notes · Owner only')}{' '}
         <textarea
           rows={3}
           maxLength={1500}
           value={privateText}
           onChange={(e) => setPrivate(e.target.value)}
-          placeholder="Explain any change to the estimated total"
+          placeholder={copy('Explain any change to the estimated total')}
         />
       </label>
       {estimate?.id !== doc.estimate_id && (
         <p className="q-notice">
-          Saving will apply your prices against the latest estimate. Check the new costs first.
+          {copy('Saving will apply your prices against the latest estimate. Check the new costs first.')}
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{copy(error)}</p>}
       <div className="q-actions">
         <Button type="submit" disabled={busy || stale || !review.can_prepare}>
-          {busy ? 'Saving…' : 'Save draft'}
+          {busy ? copy('Saving…') : copy('Save draft')}
         </Button>
         <Button variant="ghost" disabled={busy} onClick={onCancel}>
-          {stale ? 'Discard edits and close' : 'Cancel'}
+          {stale ? copy('Discard edits and close') : copy('Cancel')}
         </Button>
       </div>
     </form>

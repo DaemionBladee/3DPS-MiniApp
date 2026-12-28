@@ -117,7 +117,7 @@ export async function runProofIntegration({page,ownerPage,customer,owner,origin,
   await page.getByRole('heading', { name: 'Pending analysis', exact: true }).waitFor()
   const unchanged = await (await owner.request.get(`${origin}/api/v1/design-projects/${designId}`)).json()
   assert(unchanged.state === 'approved' && unchanged.request.status === 'submitted' && unchanged.linked_print_request.status === 'submitted', 'Design and printing states remain independent.')
-  assert((await page.evaluate(() => Object.keys(localStorage))).length === 0)
+  assert((await page.evaluate(() => Object.keys(localStorage).filter(key => key !== '3dps.language' || localStorage.getItem(key) !== 'en'))).length === 0)
   console.log('PASS M05 4/4: approved-version lineage, private model attachment, independent print specifications/submission and pending analysis.')
   return printing.id
 }

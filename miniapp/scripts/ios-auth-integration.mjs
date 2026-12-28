@@ -49,7 +49,7 @@ export async function runOpaqueOriginIntegration({ browser, origin, installTeleg
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await page.getByRole('heading', { name: 'Sign-in required', exact: true }).waitFor()
     assert.equal((await customer.request.get(`${origin}/api/v1/auth/me`, { headers: opaque })).status(), 401)
-    assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0)
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key !== '3dps.language' || localStorage.getItem(key) !== 'en').length), 0)
     assert(observed.login > before.login && observed.csrfMutations >= before.csrfMutations + 3, 'TLS gateway must observe real null-origin login, draft creation and logout.')
     console.log('PASS opaque Origin 1/2: real null-origin HTTPS proof/CSRF/replay/logout checks and production React secure-cookie restoration without proof resubmission.')
   } finally { await customer.close() }

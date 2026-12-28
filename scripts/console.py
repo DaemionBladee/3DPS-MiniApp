@@ -33,7 +33,6 @@ COMMANDS = {
     "restart": "Restart simulation",
     "status": "Service status",
     "telegram": "Configure dedicated test bot and invitations",
-    "tunnel": "Launch Telegram test with a new temporary HTTPS URL",
     "funnel": "Enable stable Tailscale HTTPS, bot menu and reboot startup",
     "backup": "Encrypted local backup (stops services)",
     "restore": "Restore into fresh storage",
@@ -133,10 +132,8 @@ def validate(c):
         "Use comma-separated numeric Telegram IDs",
     )
     require(
-        c["host"] == "localhost"
-        or funnel_domain(c["host"])
-        or re.fullmatch(r"[a-z0-9-]+\.trycloudflare\.com", c["host"]),
-        "Invalid tunnel host",
+        c["host"] == "localhost" or funnel_domain(c["host"]),
+        "Expected localhost or a Tailscale Funnel hostname",
     )
     return c
 
@@ -653,7 +650,7 @@ def stop_stack(c):
     name = funnel_unit(c)
     if run(["systemctl", "--user", "list-units", "--all", "--no-legend", name]):
         run(["systemctl", "--user", "stop", name])
-    compose(c, "stop", "tunnel", "gateway", "bot", "api")
+    compose(c, "stop", "gateway", "bot", "api")
     name = unit(c)
     if run(["systemctl", "--user", "list-units", "--all", "--no-legend", name]):
         run(["systemctl", "--user", "stop", name])
@@ -769,37 +766,6 @@ def security(c):
     return worker
 
 
-def scan_tunnel(c):
-    spec = json.loads(compose(c, "config", "--format", "json"))
-    ref = spec["services"]["tunnel"]["image"]
-    require(
-        re.fullmatch(r"cloudflare/cloudflared@sha256:[a-f0-9]{64}", ref),
-        "Expected a pinned tunnel image",
-    )
-    run([*DOCKER, "pull", ref], show=True)
-    run(
-        [
-            "trivy",
-            "image",
-            "--image-src",
-            "docker",
-            "--scanners",
-            "vuln",
-            "--severity",
-            "HIGH,CRITICAL",
-            "--exit-code",
-            "1",
-            image(ref),
-        ],
-        env={
-            "PATH": os.environ["PATH"],
-            "HOME": os.environ["HOME"],
-            "DOCKER_HOST": DOCKER[1][7:],
-        },
-        show=True,
-    )
-
-
 def setup(c, funnel=None):
     if (HOME / c["project"] / "initialized").exists():
         require(
@@ -832,7 +798,7 @@ def setup(c, funnel=None):
         ],
         show=True,
     )
-    start(c, offer_tunnel=not funnel, funnel=funnel)
+    start(c, funnel=funnel)
 
 
 def wait_for(check, seconds, message):
@@ -863,12 +829,6 @@ def healthy(c):
         conn.close()
 
 
-def tunnel_host(c):
-    output = compose(c, "logs", "--no-color", "tunnel")
-    match = re.search(r"https://([a-z0-9-]+\.trycloudflare\.com)\s", output)
-    return match[1] if match else None
-
-
 def public_ready(c):
     conn = http.client.HTTPSConnection(validate(c)["host"], timeout=5)
     try:
@@ -883,21 +843,8 @@ def public_ready(c):
         conn.close()
 
 
-def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False):
-    if public:
-        require(
-            agree(
-                "Expose the test gateway through Cloudflare and update your test bot menu?"
-            ),
-            "Cancelled",
-        )
+def start(c, *, funnel=None, unattended=False):
     worker = security(c)
-    if offer_tunnel:
-        public = agree(
-            "Open a temporary public Cloudflare tunnel and update the dedicated Telegram test bot menu?"
-        )
-    if public:
-        scan_tunnel(c)
     shutdown = stop_stack if unattended else stop
     shutdown(c)
     try:
@@ -924,11 +871,6 @@ def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False)
             str(int(revision or 0) + (current != worker)),
         )
         c["host"] = funnel or "localhost"
-        if public:
-            compose(c, "up", "-d", "--force-recreate", "tunnel")
-            c["host"] = wait_for(
-                lambda: tunnel_host(c), 60, "Cloudflare did not issue a test URL."
-            )
         save(CONFIG, c)
         private(Path(env(c)["GATEWAY_DIR"]))
         compose(c, "up", "-d", "api", "gateway")
@@ -956,13 +898,6 @@ def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False)
                 verify_funnel(c, binding) == session,
                 "Funnel replaced before bot startup",
             )
-        elif public:
-            wait_for(
-                lambda: public_ready(c),
-                60,
-                "Temporary HTTPS gateway did not pass its health check.",
-            )
-        if public or funnel:
             compose(c, "up", "-d", "--force-recreate", "bot")
             wait_for(
                 lambda: (
@@ -980,12 +915,8 @@ def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False)
                 verify_funnel(c, binding) == session,
                 "Funnel replaced during menu update",
             )
-        if public or funnel:
-            require(
-                "bot" in running(c) and (bool(funnel) or "tunnel" in running(c)),
-                "Bot or tunnel exited. Check logs.",
-            )
-            if funnel and not unattended:
+            require("bot" in running(c), "Bot exited. Check logs.")
+            if not unattended:
                 enable_boot(c)
             print(
                 "Open /start in the test bot. Mini App URL: https://"
@@ -994,7 +925,7 @@ def start(c, public=False, offer_tunnel=False, *, funnel=None, unattended=False)
             )
         else:
             print(
-                "Private services ready. Use ./3dps tunnel for Telegram authentication."
+                "Private services ready. Use ./3dps funnel for Telegram authentication."
             )
     except BaseException:
         shutdown(c)
@@ -1207,7 +1138,7 @@ def restore_selected(c, encrypted):
             compose(new, "stop", "db")
     save(folder / "recovered.json", new)
     if agree(
-        "Verified isolated copy. Select it for the next setup? Review pending notifications before tunnel use."
+        "Verified isolated copy. Select it for the next setup? Review pending notifications before enabling Funnel."
     ):
         save(HOME / c["project"] / "previous.json", c)
         save(CONFIG, new)
@@ -1296,10 +1227,7 @@ def dispatch(action):
         if "gateway" in running(c):
             print("API and UI:", "ready" if healthy(c) else "not ready")
             if (
-                "tunnel" in running(c)
-                or run(
-                    ["systemctl", "--user", "is-active", funnel_unit(c)], check=False
-                )
+                run(["systemctl", "--user", "is-active", funnel_unit(c)], check=False)
                 == "active"
             ):
                 print("Telegram URL: https://" + c["host"] + "/app")
@@ -1312,12 +1240,11 @@ def dispatch(action):
         print("".join(ch for ch in output if ch.isprintable() or ch == "\n"))
     elif action == "security":
         security(c)
-        scan_tunnel(c)
     elif action == "stop":
         stop(c)
-    elif action in ("start", "restart", "tunnel"):
+    elif action in ("start", "restart"):
         doctor()
-        start(c, public=action == "tunnel")
+        start(c)
     elif action == "backup":
         backup(c)
     elif action == "restore":

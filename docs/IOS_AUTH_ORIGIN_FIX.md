@@ -67,7 +67,7 @@ must also avoid bodies, cookies, Authorization headers and signed launch materia
 ## CachyOS rebuild and real-device retest
 
 Use the dedicated test bot, development database and existing ignored `.env.local`.
-Keep the current Quick Tunnel running so its hostname does not change mid-test.
+Keep Tailscale Funnel running for the entire test.
 Set PUBLIC_BASE_URL to the exact HTTPS Mini App origin (scheme/host/optional port,
 no path), and keep the bot launch URL consistent. Keep Owner IDs server-side and
 all live/mock-auth gates disabled. Never print or paste the env file or token.
@@ -100,7 +100,7 @@ VITE_TELEGRAM_MOCK=false npm run dev
 
 If Vite rejects the tunnel hostname, add only that exact hostname using Vite's
 supported `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable when
-starting the test server; do not enable all hosts. If the tunnel is restarted,
+starting the test server; do not enable all hosts. If the Funnel hostname changes,
 update the exact PUBLIC_BASE_URL, API container environment and bot launch URL.
 If using the optional Compose bot service after a URL change, recreate it with
 `docker compose --env-file .env.local --profile bot up -d --no-deps --force-recreate bot`.
@@ -125,8 +125,8 @@ do not expose PostgreSQL or use a separate browser API origin/CORS workaround.
 Cloud tests send the reported headers through a real HTTP client and
 HTTPS/FastAPI/PostgreSQL, then verify production React restores the resulting
 secure cookie. Chromium controls its browser Origin header; these tests do not
-claim that browser routing reproduces WKWebView's opaque-origin behavior. They are not actual Telegram iOS/WKWebView or Cloudflare
-Quick Tunnel tests. Real-device verification above remains required.
+claim that browser routing reproduces WKWebView's opaque-origin behavior. They are not actual Telegram iOS/WKWebView or Tailscale
+Funnel tests. Real-device verification above remains required.
 
 Clients must retain the secure first-party cookie and execute API requests under
 the app's real origin. A genuinely cross-site/no-cors/navigation request or a
@@ -172,7 +172,7 @@ The M07 regression still performed actual slicing/provenance checks successfully
 An initial browser harness tried to override Chromium-controlled Origin through
 routing; an on-wire gateway counter showed that was not reliable. It was replaced
 with real opaque-header HTTP requests and browser cookie restoration, rather than
-claiming a simulated WKWebView had been verified. Real iOS/Cloudflare/CachyOS and
+claiming a simulated WKWebView had been verified. Real iOS/Tailscale/CachyOS and
 VPS/Caddy checks remain external. GitHub CI has not been triggered or checked;
 no commit, push, merge, publication or deployment was authorized for this fix.
 

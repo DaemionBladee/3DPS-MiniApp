@@ -57,7 +57,12 @@ export default defineConfig(({ mode }) => {
       proxy: { '/api': { target: url.origin, changeOrigin: false } },
     },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },
-    build: { sourcemap: false },
+    build: {
+      sourcemap: false,
+      rolldownOptions: {
+        output: { codeSplitting: { groups: [{ name: 'burmese', test: /i18n[\\/]my\.ts$/ }] } },
+      },
+    },
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],

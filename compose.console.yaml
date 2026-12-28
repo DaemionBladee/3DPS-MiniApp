@@ -57,12 +57,7 @@ services:
     networks: [backend, ingress]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-  tunnel:
-    image: cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
-    command: [tunnel, --no-autoupdate, --url, http://gateway:8080]
-    networks: [ingress]
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
+
 networks:
   database: {internal: true}
   backend: {internal: true}

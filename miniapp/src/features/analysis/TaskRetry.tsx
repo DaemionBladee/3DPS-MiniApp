@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '../../components/ui/Button'
@@ -15,6 +16,8 @@ export function TaskRetry({
   requestId: string
   refresh: () => Promise<unknown>
 }) {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const [opened, setOpened] = useState(false)
   const [reason, setReason] = useState('')
@@ -62,13 +65,13 @@ export function TaskRetry({
   if (!opened)
     return (
       <Button variant="secondary" onClick={() => setOpened(true)}>
-        Review simulation retry
+        {copy('Review simulation retry')}
       </Button>
     )
   return (
     <fieldset className="print-form" disabled={busy}>
-      <legend>Reschedule simulation only</legend>
-      <label htmlFor={`reason-${taskId}`}>Review reason</label>
+      <legend>{copy('Reschedule simulation only')}</legend>
+      <label htmlFor={`reason-${taskId}`}>{copy('Review reason')}</label>
       <textarea
         id={`reason-${taskId}`}
         minLength={8}
@@ -76,31 +79,31 @@ export function TaskRetry({
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />
-      <label htmlFor={`profile-${taskId}`}>Approved profile</label>
+      <label htmlFor={`profile-${taskId}`}>{copy('Approved profile')}</label>
       <select
         id={`profile-${taskId}`}
         value={profileId}
         onChange={(event) => setProfileId(event.target.value)}
       >
-        <option value="">Keep current profile</option>
+        <option value="">{copy('Keep current profile')}</option>
         {profiles.data?.map((p) => (
           <option value={p.id} key={p.id}>
-            {p.key} v{p.version} (uncalibrated)
+            {p.key} v{p.version} {copy('(uncalibrated)')}
           </option>
         ))}
       </select>
-      {profiles.isError && <p role="alert">Profiles unavailable.</p>}
-      {error && <p role="alert">{error}</p>}
+      {profiles.isError && <p role="alert">{copy('Profiles unavailable.')}</p>}
+      {error && <p role="alert">{copy(error)}</p>}
       <Button
         disabled={busy || reason.trim().length < 8}
         onClick={() => {
           void retry()
         }}
       >
-        Schedule simulation retry
+        {copy('Schedule simulation retry')}
       </Button>
       <Button variant="ghost" onClick={() => setOpened(false)}>
-        Cancel review
+        {copy('Cancel review')}
       </Button>
     </fieldset>
   )

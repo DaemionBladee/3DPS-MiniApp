@@ -1,3 +1,4 @@
+import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -10,6 +11,8 @@ import { useAuth } from '../auth/context'
 import { TaskRetry } from './TaskRetry'
 
 export function ProcessingQueue() {
+  const copy = useCopy()
+
   const { session } = useAuth()
   const [opened, setOpened] = useState(false)
   const [offset, setOffset] = useState(0)
@@ -25,11 +28,11 @@ export function ProcessingQueue() {
   if (session?.user.role !== 'owner') return null
   return (
     <Card>
-      <h2>Simulation processing queue</h2>
-      <p>Check model analysis and resolve failed tasks.</p>
+      <h2>{copy('Simulation processing queue')}</h2>
+      <p>{copy('Check model analysis and resolve failed tasks.')}</p>
       {!opened ? (
         <Button variant="secondary" onClick={() => setOpened(true)}>
-          Load processing queue
+          {copy('Load processing queue')}
         </Button>
       ) : query.isPending ? (
         <LoadingState />
@@ -42,16 +45,25 @@ export function ProcessingQueue() {
       ) : (
         <>
           {query.data.items.length === 0 && (
-            <EmptyState title="No analysis tasks" description="Submitted printing models will appear here." />
+            <EmptyState
+              title={copy('No analysis tasks')}
+              description={copy('Submitted printing models will appear here.')}
+            />
           )}
           {query.data.items.map((task) => (
             <div key={task.id} className="request-row">
               <p>
-                {task.state} · attempts {task.attempts}/{task.max_attempts}
+                {copy(task.state)} {copy('· attempts')} {task.attempts}/{task.max_attempts}
               </p>
-              {task.error_code && <p>Failure: {task.error_code.replaceAll('_', ' ')}</p>}
-              {task.special_requirements && <p>Special requirements — Owner review needed.</p>}
-              <Link to={`/owner/requests/${task.request_id}`}>Inspect analysis {task.id.slice(0, 8)}</Link>
+              {task.error_code && (
+                <p>
+                  {copy('Failure:')} {copy(task.error_code.replaceAll('_', ' '))}
+                </p>
+              )}
+              {task.special_requirements && <p>{copy('Special requirements — Owner review needed.')}</p>}
+              <Link to={`/owner/requests/${task.request_id}`}>
+                {copy('Inspect analysis')} {task.id.slice(0, 8)}
+              </Link>
               {['failed', 'succeeded'].includes(task.state) && (
                 <TaskRetry taskId={task.id} requestId={task.request_id} refresh={query.refetch} />
               )}
@@ -63,14 +75,14 @@ export function ProcessingQueue() {
               disabled={offset === 0}
               onClick={() => setOffset(Math.max(0, offset - 20))}
             >
-              Previous tasks
+              {copy('Previous tasks')}
             </Button>
             <Button
               variant="ghost"
               disabled={query.data.next_offset == null}
               onClick={() => setOffset(query.data.next_offset ?? offset)}
             >
-              Next tasks
+              {copy('Next tasks')}
             </Button>
             <Button
               variant="secondary"
@@ -78,7 +90,7 @@ export function ProcessingQueue() {
                 void query.refetch()
               }}
             >
-              Refresh queue
+              {copy('Refresh queue')}
             </Button>
           </div>
         </>

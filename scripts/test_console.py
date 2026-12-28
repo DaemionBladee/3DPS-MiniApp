@@ -403,7 +403,7 @@ class ConsoleTests(unittest.TestCase):
             ("ids", "12,-2"),
             ("project", "../db"),
             ("password", "test"),
-            ("host", "bad.trycloudflare.com.example"),
+            ("host", "print.lab.ts.net.example"),
         ]:
             with self.subTest(key=key), self.assertRaises(cli.Problem):
                 cli.validate(self.c | {key: value})
@@ -447,7 +447,7 @@ class ConsoleTests(unittest.TestCase):
         for name in ("db", "gateway"):
             self.assertEqual(services[name]["ports"][0]["host_ip"], "127.0.0.1")
         self.assertNotIn("docker.sock", str(services))
-        self.assertNotIn(self.c["token"], str(services["tunnel"]))
+        self.assertEqual(set(services), {"db", "api", "bot", "gateway"})
         self.assertTrue(
             config["volumes"]["development_db"]["name"].startswith(
                 self.c["project"] + "_"
@@ -461,10 +461,10 @@ class ConsoleTests(unittest.TestCase):
             patch.object(cli, "compose") as call,
         ):
             with self.assertRaises(cli.Problem):
-                cli.start(self.c, True)
+                cli.start(self.c, funnel="print.lab.ts.net")
             call.assert_not_called()
 
-    def test_tunnel_and_profile_reuse(self):
+    def test_private_start_reuses_profile_without_bot(self):
         worker = "sha256:" + "a" * 64
         with (
             patch.object(cli, "security", return_value=worker),
@@ -482,20 +482,33 @@ class ConsoleTests(unittest.TestCase):
             controller.assert_called_once_with(
                 self.c, "--seed-image", worker, "--profile-revision", "4"
             )
-            self.assertFalse(
-                any(
-                    "tunnel" in call.args or "bot" in call.args
-                    for call in compose.call_args_list
-                )
-            )
-        with patch.object(
-            cli, "compose", return_value="tunnel | https://one-two.trycloudflare.com |"
+            self.assertFalse(any("bot" in call.args for call in compose.call_args_list))
+
+    def test_security_checks_only_application_images(self):
+        cli.save(cli.CONFIG, self.c)
+        with (
+            patch.object(cli, "image", side_effect=lambda tag: tag) as image,
+            patch.object(cli, "run") as run,
         ):
-            self.assertEqual(cli.tunnel_host(self.c), "one-two.trycloudflare.com")
-        with patch.object(
-            cli, "compose", return_value="https://bad.trycloudflare.com.other |"
+            cli.dispatch("security")
+        project = self.c["project"]
+        self.assertCountEqual(
+            [call.args[0] for call in image.call_args_list],
+            [project + "-" + name for name in ("worker", "api", "db", "gateway")],
+        )
+        release, gateway = run.call_args_list
+        self.assertEqual(release.args[0], ["bash", "staging/release-check.sh"])
+        for variable, name in (
+            ("M06_TEST_WORKER_IMAGE", "worker"),
+            ("M14_API_IMAGE", "api"),
+            ("M14_DB_IMAGE", "db"),
         ):
-            self.assertIsNone(cli.tunnel_host(self.c))
+            self.assertEqual(release.kwargs["env"][variable], project + "-" + name)
+        self.assertEqual(gateway.args[0][:2], ["trivy", "image"])
+        self.assertEqual(
+            gateway.args[0][-5:],
+            ["--severity", "HIGH,CRITICAL", "--exit-code", "1", project + "-gateway"],
+        )
 
     def test_restore_files_are_private_even_with_permissive_umask(self):
         source = self.home / "a.tar"
@@ -542,27 +555,23 @@ class ConsoleTests(unittest.TestCase):
                     self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
             self.assertEqual(cli.read(cli.CONFIG), self.c)
 
-    def test_public_health_failure_stops_tunnel_before_bot(self):
+    def test_funnel_failure_stops_stack_before_bot(self):
         worker = "sha256:" + "1" * 64
         with (
             patch.object(cli, "agree", return_value=True),
             patch.object(cli, "security", return_value=worker),
             patch.object(cli, "stop") as stop,
-            patch.object(cli, "scan_tunnel"),
+            patch.object(cli, "publish_funnel", side_effect=cli.Problem("down")),
             patch.object(cli, "db"),
             patch.object(cli, "private"),
             patch.object(cli, "run"),
             patch.object(cli, "compose") as compose,
             patch.object(cli, "sql", return_value=""),
             patch.object(cli, "controller"),
-            patch.object(
-                cli,
-                "wait_for",
-                side_effect=["some-test.trycloudflare.com", True, cli.Problem("down")],
-            ),
+            patch.object(cli, "wait_for"),
         ):
             with self.assertRaisesRegex(cli.Problem, "down"):
-                cli.start(self.c, True)
+                cli.start(self.c, funnel="print.lab.ts.net")
             self.assertEqual(stop.call_count, 2)
             self.assertFalse(any("bot" in call.args for call in compose.call_args_list))
 
