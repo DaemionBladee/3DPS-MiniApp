@@ -127,20 +127,12 @@ test('production customer cookie response cannot open the Owner workspace', asyn
   await expect(page.getByRole('link', { name: 'Owner workspace' })).toHaveCount(0)
 })
 
-test('production server-provisioned Owner can navigate and sign out with CSRF', async ({ page }) => {
+test('production Owner has no sign-out control and loses access when the session expires', async ({ page }) => {
   await page.route('**/api/v1/owner/inventory**', route => route.fulfill({ json: { low_variants: 0 } }))
-  let logoutRequests = 0
-  let sessionChecks = 0
-  await page.route('**/api/v1/auth/me', route => {
-    sessionChecks += 1
-    return route.fulfill({ json: serverSession('owner') })
-  })
-  await page.route('**/api/v1/auth/logout', async route => {
-    expect(route.request().method()).toBe('POST')
-    expect(route.request().headers()['x-csrf-token']).toBe('fixture-csrf-token')
-    logoutRequests += 1
-    await route.fulfill({ status: 204 })
-  })
+  let expired = false
+  await page.route('**/api/v1/auth/me', route =>
+    expired ? route.fulfill({ status: 401, json: {} }) : route.fulfill({ json: serverSession('owner') }),
+  )
   await page.goto('http://127.0.0.1:4173/app')
   await expect(page.getByText('Server account')).toBeVisible()
   await expect(page).toHaveURL('http://127.0.0.1:4173/owner')
@@ -148,10 +140,12 @@ test('production server-provisioned Owner can navigate and sign out with CSRF', 
   await expect(page.getByRole('link', { name: '3D printing', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Your workshop, at a glance.' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Preview workspace' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Notifications' })).toBeVisible()
+  expired = true
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByRole('heading', { name: 'Open in Telegram' })).toBeVisible()
-  expect(logoutRequests).toBe(1)
-  expect(sessionChecks).toBe(1)
+  await expect(page.getByText('Server account')).toHaveCount(0)
 })
 
 test('mobile service links open the selected forms without accessing private records', async ({ page }) => {

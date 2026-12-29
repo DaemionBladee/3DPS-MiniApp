@@ -53,7 +53,16 @@ function resumeApp() {
 
 function SessionTestControls() {
   const auth = useAuth()
-  return <button onClick={auth.refreshSession}>Recheck test session</button>
+  return (
+    <>
+      <button onClick={auth.refreshSession}>Recheck test session</button>
+      {auth.session && (
+        <button disabled={auth.isLoggingOut} onClick={() => void auth.logout()}>
+          Revoke test session
+        </button>
+      )}
+    </>
+  )
 }
 
 function mount(path = '/app', strict = false) {
@@ -87,7 +96,7 @@ describe('real cookie authentication and role boundaries', () => {
     mount()
     expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     expect(screen.getByText('Test person')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(fetcher.mock.calls[0]?.[0]).toBe('/api/v1/auth/me')
     expect(screen.queryByRole('group', { name: 'Preview workspace' })).not.toBeInTheDocument()
@@ -164,7 +173,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetcher)
     const { client } = mount()
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke test session' }))
     expect(await screen.findByRole('heading', { name: 'Sign-in required' })).toBeInTheDocument()
     expect(screen.getByText(/Your session ended/)).toBeInTheDocument()
     expect(client.getQueryData(['private', 'test-records'])).toBeUndefined()
@@ -184,9 +193,9 @@ describe('real cookie authentication and role boundaries', () => {
         .mockRejectedValueOnce(new TypeError('internal network detail')),
     )
     mount()
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke test session' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the service')
-    expect(screen.getByRole('button', { name: 'Sign out' })).not.toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Revoke test session' })).not.toBeDisabled()
     expect(screen.getByRole('heading', { name: 'Services' })).toBeInTheDocument()
   })
 
@@ -198,7 +207,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(unauthorized())
     vi.stubGlobal('fetch', fetcher)
     const { client } = mount()
-    await screen.findByRole('button', { name: 'Sign out' })
+    await screen.findByRole('heading', { name: 'Services' })
     await act(async () => {
       await expect(apiRequest('/owner/auth-check')).rejects.toMatchObject({ status: 401 })
     })
@@ -229,7 +238,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(unauthorized())
     vi.stubGlobal('fetch', fetcher)
     const { client } = mount()
-    await screen.findByRole('button', { name: 'Sign out' })
+    await screen.findByRole('heading', { name: 'Services' })
     resumeApp()
     expect(await screen.findByRole('heading', { name: 'Open in Telegram' })).toBeInTheDocument()
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/v1/auth/me', '/api/v1/auth/me'])
@@ -264,7 +273,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount()
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke test session' }))
     await screen.findByRole('heading', { name: 'Sign-in required' })
     fireEvent.click(screen.getByRole('button', { name: 'Check sign-in again' }))
     await screen.findByText(/Your session ended/)
@@ -310,7 +319,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount()
-    await screen.findByRole('button', { name: 'Sign out' })
+    await screen.findByRole('heading', { name: 'Services' })
     resumeApp()
     await screen.findByRole('heading', { name: 'Sign-in required' })
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(0)

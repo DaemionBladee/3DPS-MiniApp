@@ -9,7 +9,6 @@ import {
   FileText,
   FolderClosed,
   House,
-  LogOut,
   Moon,
   Sun,
   X,
@@ -128,17 +127,6 @@ export function AppShell({ owner }: { owner: boolean }) {
               <span className="account-name" dir="auto">
                 {auth.session.user.display_name}
               </span>
-              <button
-                className="icon-button"
-                aria-label={copy('Sign out')}
-                title={copy('Sign out')}
-                disabled={auth.isLoggingOut}
-                onClick={() => {
-                  void auth.logout()
-                }}
-              >
-                <LogOut />
-              </button>
             </div>
           )}
         </div>

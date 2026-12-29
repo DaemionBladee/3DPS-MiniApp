@@ -19,7 +19,9 @@ For browser coverage run `npm run test:e2e` from `miniapp`. Before live use, ver
 The bot opens one Mini App. After sign-in, the server's verified role selects
 one set of routes and navigation. Owners land at `/owner` and customers at
 `/app`. Links to the other workspace return the user to their own home without
-mounting the requested page. Neither workspace has a role switcher.
+mounting the requested page. Neither workspace offers a role switcher or sign-out button. To change accounts,
+switch in Telegram and reopen the Mini App. The server verifies the new launch
+and the app clears cached private data when it rechecks the session.
 
 - At `/app`, tap **3D printing**, **Custom design** or **Design and Print** to open the form directly. Simulation notices appear on the forms and in **How it works**. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
 - **My projects** opens a separate tab at `/app#projects`. Choose Project drafts or Your design projects to retrieve that list in a sheet. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.

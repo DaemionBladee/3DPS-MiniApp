@@ -308,7 +308,13 @@ try {
   })
   assert(wrongCsrf.status() === 403, 'Correct Origin must not bypass session CSRF validation through HTTPS proxy.')
   assert((await page.evaluate(async () => (await fetch('/api/v1/auth/me')).status)) === 200, 'Failed CSRF must leave the session active.')
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(0)
+  // Revoke through the API, then resume the same WebView to check session invalidation.
+  const revoked = await customer.request.post(`${origin}/api/v1/auth/logout`, {
+    headers: { Origin: origin, 'X-CSRF-Token': currentCsrf },
+  })
+  assert.equal(revoked.status(), 204)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await page.getByRole('heading', { name: 'Sign-in required' }).waitFor()
   assert((await page.evaluate(async () => (await fetch('/api/v1/auth/me')).status)) === 401, 'Logged-out session must be unauthorized.')
   const replay = await customer.request.get(`${origin}/api/v1/auth/me`, { headers: { Cookie: `${cookieName}=${sessionCookie.value}` } })

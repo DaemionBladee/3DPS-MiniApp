@@ -67,6 +67,8 @@ for (const role of ['owner', 'customer']) {
     await expect(
       page.getByRole('heading', { name: role === 'owner' ? 'အလုပ်ရုံ အခြေအနေ' : 'ဝန်ဆောင်မှုများ' }),
     ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'ထွက်မည်', exact: true })).toHaveCount(0)
+    await expect(page.locator('.account button')).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
     for (const width of [320, 390, 768, 900, 1024, 1280]) {
       await page.setViewportSize({ width, height: 800 })
@@ -76,6 +78,7 @@ for (const role of ['owner', 'customer']) {
       ).toBeLessThanOrEqual(width)
     }
     await page.locator('.language-picker select').selectOption('en')
+    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
     await expect(
       page.getByRole('heading', { name: role === 'owner' ? /Your workshop/ : 'Services' }),
     ).toBeVisible()

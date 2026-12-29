@@ -38,7 +38,6 @@ export const burmese: Readonly<Record<string, string>> = {
   'Switch to dark theme': 'အမှောင်ပုံစံသို့ ပြောင်းမည်',
   'Switch to light theme': 'အလင်းပုံစံသို့ ပြောင်းမည်',
   Notifications: 'အသိပေးချက်များ',
-  'Sign out': 'ထွက်မည်',
   'Close guide': 'လမ်းညွှန် ပိတ်မည်',
   'Open support': 'အကူအညီ တောင်းမည်',
   'Simulation only. No live orders, payments or production.':
