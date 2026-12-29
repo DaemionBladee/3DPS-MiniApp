@@ -250,7 +250,8 @@ try {
   // M03: a production React mutation crosses the same HTTPS gateway and
   // commits actual projects/requests; no API interception or business mocks.
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('button', { name: 'Open project drafts' }).click()
+  await page.getByRole('link', { name: 'My projects', exact: true }).click()
+  await page.getByRole('button', { name: 'Project drafts' }).click()
   await page.getByText('Quick draft', { exact: true }).click()
   await page.getByLabel('Service', { exact: true }).selectOption('design_and_print')
   const businessNotes = `M03 browser draft ${randomUUID()}`
@@ -344,7 +345,8 @@ try {
   await expect(ownerPage.getByRole('link', { name: 'Customer workspace' })).toHaveCount(0)
   await expect(ownerPage.getByRole('button', { name: 'Create printing draft' })).toHaveCount(0)
   console.log('PASS 5/10: provisioned Owner stays in the workshop even through a customer deep link.')
-  await ownerPage.getByRole('button', { name: 'Load customer drafts' }).click()
+  await ownerPage.getByRole('link', { name: 'Queues', exact: true }).click()
+  await ownerPage.getByRole('button', { name: 'Customer drafts' }).click()
   const ownerRow = ownerPage.locator('.request-row').filter({ has: ownerPage.getByText(`${businessNotes} revised`, { exact: true }) })
   await ownerRow.getByText('Cancel this draft', { exact: true }).click()
   await ownerRow.getByLabel('Cancellation reason').fill('M03 browser review complete')
@@ -425,7 +427,8 @@ try {
   console.log('PASS 9/10: cross-customer file/intake/task denial and authenticated private download through HTTPS.')
 
   await ownerPage.goto(`${origin}/owner`)
-  await ownerPage.getByRole('button', { name: 'Load submitted printing requests', exact: true }).click()
+  await ownerPage.getByRole('link', { name: 'Queues', exact: true }).click()
+  await ownerPage.getByRole('button', { name: 'Submitted printing requests', exact: true }).click()
   await ownerPage.getByRole('link', { name: `Inspect printing request ${printingId.slice(0, 8)}`, exact: true }).click()
   await ownerPage.getByRole('heading', { name: 'Printing request submitted', exact: true }).waitFor()
   await expect(ownerPage.getByText('Owner review: keep the visible face clean.', { exact: true })).toBeVisible()

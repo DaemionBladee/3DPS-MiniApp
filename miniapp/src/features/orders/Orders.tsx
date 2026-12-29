@@ -1,3 +1,4 @@
+import { useListLimit } from '../../components/layout/useListLimit'
 import { useCopy } from '../../i18n/language'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -43,18 +44,19 @@ function List({ owner, session }: Props) {
 
   const priority = owner ? 'payment_under_review' : 'awaiting_payment'
   const [filter, setFilter] = useState('')
+  const limit = useListLimit('orders')
   const [offset, setOffset] = useState(0)
-  const params = new URLSearchParams({ offset: String(offset) })
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
   if (filter) params.set('status', filter)
   const query = useQuery({
-    queryKey: ['orders', session.user.id, owner, filter, offset],
+    queryKey: ['orders', session.user.id, owner, filter, offset, limit],
     queryFn: ({ signal }) =>
       apiRequest<components['schemas']['Orders']>(`${base(owner)}?${params.toString()}`, { signal }),
     staleTime: 0,
   })
   const data = query.data
   return (
-    <section className="quotes q-stack orders">
+    <section className="tab-list quotes q-stack orders">
       <header className="order-list-title">
         <div className="eyebrow">
           {owner ? copy('Workshop') : copy('My studio')} {copy('· Simulation')}
@@ -156,10 +158,14 @@ function List({ owner, session }: Props) {
         )}
         {(offset > 0 || data?.more) && (
           <footer className="q-between">
-            <Button variant="secondary" disabled={!offset} onClick={() => setOffset(offset - 20)}>
+            <Button
+              variant="secondary"
+              disabled={!offset}
+              onClick={() => setOffset(Math.max(0, offset - limit))}
+            >
               {copy('Previous')}
             </Button>
-            <Button disabled={!data?.more} onClick={() => setOffset(offset + 20)}>
+            <Button disabled={!data?.more} onClick={() => setOffset(offset + limit)}>
               {copy('Next')}
             </Button>
           </footer>
@@ -259,7 +265,7 @@ function Detail({ id, owner, session }: Props & { id: string }) {
     setSheet(null)
     await cache.invalidateQueries({ queryKey: ['orders'] })
     await cache.invalidateQueries({ queryKey: ['quotations'] })
-    window.scrollTo(0, 0)
+    document.getElementById('main-content')?.scrollTo?.(0, 0)
   }
   return (
     <section className="quotes orders q-stack">

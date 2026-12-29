@@ -9,11 +9,11 @@ import { apiRequest } from '../../lib/api/client'
 import type { components } from '../../lib/api/schema'
 import { useAuth } from '../auth/context'
 
-export function OwnerPrintingQueue() {
+export function OwnerPrintingQueue({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const copy = useCopy()
 
   const { session } = useAuth()
-  const [opened, setOpened] = useState(false)
+  const [opened, setOpened] = useState(initiallyOpen)
   const [offset, setOffset] = useState(0)
   const query = useQuery({
     queryKey: ['submitted-printing', session?.user.id, offset],

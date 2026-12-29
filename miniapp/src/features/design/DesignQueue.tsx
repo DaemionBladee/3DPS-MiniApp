@@ -10,11 +10,17 @@ import { apiRequest } from '../../lib/api/client'
 import { useAuth } from '../auth/context'
 import type { components } from '../../lib/api/schema'
 
-export function DesignQueue({ owner = false }: { owner?: boolean }) {
+export function DesignQueue({
+  owner = false,
+  initiallyOpen = false,
+}: {
+  owner?: boolean
+  initiallyOpen?: boolean
+}) {
   const copy = useCopy()
 
   const { session } = useAuth(),
-    [opened, setOpened] = useState(false),
+    [opened, setOpened] = useState(initiallyOpen),
     [offset, setOffset] = useState(0)
   const query = useQuery({
     queryKey: ['design-projects', session?.user.id, offset],

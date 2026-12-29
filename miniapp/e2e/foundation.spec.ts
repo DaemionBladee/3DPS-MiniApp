@@ -28,9 +28,6 @@ for (const viewport of [
     await page.goto('http://127.0.0.1:5173/owner')
     await expect(page).toHaveURL(/\/owner$/)
     await expect(page.getByRole('heading', { name: 'Your workshop, at a glance.' })).toBeVisible()
-    for (const name of ['Submitted printing requests', 'Design review workspace', 'Simulation processing queue', 'Customer drafts', 'Simulation pricing configuration']) {
-      await expect(page.getByRole('heading', { name })).toBeVisible()
-    }
     expect(await page.locator('.owner-intro > div').evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(140)
     await page.getByRole('button', { name: 'Switch to dark theme' }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -38,6 +35,14 @@ for (const viewport of [
     await page.getByRole('button', { name: 'Switch to light theme' }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expect(page.getByRole('link', { name: 'My projects' })).toHaveCount(0)
+    await page.getByRole('navigation').getByRole('link', {name:'Queues'}).click()
+    await expect(page.getByRole('heading', {name: 'Work queues'})).toBeVisible()
+    await expect(page.locator('.owner-intro')).toBeHidden()
+    for (const name of ['Submitted printing requests', 'Design review workspace', 'Simulation processing queue', 'Customer drafts', 'Simulation pricing configuration']) {
+      await expect(page.getByRole('heading', { name })).toBeVisible()
+    }
+    await page.goBack()
+    await expect(page).toHaveURL(/\/owner$/)
     await page.goBack()
     await expect(page).toHaveURL(/\/app$/)
     expect(errors).toEqual([])
@@ -54,6 +59,7 @@ test('connection loading, error and retry states are real transport states', asy
   })
   await page.goto('http://127.0.0.1:5173/app')
   // The workspace can still be loading and announce its own status during retry.
+  await page.getByRole('button', { name: 'How it works' }).click()
   const connection = page.locator('footer.connection-card')
   await connection.getByRole('button', { name: 'Check connection' }).click()
   await expect(connection.getByRole('alert')).toContainText('Service not connected')
@@ -121,6 +127,7 @@ test('production customer cookie response cannot open the Owner workspace', asyn
 })
 
 test('production server-provisioned Owner can navigate and sign out with CSRF', async ({ page }) => {
+  await page.route('**/api/v1/owner/inventory**', route => route.fulfill({ json: { low_variants: 0 } }))
   let logoutRequests = 0
   let sessionChecks = 0
   await page.route('**/api/v1/auth/me', route => {

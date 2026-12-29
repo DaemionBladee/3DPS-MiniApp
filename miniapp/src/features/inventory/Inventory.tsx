@@ -1,3 +1,4 @@
+import { useListLimit } from '../../components/layout/useListLimit'
 import { useCopy } from '../../i18n/language'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
@@ -34,7 +35,7 @@ import {
 import StockDialog from './StockDialog'
 import './inventory.css'
 
-const size = 12
+const detailSize = 12
 type Props = { user: string; open: (edit: Edit) => void }
 function Totals({ row }: { row: Pick<Row, 'on_hand' | 'reserved'> }) {
   const copy = useCopy()
@@ -61,7 +62,17 @@ function Totals({ row }: { row: Pick<Row, 'on_hand' | 'reserved'> }) {
     </div>
   )
 }
-function Pager({ offset, more, set }: { offset: number; more: boolean; set: (n: number) => void }) {
+function Pager({
+  offset,
+  more,
+  set,
+  size = detailSize,
+}: {
+  size?: number
+  offset: number
+  more: boolean
+  set: (n: number) => void
+}) {
   const copy = useCopy()
 
   if (!offset && !more) return null
@@ -71,7 +82,7 @@ function Pager({ offset, more, set }: { offset: number; more: boolean; set: (n: 
         {copy('Previous')}
       </Button>
       <span>
-        {copy('Page')} {offset / size + 1}
+        {copy('Page')} {Math.floor(offset / size) + 1}
       </span>
       <Button variant="secondary" disabled={!more} onClick={() => set(offset + size)}>
         {copy('Next')}
@@ -103,6 +114,7 @@ function Overview({ user, open }: Props) {
   const [low, setLow] = useState(initial.get('low') === 'true')
   const [input, setInput] = useState(initial.get('search')?.slice(0, 80) ?? '')
   const [search, setSearch] = useState(input)
+  const limit = useListLimit('stock')
   const [offset, setOffset] = useState(() =>
     Math.min(10000, Math.max(0, parseInt(initial.get('offset') ?? '0', 10) || 0)),
   )
@@ -117,9 +129,9 @@ function Overview({ user, open }: Props) {
   }, [input, search])
   const params = new URLSearchParams({ search, low: String(low), offset: String(offset) })
   const query = useQuery({
-    queryKey: ['stock', user, search, low, offset],
+    queryKey: ['stock', user, search, low, offset, limit],
     queryFn: ({ signal }) =>
-      apiRequest<Schema['StockPage']>(`${base}?limit=${size}&${params.toString()}`, { signal }),
+      apiRequest<Schema['StockPage']>(`${base}?limit=${limit}&${params.toString()}`, { signal }),
     placeholderData: keepPreviousData,
     staleTime: 0,
     refetchInterval: 30000,
@@ -151,7 +163,8 @@ function Overview({ user, open }: Props) {
             <input
               type="search"
               aria-label={copy('Find spools')}
-              placeholder={copy('Search label, material, brand or shelf')}
+              placeholder={copy('Search')}
+              title={copy('Search label, material, brand or shelf')}
               maxLength={80}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -229,7 +242,7 @@ function Overview({ user, open }: Props) {
             ))}
           </div>
         )}
-        {data && <Pager offset={offset} more={data.total > offset + size} set={setOffset} />}
+        {data && <Pager size={limit} offset={offset} more={data.total > offset + limit} set={setOffset} />}
       </section>
     </>
   )
@@ -245,7 +258,7 @@ function Detail({ id, user, open }: Props & { id: string }) {
     queryKey: ['stock', user, id, offset, active],
     queryFn: ({ signal }) =>
       apiRequest<Spool>(
-        `${base}/spools/${encodeURIComponent(id)}?limit=${size}&offset=${offset}&allocation_offset=${active}`,
+        `${base}/spools/${encodeURIComponent(id)}?limit=${detailSize}&offset=${offset}&allocation_offset=${active}`,
         { signal },
       ),
     staleTime: 0,
@@ -439,7 +452,7 @@ export default function Inventory() {
     },
   }
   return (
-    <section className="stock stock-stack">
+    <section className={spoolId ? 'stock stock-stack' : 'stock stock-stack tab-list'}>
       {notice && (
         <div className="stock-notice stock-flex" role="status">
           {copy(notice)}

@@ -10,7 +10,7 @@ Burmese is the default. Choose **မြန်မာ** or **English** in the head
 
 Use `useCopy()` with the English UI label and add its Burmese translation to `miniapp/src/i18n/my.ts`. Keep option values, request bodies, IDs, customer notes, filenames, bank details and merchant-entered content unchanged. Unknown server labels fall back to the original text. The selector applies to the Mini App, not messages sent by the Telegram bot.
 
-The print and design forms show the path from a private draft to review. The first screen creates a draft only. In the signed-in workspace, open **How it works** for guidance, support and connection checks. In development preview the connection check remains in the dashboard footer.
+The print and design forms show the path from a private draft to review. The first screen creates a draft only. Open **How it works** for expandable guidance and the connection check in either workspace. Signed-in users can also open support there.
 
 For browser coverage run `npm run test:e2e` from `miniapp`. Before live use, verify terms with a Burmese-speaking print operator, test Burmese and English keyboard entry in Telegram on iOS and Android, and confirm that changing language leaves an in-progress order unchanged.
 
@@ -22,13 +22,13 @@ one set of routes and navigation. Owners land at `/owner` and customers at
 mounting the requested page. Neither workspace has a role switcher.
 
 - At `/app`, select **Start a project** or choose a service directly. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
-- **My projects** jumps to the draft and design lists. Open a list to retrieve private records. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
+- **My projects** opens a separate tab at `/app#projects`. Choose Project drafts or Your design projects to retrieve that list in a sheet. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
 - **Production & delivery** opens `/owner/work` and `/owner/work/:orderId`. Customers see [progress, pickup or shipping instructions and authorized files](PRODUCTION.md) in their own order details.
 - **Print schedule** opens the owner queue at `/owner/production`. Use `?view=calendar` for reserved time, `/owner/printers` for shifts and `/owner/jobs/:orderId` for review and history. Customers see only their own scheduling progress and planned time in Orders. See [scheduling](SCHEDULING.md).
-- At `/owner`, **Queues** leads to submitted prints, design reviews, processing, customer drafts and simulation pricing. **How it works** gives role-specific guidance. Future operational modules stay off the dashboard until available.
+- At `/owner`, **Queues** opens a separate tab at `/owner#projects` with individual sheets for submitted prints, design reviews, processing, customer drafts and simulation pricing. **How it works** gives role-specific guidance. Future operational modules stay off the dashboard until available.
 - **Stock** opens [owner inventory](INVENTORY.md) with low-stock filters, reviewed receipts, counts, reservations and usage. The customer shell has no inventory route.
 - **Orders** opens the [stage workflow](STAGE_PAYMENTS.md) at `/app/orders` or `/owner/orders`. Each detail page links back to its exact quotation. Only customers initiate checkout. Only owners verify or refund.
-- The header moves navigation to a bottom bar on narrow screens. Printing and design forms keep save status and the next action above it. Design review links jump to scope, proofs and the linked print stage when applicable.
+- The header moves navigation to a bottom bar on narrow screens. Each primary tab starts at the top of its own view. Quotes, Orders and Stock request smaller pages on short screens and keep Previous and Next beside the results. Compact quote filters include a status selector with counts. Long forms, records and oversized content can still scroll within the available space. Closing a project sheet preserves unsaved input in memory while the dashboard is mounted. Printing and design forms keep save status and the next action above it. Design review links jump to scope, proofs and the linked print stage when applicable.
 - In development preview, the service picker and first-step forms are available without a session. Saving, private data and owner tools require authentication. The production browser gate still requires Telegram or a verified session.
 - Studio artwork, Manrope and Noto Sans Myanmar are served locally from `miniapp/public/studio` with font licenses.
 

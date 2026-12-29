@@ -9,6 +9,7 @@ import { TelegramProvider } from './integrations/telegram/TelegramProvider'
 import { AuthProvider } from './features/auth/AuthProvider'
 import './styles.css'
 import './studio.css'
+import './tabs.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing application root')

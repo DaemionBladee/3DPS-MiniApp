@@ -351,7 +351,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
       close()
       notify(success[body.action])
       await cache.invalidateQueries({ queryKey: ['quotations'] })
-      window.scrollTo(0, 0)
+      document.getElementById('main-content')?.scrollTo?.(0, 0)
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
         setInteraction((active) => active && { ...active, conflict: true })

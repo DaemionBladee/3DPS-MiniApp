@@ -1,10 +1,11 @@
 import { useCopy } from '../i18n/language'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, ArrowRight, FolderOpen, Plus, X, ShieldCheck } from 'lucide-react'
+import { ChevronRight, ArrowRight, PenTool, FolderOpen, Plus, X, ShieldCheck } from 'lucide-react'
 import { DesignQueue } from '../features/design/DesignQueue'
 import { useAuth } from '../features/auth/context'
 import { RequestWorkspace } from '../features/requests/RequestWorkspace'
+import { WorkspaceTile } from '../components/ui/WorkspaceTile'
 import { Button } from '../components/ui/Button'
 
 const services = [
@@ -31,7 +32,7 @@ const services = [
   },
 ]
 
-export default function CustomerDashboard() {
+export default function CustomerDashboard({ projects }: { projects: boolean }) {
   const copy = useCopy()
 
   const { session } = useAuth()
@@ -39,7 +40,7 @@ export default function CustomerDashboard() {
   const start = () => picker.current?.showModal()
   return (
     <div className="dashboard">
-      <section className="hero" aria-labelledby="customer-title">
+      <section hidden={projects} className="hero" aria-labelledby="customer-title">
         <img className="hero-art" alt="" src="/studio/studio.webp" fetchPriority="high" />
         <div className="hero-copy">
           <p className="mode">
@@ -57,7 +58,7 @@ export default function CustomerDashboard() {
           </Button>
         </div>
       </section>
-      <section aria-labelledby="services-title">
+      <section hidden={projects} aria-labelledby="services-title">
         <div className="section-heading">
           <h2 id="services-title">{copy('Choose a service')}</h2>
         </div>
@@ -74,22 +75,32 @@ export default function CustomerDashboard() {
           ))}
         </div>
       </section>
-      <section id="projects" tabIndex={-1} aria-labelledby="projects-title">
+      <section hidden={!projects} id="projects" tabIndex={-1} aria-labelledby="projects-title">
         <div className="section-heading">
-          <h2 id="projects-title">{copy('My projects')}</h2>
+          <h1 id="projects-title">{copy('My projects')}</h1>
           <span className="private">
             <ShieldCheck size={16} /> {copy('Private')}
           </span>
         </div>
         {session ? (
           <div className="project-grid">
-            <div className="card">
-              <h2>
-                <FolderOpen /> {copy('Project drafts')}
-              </h2>
-              <RequestWorkspace />
-            </div>
-            <DesignQueue />
+            <WorkspaceTile
+              title="Project drafts"
+              description="Resume a draft or check a submitted request."
+              icon={FolderOpen}
+            >
+              <div className="card">
+                <h2>{copy('Project drafts')}</h2>
+                <RequestWorkspace initiallyOpen />
+              </div>
+            </WorkspaceTile>
+            <WorkspaceTile
+              title="Your design projects"
+              description="Review briefs, scope proposals and design proofs."
+              icon={PenTool}
+            >
+              <DesignQueue initiallyOpen />
+            </WorkspaceTile>
           </div>
         ) : (
           <div className="card preview-projects">

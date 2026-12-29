@@ -5,6 +5,8 @@ import { base, type Schema } from '../features/inventory/stock'
 import { apiRequest } from '../lib/api/client'
 import {
   ChartColumn,
+  Boxes,
+  FileText,
   MessagesSquare,
   CalendarDays,
   AlertTriangle,
@@ -21,6 +23,7 @@ import { DesignQueue } from '../features/design/DesignQueue'
 import { OwnerPrintingQueue } from '../features/printing/OwnerPrintingQueue'
 import { useAuth } from '../features/auth/context'
 import { RequestWorkspace } from '../features/requests/RequestWorkspace'
+import { WorkspaceTile } from '../components/ui/WorkspaceTile'
 import { Card } from '../components/ui/Card'
 
 function CustomerDrafts() {
@@ -28,29 +31,62 @@ function CustomerDrafts() {
   return (
     <Card>
       <h2>{copy('Customer drafts')}</h2>
-      <RequestWorkspace owner />
+      <RequestWorkspace initiallyOpen owner />
     </Card>
   )
 }
+
+const operations = [
+  {
+    title: 'Print schedule',
+    Icon: CalendarDays,
+    to: '/owner/production',
+    description: 'Review paid orders, assign printers and manage shifts.',
+  },
+  {
+    title: 'Production & delivery',
+    Icon: Layers3,
+    to: '/owner/work',
+    description: 'Run print jobs, check quality and release orders.',
+  },
+  {
+    title: 'Support',
+    Icon: MessagesSquare,
+    to: '/owner/support',
+    description: 'Reply to customer questions.',
+  },
+  {
+    title: 'Reports',
+    Icon: ChartColumn,
+    to: '/owner/reports',
+    description: 'Review receipts, refunds and material costs.',
+  },
+]
+const preview = [
+  { title: 'Work queues', Icon: ClipboardList, to: '/owner#projects', description: '' },
+  { title: 'Quotes', Icon: FileText, to: '/owner/quotations', description: '' },
+  { title: 'Orders', Icon: Layers3, to: '/owner/orders', description: '' },
+  { title: 'Stock', Icon: Boxes, to: '/owner/inventory', description: '' },
+]
 
 const tools = [
   {
     title: 'Submitted printing requests',
     Icon: Layers3,
     copy: 'Inspect specifications, files and special requirements.',
-    view: <OwnerPrintingQueue />,
+    view: <OwnerPrintingQueue initiallyOpen />,
   },
   {
     title: 'Design review workspace',
     Icon: FilePenLine,
     copy: 'Agree on scope, share proofs and review feedback.',
-    view: <DesignQueue owner />,
+    view: <DesignQueue initiallyOpen owner />,
   },
   {
     title: 'Simulation processing queue',
     Icon: ScanLine,
     copy: 'Check model analysis and resolve failed tasks.',
-    view: <ProcessingQueue />,
+    view: <ProcessingQueue initiallyOpen />,
   },
   {
     title: 'Customer drafts',
@@ -62,11 +98,11 @@ const tools = [
     title: 'Simulation pricing configuration',
     Icon: Settings2,
     copy: 'Set cost policies, materials and capacity for test estimates.',
-    view: <OwnerPricingWorkspace />,
+    view: <OwnerPricingWorkspace initiallyOpen />,
   },
 ]
 
-export default function OwnerDashboard() {
+export default function OwnerDashboard({ queues }: { queues: boolean }) {
   const copy = useCopy()
 
   const { session } = useAuth()
@@ -80,7 +116,7 @@ export default function OwnerDashboard() {
   const low = stock.data?.low_variants ?? 0
   return (
     <div className="dashboard owner">
-      <section className="owner-intro" aria-labelledby="owner-title">
+      <section hidden={queues} className="owner-intro" aria-labelledby="owner-title">
         <div>
           <p className="mode">
             <span />
@@ -95,58 +131,28 @@ export default function OwnerDashboard() {
         </div>
         <img src="/studio/layers.webp" alt="" />
       </section>
-      {session && (
+      {!queues && (
         <section>
           <div className="section-heading">
             <h2>{copy('Operations')}</h2>
           </div>
           <div className="desk-shortcuts">
-            <Link className="schedule-shortcut" to="/owner/production">
-              <span className="tile">
-                <CalendarDays />
-              </span>
-              <span>
-                <strong>{copy('Print schedule')}</strong>
-                <small>{copy('Review paid orders, assign printers and manage shifts.')}</small>
-              </span>
-              <ChevronRight size={20} />
-            </Link>
-
-            <Link className="schedule-shortcut" to="/owner/work">
-              <span className="tile">
-                <Layers3 />
-              </span>
-              <span>
-                <strong>{copy('Production & delivery')}</strong>
-                <small>{copy('Run print jobs, check quality and release orders.')}</small>
-              </span>
-              <ChevronRight size={20} />
-            </Link>
-
-            <Link className="schedule-shortcut" to="/owner/support">
-              <span className="tile">
-                <MessagesSquare />
-              </span>
-              <span>
-                <strong>{copy('Support')}</strong>
-                <small>{copy('Reply to customer questions.')}</small>
-              </span>
-              <ChevronRight size={20} />
-            </Link>
-            <Link className="schedule-shortcut" to="/owner/reports">
-              <span className="tile">
-                <ChartColumn />
-              </span>
-              <span>
-                <strong>{copy('Reports')}</strong>
-                <small>{copy('Review receipts, refunds and material costs.')}</small>
-              </span>
-              <ChevronRight size={20} />
-            </Link>
+            {(session ? operations : preview).map(({ title, Icon, to, description }) => (
+              <Link className="schedule-shortcut" key={to} to={to}>
+                <span className="tile">
+                  <Icon />
+                </span>
+                <span>
+                  <strong>{copy(title)}</strong>
+                  {description && <small>{copy(description)}</small>}
+                </span>
+                <ChevronRight size={20} />
+              </Link>
+            ))}
           </div>
         </section>
       )}
-      {low > 0 && (
+      {!queues && low > 0 && (
         <Link className="stock-warning" to={base + '?low=true'}>
           <AlertTriangle size={19} />
           <span>
@@ -156,25 +162,23 @@ export default function OwnerDashboard() {
           <ChevronRight size={18} />
         </Link>
       )}
-      <section id="projects" tabIndex={-1} aria-label={copy('Workshop tools')}>
+      <section hidden={!queues} id="projects" tabIndex={-1} aria-label={copy('Workshop tools')}>
         <div className="section-heading">
-          <h2>{copy('Work queues')}</h2>
+          <h1>{copy('Work queues')}</h1>
         </div>
         <div className="queue-grid">
           {tools.map(({ title, Icon, copy: description, view }) => (
-            <div className="queue" key={title}>
-              <span className="tile">
-                <Icon />
-              </span>
+            <WorkspaceTile key={title} icon={Icon} title={title} description={description}>
               {session ? (
                 view
               ) : (
                 <Card>
                   <h2>{copy(title)}</h2>
                   <p>{copy(description)}</p>
+                  <p className="info">{copy('Sign in as an owner in Telegram to access private records.')}</p>
                 </Card>
               )}
-            </div>
+            </WorkspaceTile>
           ))}
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { useListLimit } from '../../components/layout/useListLimit'
 import { useCopy } from '../../i18n/language'
 import { Status } from './Status'
 import { useQuery } from '@tanstack/react-query'
@@ -56,6 +57,7 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
   const [term, setTerm] = useState('')
   const [stage, setStage] = useState('')
   const [sort, setSort] = useState('priority')
+  const limit = useListLimit('quotes')
   const [offset, setOffset] = useState(0)
   const base = owner ? '/owner/quotations' : '/app/quotations'
   useEffect(() => {
@@ -65,7 +67,14 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
     }, 300)
     return () => clearTimeout(timer)
   }, [search])
-  const params = new URLSearchParams({ status, stage, sort, offset: String(offset), search: term }).toString()
+  const params = new URLSearchParams({
+    status,
+    stage,
+    sort,
+    limit: String(limit),
+    offset: String(offset),
+    search: term,
+  }).toString()
   const query = useQuery({
     queryKey: ['quotations', userId, base, params],
     queryFn: ({ signal }) =>
@@ -103,7 +112,7 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
     setOffset(0)
   }
   return (
-    <section className="quotes q-stack">
+    <section className="tab-list quotes q-stack">
       <header>
         <div className="eyebrow">
           {owner ? copy('Workshop') : copy('My studio')} {copy('· Simulation')}
@@ -124,7 +133,8 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
             <input
               type="search"
               aria-label={copy('Search quotations')}
-              placeholder={owner ? copy('Customer, project or ID') : copy('Search project or number')}
+              placeholder={copy('Search')}
+              title={owner ? copy('Customer, project or ID') : copy('Search project or number')}
               maxLength={80}
               value={search}
               onChange={(e) => setSearch(e.target.value.replace(/[\\/]/g, ' '))}
@@ -153,6 +163,21 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
             <option value="priority">{copy('Priority first')}</option>
             <option value="recent">{copy('Newest first')}</option>
             <option value="expiry">{copy('Expiring first')}</option>
+          </select>
+          <select
+            className="q-status-filter"
+            aria-label={copy('Quotation status')}
+            value={status}
+            onChange={(e) => select(e.target.value)}
+          >
+            <option value="">
+              {copy('All')} ({data ? total : '–'})
+            </option>
+            {tabs.map((k) => (
+              <option key={k} value={k}>
+                {copy(names[k])} ({data ? (counts[k] ?? 0) : '–'})
+              </option>
+            ))}
           </select>
         </div>
         <div className="q-tabs" role="group" aria-label={copy('Quotation status')}>
@@ -214,10 +239,14 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
         )}
         {(offset > 0 || data?.more) && (
           <footer className="q-between">
-            <Button variant="secondary" disabled={!offset} onClick={() => setOffset(offset - 20)}>
+            <Button
+              variant="secondary"
+              disabled={!offset}
+              onClick={() => setOffset(Math.max(0, offset - limit))}
+            >
               <ArrowLeft size={17} /> {copy('Previous')}
             </Button>
-            <Button variant="secondary" disabled={!data?.more} onClick={() => setOffset(offset + 20)}>
+            <Button variant="secondary" disabled={!data?.more} onClick={() => setOffset(offset + limit)}>
               {copy('Next')} <ArrowRight size={17} />
             </Button>
           </footer>

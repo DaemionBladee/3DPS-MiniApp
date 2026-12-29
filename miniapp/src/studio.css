@@ -275,7 +275,6 @@
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -514,9 +513,4 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   line-height: 1.8;
-}
-@media (max-width: 460px) {
-  :lang(my) .quotes .q-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

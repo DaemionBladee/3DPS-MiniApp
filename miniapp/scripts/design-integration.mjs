@@ -21,7 +21,8 @@ export async function runDesignIntegration({ page, ownerPage, origin }) {
   await page.getByRole('button', { name: '2. References', exact: true }).click()
   const referenceUpload = page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('/design/files?'))
   await page.getByLabel('Choose a private reference').setInputFiles({ name: 'reference.txt', mimeType: 'text/plain', buffer: Buffer.from('M05 synthetic drawing notes: rounded edges.\n') })
-  assert((await referenceUpload).status() === 201, 'Reference upload must use real private storage.')
+  const reference = await referenceUpload
+  assert.equal(reference.status(), 201, 'Reference upload must use real private storage. HTTP ' + reference.status())
   await page.reload()
   await page.getByRole('heading', { name: 'Your design draft', exact: true }).waitFor()
   await expect(page.getByLabel('Project description', { exact: true })).toHaveValue(description)
@@ -33,7 +34,8 @@ export async function runDesignIntegration({ page, ownerPage, origin }) {
   console.log('PASS M05 1/4: persisted combined design brief, private reference upload, autosave and reload without STL/print items.')
 
   await ownerPage.goto(`${origin}/owner`)
-  await ownerPage.getByRole('button', { name: 'Load design reviews', exact: true }).click()
+  await ownerPage.getByRole('link', { name: 'Queues', exact: true }).click()
+  await ownerPage.getByRole('button', { name: 'Design review workspace', exact: true }).click()
   await ownerPage.getByRole('link', { name: `Open design ${designId.slice(0,8)}`, exact: true }).click()
   await ownerPage.getByLabel('Agreed deliverables proposal', { exact: true }).fill('One proof and a manufacturing model, no digital source-file transfer.')
   await ownerPage.getByLabel('Permitted revisions after first proof', { exact: true }).fill('1')

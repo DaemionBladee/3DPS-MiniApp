@@ -1,0 +1,156 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function fit(page: Page) {
+  await page.evaluate(() => document.fonts.ready)
+  await expect
+    .poll(() =>
+      page.locator('main').evaluate((main) => {
+        const doc = document.documentElement
+        const nav = document.querySelector('nav')!.getBoundingClientRect()
+        return Math.max(
+          doc.scrollHeight - innerHeight,
+          doc.scrollWidth - innerWidth,
+          main.scrollHeight - main.clientHeight,
+          main.scrollWidth - main.clientWidth,
+          main.scrollTop,
+          main.getBoundingClientRect().bottom - nav.top,
+        )
+      }),
+    )
+    .toBeLessThanOrEqual(1)
+}
+
+for (const role of ['owner', 'customer']) {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+  ] as const) {
+    test(`${role} primary tabs fit without scrolling at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const home = role === 'customer' ? '/app' : '/owner'
+      const drafts: string[] = []
+      await page.route('https://telegram.org/**', (route) =>
+        route.fulfill({ contentType: 'application/javascript', body: '' }),
+      )
+      await page.route('**/api/v1/**', (route) => {
+        const url = new URL(route.request().url())
+        const limit = Number(url.searchParams.get('limit'))
+        const offset = Number(url.searchParams.get('offset'))
+        const items = Array.from({ length: limit }, (_, index) => ({
+          title: 'Stand ' + (offset + index + 1),
+          stage: 'printing',
+          customer: 'Rin',
+          order_id: 'order-' + index,
+          updated_at: '2026-01-01T10:00:00Z',
+          amount: '15500',
+          currency: 'MMK',
+          status: 'awaiting_payment',
+        }))
+        if (url.pathname.endsWith('/auth/me'))
+          return route.fulfill({
+            json: {
+              user: {
+                id: '00000000-0000-4000-8000-000000000001',
+                telegram_id: '11',
+                display_name: 'Test',
+                role,
+              },
+              capabilities: ['auth.read_self', 'auth.logout'],
+              csrf_token: 'fixture',
+              environment: 'simulation',
+            },
+          })
+        if (url.pathname.endsWith('/inventory'))
+          return route.fulfill({
+            json: {
+              rows: items.map((_, i) => ({
+                id: String(i),
+                material: 'PLA',
+                label: 'Spool',
+                brand: 'Test',
+                location: 'A1',
+                diameter_mm: '1.75',
+                variant_free: '50',
+                minimum_g: '10',
+                on_hand: '55',
+                reserved: '5',
+              })),
+              total: 22,
+              spool_count: 22,
+              low_variants: 1,
+              on_hand: '550',
+              reserved: '10',
+            },
+          })
+        if (url.pathname.endsWith('/quotations'))
+          return route.fulfill({
+            json: {
+              items: items.map((row) => ({
+                ...row,
+                request_id: row.order_id,
+                status: 'pending_review',
+                version: 1,
+                submitted_at: row.updated_at,
+                total: row.amount,
+                currency_code: row.currency,
+              })),
+              counts: { pending_review: 22, issued: 5, accepted: 2 },
+              more: true,
+            },
+          })
+        if (url.pathname.endsWith('/orders')) return route.fulfill({ json: { items, more: true } })
+        if (url.pathname.endsWith('/requests')) {
+          drafts.push(url.pathname)
+          return route.fulfill({ json: { items: [], next_offset: null } })
+        }
+        return route.abort()
+      })
+      await page.goto('http://127.0.0.1:4173' + home)
+      const nav = page.getByRole('navigation')
+      for (const language of ['my', 'en']) {
+        await page.locator('.language-picker select').selectOption(language)
+        const tabs: [string, string][] = [
+          ['', role === 'owner' ? '.stock-warning' : '.service-grid'],
+          ['#projects', '.workspace-tile'],
+          ['/quotations', '.q-row'],
+          ['/orders', '.order-row'],
+        ]
+        if (role === 'owner') tabs.push(['/inventory', '.stock-row'])
+        for (const [suffix, selector] of tabs) {
+          const tab = nav.locator(`a[href="${home + suffix}"]`)
+          await tab.click()
+          await expect(tab).toHaveAttribute('aria-current', 'page')
+          await expect(page.locator(selector).first()).toBeVisible()
+          await fit(page)
+          if (suffix === '/orders') {
+            const count = await page.locator('.order-row').count()
+            await page.locator('.payment-queue footer button').last().click()
+            await expect(page.locator('.order-row strong').first()).toHaveText('Stand ' + (count + 1))
+            await fit(page)
+          }
+        }
+      }
+      expect(drafts).toEqual([])
+      await nav.locator('a[href$="#projects"]').click()
+      const openDrafts = page.getByRole('button', {
+        name: role === 'owner' ? /Customer drafts/ : /Project drafts/,
+      })
+      await openDrafts.click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.getByText('No drafts here yet')).toBeVisible()
+      expect(drafts).toEqual([role === 'owner' ? '/api/v1/owner/requests' : '/api/v1/requests'])
+      if (role === 'customer') {
+        await dialog.getByText('Quick draft').click()
+        await dialog.getByRole('textbox').fill('Test draft')
+      }
+      await page.keyboard.press('Escape')
+      await expect(openDrafts).toBeFocused()
+      await fit(page)
+      if (role === 'customer') {
+        await openDrafts.click()
+        await expect(dialog.getByRole('textbox')).toHaveValue('Test draft')
+      }
+    })
+  }
+}

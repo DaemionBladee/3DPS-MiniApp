@@ -15,11 +15,11 @@ type Command = {
   key: string
 }
 
-export function OwnerPricingWorkspace() {
+export function OwnerPricingWorkspace({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const copy = useCopy()
 
   const { session } = useAuth()
-  const [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(initiallyOpen),
     [stage, setStage] = useState<'printing' | 'design'>('printing')
   const [policy, setPolicy] = useState(''),
     [reason, setReason] = useState('')

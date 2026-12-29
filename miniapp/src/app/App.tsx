@@ -12,7 +12,6 @@ import { LoadingState } from '../components/ui/States'
 import NotFound from '../pages/NotFound'
 import { useTelegram, useTelegramBackButton } from '../integrations/telegram/TelegramProvider'
 import { PresentationGate } from './PresentationGate'
-import { ServiceConnection } from './ServiceConnection'
 
 const CustomerDashboard = lazy(() => import('../pages/CustomerDashboard'))
 const Notifications = lazy(() => import('../features/communications/Notifications'))
@@ -62,9 +61,12 @@ function Dashboard({ owner }: { owner: boolean }) {
     if (hash !== '#projects') return
     const target = document.getElementById('projects')
     target?.focus({ preventScroll: true })
-    target?.scrollIntoView?.()
   }, [hash, key])
-  return owner ? <OwnerDashboard /> : <CustomerDashboard />
+  return owner ? (
+    <OwnerDashboard queues={hash === '#projects'} />
+  ) : (
+    <CustomerDashboard projects={hash === '#projects'} />
+  )
 }
 
 function RoutePresentation() {
@@ -100,6 +102,8 @@ function RoutePresentation() {
     document.title = copy(owner ? 'Owner workshop · 3DPS' : 'Customer studio · 3DPS')
   }, [copy, owner])
   useEffect(() => {
+    const main = document.getElementById('main-content')
+    if (main) main.scrollTop = 0
     if (location.hash === '#projects') return
     const anchor = ['#scope', '#proofs', '#printing'].includes(location.hash)
     const target = document.getElementById(anchor ? location.hash.slice(1) : 'main-content')
@@ -116,12 +120,9 @@ function RoutePresentation() {
         <Route
           path={home}
           element={
-            <>
-              <Suspense fallback={<LoadingState />}>
-                <Dashboard owner={owner} />
-              </Suspense>
-              {source === 'mock' && <ServiceConnection />}
-            </>
+            <Suspense fallback={<LoadingState />}>
+              <Dashboard owner={owner} />
+            </Suspense>
           }
         />
         {session && (

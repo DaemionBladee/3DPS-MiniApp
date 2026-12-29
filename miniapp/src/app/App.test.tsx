@@ -23,6 +23,13 @@ function renderApp(path = '/') {
 
 beforeEach(() => {
   vi.stubEnv('VITE_TELEGRAM_MOCK', 'true')
+  // JSDOM doesn't implement the native dialog method.
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true
+    },
+  })
   delete window.Telegram
 })
 
@@ -42,7 +49,7 @@ describe('M01 workspaces', () => {
 
   it('previews each workspace separately and changes appearance', async () => {
     const view = renderApp('/owner#projects')
-    expect(await screen.findByRole('heading', { name: 'Your workshop, at a glance.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Work queues' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Workshop tools' })).toHaveFocus()
     for (const name of [
       'Submitted printing requests',
@@ -69,6 +76,7 @@ describe('M01 workspaces', () => {
       .mockResolvedValueOnce(Response.json({ status: 'ok' }))
     vi.stubGlobal('fetch', fetcher)
     renderApp('/app')
+    fireEvent.click((await screen.findAllByRole('button', { name: 'How it works' }))[0]!)
     fireEvent.click(await screen.findByRole('button', { name: 'Check connection' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Service not connected')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -88,6 +96,7 @@ describe('M01 workspaces', () => {
       ),
     )
     renderApp('/app')
+    fireEvent.click((await screen.findAllByRole('button', { name: 'How it works' }))[0]!)
     fireEvent.click(await screen.findByRole('button', { name: 'Check connection' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Checking service connection…')
     expect(screen.queryByRole('button', { name: 'Check connection' })).not.toBeInTheDocument()

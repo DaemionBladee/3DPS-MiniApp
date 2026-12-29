@@ -1275,6 +1275,7 @@ export const burmese: Readonly<Record<string, string>> = {
     'တောင်းဆိုချက် စစ်ပြီး ဈေးတင်ပါ။ တုံ့ပြန်မှု ကြည့်ပါ။',
   'Review offers and ask the workshop about your project. Accepted offers create test orders.':
     'ကမ်းလှမ်းချက် စစ်ပြီး အလုပ်ရုံကို မေးနိုင်သည်။ လက်ခံပါက စမ်းသပ်အော်ဒါ ဖန်တီးမည်။',
+  Search: 'ရှာမည်',
   'Search quotations': 'ဈေးနှုန်း ရှာမည်',
   'Customer, project or ID': 'ဖောက်သည်၊ ပရောဂျက် သို့မဟုတ် အမှတ်',
   'Search project or number': 'ပရောဂျက် သို့မဟုတ် အမှတ် ရှာပါ',

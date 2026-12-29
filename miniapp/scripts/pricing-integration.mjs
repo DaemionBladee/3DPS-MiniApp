@@ -5,7 +5,8 @@ export async function runPricingIntegration({ page, ownerPage, customer, owner, 
   const designUrl = ownerPage.url()
   assert(designUrl.includes('/owner/designs/'), 'M05 must leave the Owner inspecting the combined design.')
   await ownerPage.goto(`${origin}/owner`)
-  await ownerPage.getByRole('button', { name: 'Load pricing workspace', exact: true }).click()
+  await ownerPage.getByRole('link', { name: 'Queues', exact: true }).click()
+  await ownerPage.getByRole('button', { name: 'Simulation pricing configuration', exact: true }).click()
   async function publish(stage) {
     await ownerPage.getByLabel('Pricing stage', { exact: true }).selectOption(stage)
     await ownerPage.getByRole('button', { name: 'Load hypothetical policy template', exact: true }).click()

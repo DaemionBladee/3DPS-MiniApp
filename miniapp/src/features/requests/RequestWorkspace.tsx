@@ -151,12 +151,18 @@ function DraftRow({
 }
 
 /** Only authenticated server records; the isolated mock preview never mounts this. */
-export function RequestWorkspace({ owner = false }: { owner?: boolean }) {
+export function RequestWorkspace({
+  owner = false,
+  initiallyOpen = false,
+}: {
+  owner?: boolean
+  initiallyOpen?: boolean
+}) {
   const copy = useCopy()
 
   const { session } = useAuth()
   const queryClient = useQueryClient()
-  const [opened, setOpened] = useState(false)
+  const [opened, setOpened] = useState(initiallyOpen)
   const [offset, setOffset] = useState(0)
   const [kind, setKind] = useState<components['schemas']['CreateRequest']['service_type']>('printing')
   const [notes, setNotes] = useState('')

@@ -27,10 +27,17 @@ export function AppShell({ owner }: { owner: boolean }) {
   const location = useLocation()
   const home = owner ? '/owner' : '/app'
   const guide = useRef<HTMLDialogElement>(null)
-  const projects = location.hash === '#projects'
+  const projects = location.pathname === home && location.hash === '#projects'
   return (
     <div className="app-frame">
-      <a className="skip-link" href="#main-content">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          document.getElementById('main-content')?.focus()
+        }}
+      >
         {copy('Skip to content')}
       </a>
       <header className="masthead">
@@ -44,7 +51,7 @@ export function AppShell({ owner }: { owner: boolean }) {
               <House />
               {owner ? copy('Workshop') : copy('Home')}
             </Link>
-            <Link to={home + '#projects'} aria-current={projects ? 'location' : undefined}>
+            <Link to={home + '#projects'} aria-current={projects ? 'page' : undefined}>
               <FolderClosed />
               {owner ? copy('Queues') : copy('My projects')}
             </Link>
@@ -197,8 +204,10 @@ export function AppShell({ owner }: { owner: boolean }) {
               ]
           ).map(([title, body]) => (
             <li key={title}>
-              <h3>{copy(title ?? '')}</h3>
-              <p>{copy(body ?? '')}</p>
+              <details name="guide-step">
+                <summary>{copy(title ?? '')}</summary>
+                <p>{copy(body ?? '')}</p>
+              </details>
             </li>
           ))}
         </ol>
@@ -207,7 +216,7 @@ export function AppShell({ owner }: { owner: boolean }) {
             ? copy('Simulation only. No live orders, payments or production.')
             : copy('Preview only. Open in Telegram to save a simulation project.')}
         </p>
-        {telegram.source !== 'mock' && <ServiceConnection />}
+        <ServiceConnection />
       </dialog>
     </div>
   )
