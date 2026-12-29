@@ -28,7 +28,7 @@ export function ProcessingQueue({ initiallyOpen = false }: { initiallyOpen?: boo
   if (session?.user.role !== 'owner') return null
   return (
     <Card>
-      <h2>{copy('Simulation processing queue')}</h2>
+      <h2>{copy('Processing queue')}</h2>
       <p>{copy('Check model analysis and resolve failed tasks.')}</p>
       {!opened ? (
         <Button variant="secondary" onClick={() => setOpened(true)}>

@@ -141,7 +141,6 @@ function Overview({ user, open }: Props) {
     <>
       <header className="stock-flex stock-title">
         <div>
-          <div className="eyebrow">{copy('Workshop · Simulation')}</div>
           <h1>{copy('Filament inventory')}</h1>
         </div>
         <Button onClick={() => open({ action: 'spools' })}>
@@ -284,9 +283,7 @@ function Detail({ id, user, open }: Props & { id: string }) {
             <div className="stock-identity">
               <Roll row={r} />
               <div>
-                <div className="eyebrow">
-                  {copy('Simulation ·')} {r.label}
-                </div>
+                <div className="eyebrow">{r.label}</div>
                 <h1>
                   {r.material} · {color(r)}
                 </h1>

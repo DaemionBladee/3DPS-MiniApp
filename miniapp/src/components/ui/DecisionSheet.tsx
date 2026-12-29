@@ -43,10 +43,7 @@ export function DecisionSheet({
     >
       <form onSubmit={confirm}>
         <header className="sc-flex">
-          <div>
-            <div className="eyebrow">{copy('Simulation')}</div>
-            <h2 id="decision-dialog">{copy(title)}</h2>
-          </div>
+          <h2 id="decision-dialog">{copy(title)}</h2>
           <button
             type="button"
             aria-label={copy('Close')}

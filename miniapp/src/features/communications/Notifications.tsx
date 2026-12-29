@@ -203,7 +203,6 @@ export default function Notifications({ owner }: { owner: boolean }) {
         <>
           <div className="desk-line">
             <strong>{data.unread ? data.unread + copy(' unread') : copy('All caught up')}</strong>
-            <small>{copy('Simulation')}</small>
           </div>
           {d.error && <p role="alert">{copy(d.error)}</p>}
           <section className="desk-panel">

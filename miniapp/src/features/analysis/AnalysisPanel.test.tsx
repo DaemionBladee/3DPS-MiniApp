@@ -157,7 +157,7 @@ describe('M06 private simulation analysis', () => {
     state = status
     mount()
     await screen.findByRole('heading', { name: label })
-    expect(screen.getByText('Simulation estimate — not a final quotation.')).toBeInTheDocument()
+    expect(screen.getByText('Test estimate only. Final pricing may change.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /pay|accept quote|retry/ })).not.toBeInTheDocument()
   })
   it('shows exact model dimensions and per-model estimates with uncertainty and provenance', async () => {
@@ -190,8 +190,8 @@ describe('M06 private simulation analysis', () => {
     mount(true, true)
     fireEvent.click(screen.getByRole('button', { name: 'Load processing queue' }))
     await screen.findByText('Failure: worker timeout')
-    fireEvent.click(screen.getByRole('button', { name: 'Review simulation retry' }))
-    const schedule = screen.getByRole('button', { name: 'Schedule simulation retry' })
+    fireEvent.click(screen.getByRole('button', { name: 'Review analysis retry' }))
+    const schedule = screen.getByRole('button', { name: 'Schedule analysis retry' })
     expect(schedule).toBeDisabled()
     fireEvent.change(screen.getByLabelText('Review reason'), {
       target: { value: 'Inspect failed simulation' },
@@ -218,13 +218,13 @@ describe('M06 private simulation analysis', () => {
     mount(true, true)
     fireEvent.click(screen.getByRole('button', { name: 'Load processing queue' }))
     await screen.findByText('Failure: worker timeout')
-    fireEvent.click(screen.getByRole('button', { name: 'Review simulation retry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Review analysis retry' }))
     fireEvent.change(screen.getByLabelText('Review reason'), {
       target: { value: 'Inspect failed simulation' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule simulation retry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule analysis retry' }))
     await screen.findByRole('alert')
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule simulation retry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule analysis retry' }))
     await waitFor(() => expect(api.mock.calls.filter(([path]) => path.endsWith('/retry'))).toHaveLength(2))
     const calls = api.mock.calls.filter(([path]) => path.endsWith('/retry'))
     expect(calls[0]?.[1]?.idempotencyKey).toBe(calls[1]?.[1]?.idempotencyKey)
@@ -233,7 +233,7 @@ describe('M06 private simulation analysis', () => {
   })
   it('does not request or display Owner queues for a Customer', () => {
     mount(false, true)
-    expect(screen.queryByText('Simulation processing queue')).not.toBeInTheDocument()
+    expect(screen.queryByText('Processing queue')).not.toBeInTheDocument()
     expect(api).not.toHaveBeenCalled()
   })
 })

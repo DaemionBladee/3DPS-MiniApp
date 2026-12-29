@@ -68,7 +68,7 @@ export function guidance(o: Order, owner: boolean) {
       if (o.has_receipt && o.actions.includes('submit_evidence'))
         return 'Check the reason below and upload a corrected screenshot. Do not repeat the transfer.'
       if (o.bank_account)
-        return 'Use the exact amount and account below for your test transfer. Then attach the screenshot.'
+        return 'Do not send real money. Attach a test transfer screenshot with the details below.'
       if (design) return 'View the receiving account, then upload a test transfer screenshot.'
       return o.hold === 'expired'
         ? 'Your reservation expired. Reserve material and printer time to view bank details.'
@@ -83,7 +83,7 @@ export function guidance(o: Order, owner: boolean) {
       return design
         ? 'Payment verified. The agreed design scope is ready for proof work.'
         : o.schedule_state === 'queued'
-          ? 'The workshop approved your simulated print schedule. Printing has not started.'
+          ? 'The workshop approved your print schedule. Printing has not started.'
           : 'Payment verified. Filament and printer time are reserved. Waiting for the owner to approve the schedule.'
     case 'on_hold':
       return o.history[0]?.action === 'settlement_held'

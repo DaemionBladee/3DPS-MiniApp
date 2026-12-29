@@ -153,18 +153,14 @@ function Machines({ data, open }: { data: Fleet; open: (edit: ShiftEdit) => void
         </Button>
       </div>
       {!data.models.length && (
-        <p role="alert">
-          {copy('No active simulation profiles. Register an approved slicing profile to enable shifts.')}
-        </p>
+        <p role="alert">{copy('Register an approved slicing profile to enable shifts.')}</p>
       )}
       {!data.printers.length && (
         <section className="sc-panel">
           <EmptyState
             title={copy('Set up your first shift')}
             icon={Printer}
-            description={copy(
-              'Choose a model, compatible filament and available hours. Only virtual printers contribute time to this simulation.',
-            )}
+            description={copy('Choose a virtual printer, compatible filament and available hours.')}
           />
         </section>
       )}
@@ -241,7 +237,7 @@ function Machines({ data, open }: { data: Fleet; open: (edit: ShiftEdit) => void
         ))}
         <p>
           {!data.physical.length && 'No physical printers registered. '}
-          {copy('Physical devices cannot receive simulation orders.')}
+          {copy('Test orders cannot run on physical printers.')}
         </p>
       </section>
     </>
@@ -293,7 +289,6 @@ function Board({ user }: { user: string }) {
       <header className="sc-hero">
         <div className="sc-flex">
           <div>
-            <div className="eyebrow">{copy('Workshop · Simulation')}</div>
             <h1>{copy('Print schedule')}</h1>
           </div>
           <CalendarDays size={34} />
@@ -359,11 +354,7 @@ function Board({ user }: { user: string }) {
           {page === 0 && (
             <div className="sc-help">
               <CheckCircle2 size={18} />
-              <p>
-                {copy(
-                  'Verified payments reserve time. Only your approval adds a print to the simulation queue.',
-                )}
-              </p>
+              <p>{copy('Verified payments reserve time. Approve a job to add it to the queue.')}</p>
             </div>
           )}
         </>

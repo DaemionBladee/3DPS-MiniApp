@@ -84,9 +84,7 @@ export function OwnerPricingWorkspace({ initiallyOpen = false }: { initiallyOpen
         body: JSON.stringify(command.body),
       })
       setPending(null)
-      setMessage(
-        'Simulation configuration version published privately. Existing estimates must be refreshed.',
-      )
+      setMessage('Pricing settings saved. Refresh existing estimates.')
       await query.refetch()
     } catch (error) {
       setMessage(
@@ -101,7 +99,7 @@ export function OwnerPricingWorkspace({ initiallyOpen = false }: { initiallyOpen
   const blocked = busy || !!pending || query.isFetching || !query.data || query.isError
   return (
     <Card>
-      <h2>{copy('Simulation pricing configuration')}</h2>
+      <h2>{copy('Pricing settings')}</h2>
       <p>{copy('Set test rates. This cannot authorize checkout or reserve stock.')}</p>
       {!open ? (
         <Button onClick={() => setOpen(true)}>{copy('Load pricing workspace')}</Button>
@@ -126,7 +124,7 @@ export function OwnerPricingWorkspace({ initiallyOpen = false }: { initiallyOpen
                 {query.data.policies.map((p) => (
                   <li key={p.id}>
                     {p.stage_kind} {copy('· version')} {p.version} · {p.currency_code} ·{' '}
-                    {p.active ? copy('active simulation') : copy('historical')}
+                    {p.active ? copy('active') : copy('historical')}
                   </li>
                 ))}
               </ul>
@@ -145,7 +143,7 @@ export function OwnerPricingWorkspace({ initiallyOpen = false }: { initiallyOpen
               }}
             >
               <option value="printing">{copy('Physical printing · MMK')}</option>
-              <option value="design">{copy('Design simulation · MMK')}</option>
+              <option value="design">{copy('Design (MMK)')}</option>
             </select>
             <Button
               variant="secondary"
@@ -160,7 +158,7 @@ export function OwnerPricingWorkspace({ initiallyOpen = false }: { initiallyOpen
                 'Template amounts are invented test values. All decimal amounts and fractions must be JSON strings. Use null for unknown costs; a zero requires an explicit zero_cost_reasons entry. Eligibility thresholds must be deliberately configured.',
               )}
             </p>
-            <label htmlFor="pricing-policy-json">{copy('Simulation policy JSON')}</label>
+            <label htmlFor="pricing-policy-json">{copy('Pricing policy JSON')}</label>
             <textarea
               id="pricing-policy-json"
               className="pricing-json"
@@ -208,7 +206,7 @@ export function OwnerPricingWorkspace({ initiallyOpen = false }: { initiallyOpen
                   void publish()
                 }}
               >
-                {copy('Publish simulation policy version')}
+                {copy('Publish pricing policy')}
               </Button>
             </div>
           )}

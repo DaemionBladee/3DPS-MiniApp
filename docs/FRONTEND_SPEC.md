@@ -14,6 +14,14 @@ The print and design forms show the path from a private draft to review. The fir
 
 For browser coverage run `npm run test:e2e` from `miniapp`. Before live use, verify terms with a Burmese-speaking print operator, test Burmese and English keyboard entry in Telegram on iOS and Android, and confirm that changing language leaves an in-progress order unchanged.
 
+## Workspace design
+
+Use the shared light and dark colors, typefaces and radii in `miniapp/src/tokens.css`. Keep Burmese labels at their natural spacing. The underline marks the current navigation destination. Give actions a minimum 44 px tap target and preserve keyboard focus indicators.
+
+The customer banner shows the original print samples and headline. It sits above a single service list on phones and alongside that list on wide screens. Each row links directly to its form. The workshop places any low-stock alert before the operations list. Keep environment status out of navigation, headings, forms, dialogs and guides in both languages. Keep operational states, test offer terms, payment safety instructions and virtual printer confirmations visible. Reports distinguish actual figures from test data without changing the underlying mode filter.
+
+Check both languages on the 320 × 568 and 390 × 844 layouts, including populated results, tap targets and access to the last row. Let forms and enlarged content scroll inside the pane.
+
 ## Current studio navigation
 
 The bot opens one Mini App. After sign-in, the server's verified role selects
@@ -23,7 +31,7 @@ mounting the requested page. Neither workspace offers a role switcher or sign-ou
 switch in Telegram and reopen the Mini App. The server verifies the new launch
 and the app clears cached private data when it rechecks the session.
 
-- At `/app`, tap **3D printing**, **Custom design** or **Design and Print** to open the form directly. Simulation notices appear on the forms and in **How it works**. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
+- At `/app`, tap **3D printing**, **Custom design** or **Design and Print** to open the form directly. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
 - **My projects** opens a separate tab at `/app#projects`. Choose Project drafts or Your design projects to retrieve that list in a sheet. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
 - **Production & delivery** opens `/owner/work` and `/owner/work/:orderId`. Customers see [progress, pickup or shipping instructions and authorized files](PRODUCTION.md) in their own order details.
 - **Print schedule** opens the owner queue at `/owner/production`. Use `?view=calendar` for reserved time, `/owner/printers` for shifts and `/owner/jobs/:orderId` for review and history. Customers see only their own scheduling progress and planned time in Orders. See [scheduling](SCHEDULING.md).
@@ -157,7 +165,7 @@ Submitted printing details display waiting, processing, completed, clarification
 manual review or failure from real authenticated APIs. Current results show
 calculated/customer-confirmed dimensions, volume/topology, virtual profile/version,
 per-model grams/duration, quantity and warnings, always labeled
-“Simulation estimate — not a final quotation.” Owner processing queue and bounded
+“Test estimate only. Final pricing may change.” Owner processing queue and bounded
 retry review use the existing API client, sessions and generated TypeScript types.
 No quote acceptance, checkout, payment, G-code or printer control is exposed.
 

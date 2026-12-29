@@ -369,9 +369,7 @@ export default function StockDialog({ edit, csrf, close, saved }: Props) {
       <form onSubmit={(e) => void submit(e)}>
         <header className="stock-flex">
           <div>
-            <div className="eyebrow">
-              {copy('Simulation ·')} {pending ? copy('Review') : copy('Inventory')}
-            </div>
+            <div className="eyebrow">{pending ? copy('Review') : copy('Inventory')}</div>
             <h2 id="stock-edit">{copy(titles[edit.action])}</h2>
           </div>
           <button

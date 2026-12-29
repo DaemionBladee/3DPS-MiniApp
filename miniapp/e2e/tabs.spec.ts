@@ -108,6 +108,8 @@ for (const role of ['owner', 'customer']) {
       })
       await page.goto('http://127.0.0.1:4173' + home)
       const nav = page.getByRole('navigation')
+      const environmentStatus =
+        /\blive\b|simulat(?:ion|ed)|စမ်းသပ်ရန်သာ|စမ်းသပ်ဆဲ|စမ်းသပ်မှု|လက်တွေ့လုပ်ငန်း/i
       for (const language of ['my', 'en']) {
         await page.locator('.language-picker select').selectOption(language)
         const tabs: [string, string][] = [
@@ -122,6 +124,7 @@ for (const role of ['owner', 'customer']) {
           await tab.click()
           await expect(tab).toHaveAttribute('aria-current', 'page')
           await expect(page.locator(selector).first()).toBeVisible()
+          await expect(page.locator('main')).not.toContainText(environmentStatus)
           await fit(page)
           if (role === 'customer' && !suffix) {
             const banner = page.locator('main .hero')
@@ -137,6 +140,19 @@ for (const role of ['owner', 'customer']) {
             await page.locator('.payment-queue footer button').last().click()
             await expect(page.locator('.order-row strong').first()).toHaveText('Stand ' + (count + 1))
             await fit(page)
+          }
+        }
+        await page.locator(role === 'owner' ? '.compact-guide' : '.primary-nav button').click()
+        const guide = page.getByRole('dialog')
+        await expect(guide).toBeVisible()
+        await expect(guide).not.toContainText(environmentStatus)
+        await page.keyboard.press('Escape')
+        if (role === 'customer') {
+          for (const service of ['new', 'design', 'design?service=combined']) {
+            await nav.locator('a[href="/app"]').click()
+            await page.locator(`a[href="/app/requests/${service}"]`).click()
+            await expect(page.locator('.start-page button[type="submit"]')).toBeEnabled()
+            await expect(page.locator('main')).not.toContainText(environmentStatus)
           }
         }
       }

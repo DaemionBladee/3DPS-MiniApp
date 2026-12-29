@@ -57,9 +57,9 @@ describe('M01 workspaces', () => {
     for (const name of [
       'Submitted printing requests',
       'Design review workspace',
-      'Simulation processing queue',
+      'Processing queue',
       'Customer drafts',
-      'Simulation pricing configuration',
+      'Pricing settings',
     ]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
     }

@@ -83,7 +83,7 @@ const tools = [
     view: <DesignQueue initiallyOpen owner />,
   },
   {
-    title: 'Simulation processing queue',
+    title: 'Processing queue',
     Icon: ScanLine,
     copy: 'Check model analysis and resolve failed tasks.',
     view: <ProcessingQueue initiallyOpen />,
@@ -95,7 +95,7 @@ const tools = [
     view: <CustomerDrafts />,
   },
   {
-    title: 'Simulation pricing configuration',
+    title: 'Pricing settings',
     Icon: Settings2,
     copy: 'Set cost policies, materials and capacity for test estimates.',
     view: <OwnerPricingWorkspace initiallyOpen />,
@@ -118,19 +118,21 @@ export default function OwnerDashboard({ queues }: { queues: boolean }) {
     <div className="dashboard owner">
       <section hidden={queues} className="owner-intro" aria-labelledby="owner-title">
         <div>
-          <p className="mode">
-            <span />
-            {session ? copy('Simulation mode') : copy('Owner preview')}
-          </p>
           <h1 id="owner-title">{copy('Your workshop, at a glance.')}</h1>
-          <p>
-            {session
-              ? copy('Select a queue to review requests. Live operations are disabled.')
-              : copy('Sign in as an owner in Telegram to access private records.')}
-          </p>
+          {!session && <p>{copy('Sign in as an owner in Telegram to access private records.')}</p>}
         </div>
-        <img src="/studio/layers.webp" alt="" />
+        <img src="/studio/layers.webp" alt="" width={420} height={420} />
       </section>
+      {!queues && low > 0 && (
+        <Link className="stock-warning" to={base + '?low=true'}>
+          <AlertTriangle size={19} />
+          <span>
+            {low} {copy('filament')} {low === 1 ? copy('variant is') : copy('variants are')}{' '}
+            {copy('low on stock')}
+          </span>
+          <ChevronRight size={18} />
+        </Link>
+      )}
       {!queues && (
         <section>
           <div className="section-heading">
@@ -151,16 +153,6 @@ export default function OwnerDashboard({ queues }: { queues: boolean }) {
             ))}
           </div>
         </section>
-      )}
-      {!queues && low > 0 && (
-        <Link className="stock-warning" to={base + '?low=true'}>
-          <AlertTriangle size={19} />
-          <span>
-            {low} {copy('filament')} {low === 1 ? copy('variant is') : copy('variants are')}{' '}
-            {copy('low on stock')}
-          </span>
-          <ChevronRight size={18} />
-        </Link>
       )}
       <section hidden={!queues} id="projects" tabIndex={-1} aria-label={copy('Workshop tools')}>
         <div className="section-heading">

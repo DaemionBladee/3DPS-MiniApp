@@ -76,7 +76,7 @@ export function AnalysisPanel({
   return (
     <Card className="analysis-panel">
       <h2>{copy(labels[state])}</h2>
-      <p className="print-notice">{copy('Simulation estimate — not a final quotation.')}</p>
+      <p className="print-notice">{copy('Test estimate only. Final pricing may change.')}</p>
       {state === 'pending' && (
         <p>
           {copy(
@@ -113,7 +113,7 @@ export function AnalysisPanel({
         </div>
       ))}
       {results.items.map((item) => (
-        <section key={item.id} aria-label={copy('Model simulation result')} className="print-summary">
+        <section key={item.id} aria-label={copy('Model analysis result')} className="print-summary">
           <h3>
             {item.outcome === 'estimated' ? copy('Virtual slicing estimate') : copy('Model requires review')}
           </h3>

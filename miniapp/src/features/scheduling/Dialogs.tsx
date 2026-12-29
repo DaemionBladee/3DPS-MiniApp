@@ -174,7 +174,7 @@ export function ApprovalDialog({
         done(
           queued
             ? 'Assignment updated. Previous windows are in history.'
-            : 'Schedule approved. Added to the simulation queue.',
+            : 'Schedule approved. Added to the queue.',
         ),
     )
   }

@@ -147,9 +147,7 @@ function Thread({ id, owner }: { id: string; owner: boolean }) {
               </Link>
             )}
           </div>
-          <small>
-            {copy(state(t, owner))} {copy('· Simulation')}
-          </small>
+          <small>{copy(state(t, owner))}</small>
           {data.older && (
             <Button variant="ghost" onClick={() => setPages([...pages, data.messages[0]!.sequence])}>
               {copy('Older messages')}

@@ -114,16 +114,11 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
   return (
     <section className="tab-list quotes q-stack">
       <header>
-        <div className="eyebrow">
-          {owner ? copy('Workshop') : copy('My studio')} {copy('· Simulation')}
-        </div>
         <h1>{owner ? copy('Quotation desk') : copy('My quotations')}</h1>
         <p>
           {owner
             ? copy('Review submitted work, prepare offers and track replies.')
-            : copy(
-                'Review offers and ask the workshop about your project. Accepted offers create test orders.',
-              )}
+            : copy('Review offers and ask the workshop about your project.')}
         </p>
       </header>
       <div className="q-panel">

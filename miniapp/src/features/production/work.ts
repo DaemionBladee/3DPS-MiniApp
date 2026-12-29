@@ -23,7 +23,7 @@ export const phases: Record<Schema['Progress']['phase'], string> = {
   design_approved: 'Design approved',
 }
 export const labels: Record<Action, string> = {
-  start: 'Start simulation',
+  start: 'Start virtual print',
   pause: 'Pause job',
   resume: 'Resume job',
   finish: 'Record output',
@@ -38,7 +38,7 @@ export const labels: Record<Action, string> = {
   release_design: 'Complete design',
 }
 export const historyLabels: Record<Action, string> = {
-  start: 'Simulation started',
+  start: 'Virtual print started',
   pause: 'Job paused',
   resume: 'Job resumed',
   finish: 'Output recorded',

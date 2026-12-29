@@ -1,0 +1,55 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * paper: #f7f8fa · accent: #204cce · display: Manrope · body: Manrope, Noto Sans Myanmar
+ * nav: Telegram tabs · signature: print samples beside services · states: loading, empty, error, ready
+ * axes: chalk/sans/blue · posture: restrained · modes: light+dark · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, use a sample list for services and lead workshop operations with stock alerts */
+:root {
+  --font-body: Manrope, Myanmar, system-ui, sans-serif;
+  --font-code: ui-monospace, monospace;
+  --radius-card: 12px;
+  --radius-input: 8px;
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --button-label: #fff;
+  --ink-on-blue: #f9fbff;
+  --blueprint: #173675;
+  --grid-rule: #b8d6ff1f;
+  --veil: #0d182e77;
+  --reserved-stock: #b56816;
+  --warning: #714109;
+  --warning-paper: #fff3d7;
+  --btn-hover: #173dbd;
+  font: 500 16px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  --app-bg: var(--tg-theme-secondary-bg-color, #f7f8fa);
+  --app-panel: var(--tg-theme-bg-color, #fff);
+  --app-panel-soft: #f2f4f9;
+  --app-text: var(--tg-theme-text-color, #162337);
+  --app-muted: color-mix(in srgb, var(--app-text) 72%, var(--app-panel));
+  --app-line: color-mix(in srgb, var(--app-text) 14%, var(--app-panel));
+  --app-accent: #204cce;
+  --app-accent-soft: #eaf0ff;
+  --banner: #e8eeff;
+  --btn: #214dd6;
+  --danger: #ad293f;
+  --shadow: none;
+  color: var(--app-text);
+  background: var(--app-bg);
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px));
+  --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-left, 0px), var(--tg-safe-area-inset-right, 0px), var(--tg-content-safe-area-inset-left, 0px), var(--tg-content-safe-area-inset-right, 0px));
+}
+:root[data-theme="dark"] {
+  --app-bg: var(--tg-theme-secondary-bg-color, #10131d);
+  --app-panel: var(--tg-theme-bg-color, #1b2130);
+  --app-panel-soft: #262e41;
+  --app-text: var(--tg-theme-text-color, #f5f7ff);
+  --app-accent: #a5bdff;
+  --app-accent-soft: #24355b;
+  --banner: #1c2949;
+  --danger: #ff98a2;
+  --reserved-stock: #ffc06d;
+  --warning: #ffda99;
+  --warning-paper: #3d3020;
+  --blueprint: #142e5e;
+}

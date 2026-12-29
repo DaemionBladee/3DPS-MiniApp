@@ -64,11 +64,7 @@ export function NewPrintRequest() {
             disabled={create.isPending || create.isError}
             onChange={(event) => setNotes(event.target.value)}
           />
-          <p className="info">
-            {session
-              ? copy('Simulation only. No live orders or payments.')
-              : copy('Preview only. Sign in through Telegram to save your draft.')}
-          </p>
+          {!session && <p className="info">{copy('Sign in through Telegram to save your draft.')}</p>}
           <Button type="submit" disabled={!session || create.isPending}>
             {create.isPending
               ? copy('Creating draft…')

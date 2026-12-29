@@ -138,6 +138,24 @@ it('keeps distinct currencies and exact decimals for large credits and refund-on
   expect(screen.getByText('9,007,199,254,740,993')).toBeVisible()
   expect(screen.getAllByText(/Net receipts ·/)).toHaveLength(2)
   expect(fetcher.mock.calls[0]?.[0]).toBe('/api/v1/owner/reports/summary?mode=live&days=30')
+  expect(screen.getByRole('button', { name: 'Actuals', pressed: true })).toBeVisible()
+  expect(screen.queryByText(/live|simulation/i)).toBeNull()
+  fetcher.mockResolvedValueOnce(
+    Response.json({
+      mode: 'simulation',
+      since: null,
+      until: '2026-01-01T00:00:00Z',
+      balances: [],
+      usage: [],
+      total_grams: '0',
+      total_cost_mmk: '0',
+      waste_grams: '0',
+    }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Test data' }))
+  expect(await screen.findByText('No payment activity')).toBeVisible()
+  expect(fetcher.mock.calls[1]?.[0]).toBe('/api/v1/owner/reports/summary?mode=simulation&days=30')
+  expect(screen.queryByText(/live|simulation/i)).toBeNull()
 })
 
 const id = '00000000-0000-4000-8000-000000000123'

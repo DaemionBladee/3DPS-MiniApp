@@ -40,8 +40,7 @@
 .desk-row,
 .desk-link,
 .desk-line a,
-.desk dl > div,
-.desk-banner {
+.desk dl > div {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -249,17 +248,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   align-items: start;
-}
-.desk-banner {
-  align-items: flex-start;
-  font-size: 14px;
-  border-radius: 16px;
-  color: var(--app-accent);
-  background: var(--app-accent-soft);
-  padding: 15px;
-}
-.desk-banner p {
-  margin-top: 3px;
 }
 .desk-balance {
   background: radial-gradient(ellipse at top right, #256e7d, transparent 83%), #142758;

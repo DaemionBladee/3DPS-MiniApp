@@ -131,7 +131,7 @@ export function PaymentDialog({
         <header className="payment-form-heading">
           <div>
             <div className="eyebrow">
-              {copy('Simulation · Order #')}
+              {copy('Order #')}
               {numberFor(o.order_id)}
             </div>
             <h2 id="payment-title">{copy(actionName(action, o))}</h2>

@@ -177,7 +177,8 @@ describe('M05 private design workflow', () => {
     stored.scopes[0]!.agreed = false
     mount()
     await screen.findByRole('heading', { name: 'Design request details' })
-    fireEvent.click(screen.getByRole('button', { name: 'Agree to simulation scope 1' }))
+    expect(screen.queryByText(stored.notice)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Agree to scope 1' }))
     await waitFor(() =>
       expect(
         request.mock.calls.some(
@@ -221,7 +222,7 @@ describe('M05 private design workflow', () => {
       'href',
       '/owner/quotations/' + stored.request.id,
     )
-    expect(screen.queryByText('Simulation proof workspace')).toBeNull()
+    expect(screen.queryByText('Design proofs')).toBeNull()
   })
   it('routes held designs back to the order without reopening scope or proof actions', async () => {
     stored = proofData()
@@ -231,8 +232,8 @@ describe('M05 private design workflow', () => {
       'href',
       '/owner/orders/' + stored.request.id,
     )
-    expect(screen.queryByText('Simulation proof workspace')).toBeNull()
-    expect(screen.queryByText('Propose simulation scope')).toBeNull()
+    expect(screen.queryByText('Design proofs')).toBeNull()
+    expect(screen.queryByText('Propose scope')).toBeNull()
   })
   it('keeps the same mutation key for an exact retry after a stale response', async () => {
     request.mockRejectedValueOnce(new ApiError('Stale design.', 409, 'stale_version'))

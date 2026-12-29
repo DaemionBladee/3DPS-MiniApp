@@ -109,7 +109,6 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
               : copy('Your files and settings are saved privately to this request.')}
           </p>
         </div>
-        <Badge tone="accent">{copy('Simulation only')}</Badge>
       </section>
       {submitted && (
         <AnalysisPanel
@@ -137,9 +136,8 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
           ))}
         </nav>
       )}
-      <Card className="print-notice">
-        <p>{copy(catalog.notice)}</p>
-        {editable && step === 0 && (
+      {editable && step === 0 && (
+        <Card className="print-notice">
           <details open>
             <summary>{copy('File requirements')}</summary>
             <p>
@@ -152,8 +150,8 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
               )}
             </p>
           </details>
-        )}
-      </Card>
+        </Card>
+      )}
       {intake.error && (
         <Card role="alert">
           <h2>

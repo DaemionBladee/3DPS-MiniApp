@@ -1,5 +1,4 @@
 import { useCopy } from '../i18n/language'
-import { useAuth } from '../features/auth/context'
 import { useQuery } from '@tanstack/react-query'
 import { apiRequest } from '../lib/api/client'
 import { Button } from '../components/ui/Button'
@@ -10,7 +9,6 @@ import { ErrorState, LoadingState } from '../components/ui/States'
 export function ServiceConnection() {
   const copy = useCopy()
 
-  const { session } = useAuth()
   const connection = useQuery({
     queryKey: ['service-health'],
     queryFn: ({ signal }) => apiRequest('/health', { signal }),
@@ -18,10 +16,6 @@ export function ServiceConnection() {
   })
   return (
     <footer className="connection-card">
-      <span>
-        {session ? copy('Simulation only') : copy('Development preview')}{' '}
-        {copy('· No live orders or payments')}
-      </span>
       {connection.isFetching ? (
         <LoadingState label={copy('Checking service connection…')} />
       ) : connection.isError ? (

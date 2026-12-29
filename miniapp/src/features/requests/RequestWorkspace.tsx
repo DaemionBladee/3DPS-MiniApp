@@ -244,7 +244,7 @@ export function RequestWorkspace({
           {!owner && (
             <details ref={quickDraft} className="quick-draft">
               <summary>{copy('Quick draft')}</summary>
-              <form className="request-create" onSubmit={submit} aria-label={copy('New simulation draft')}>
+              <form className="request-create" onSubmit={submit} aria-label={copy('New draft')}>
                 <label htmlFor="request-kind">{copy('Service')}</label>
                 <select
                   id="request-kind"
@@ -267,7 +267,7 @@ export function RequestWorkspace({
                   disabled={busy}
                 />
                 <Button type="submit" disabled={busy}>
-                  {copy('Save simulation draft')}
+                  {copy('Save draft')}
                 </Button>
               </form>
             </details>
@@ -325,7 +325,7 @@ export function RequestWorkspace({
                   description={
                     owner
                       ? copy('Customer drafts will appear here.')
-                      : copy('Save a simulation draft to start your project.')
+                      : copy('Save a draft to start your project.')
                   }
                 />
               )}

@@ -1,7 +1,7 @@
 import { useCopy } from '../../i18n/language'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Wallet, Spool, BadgeInfo } from 'lucide-react'
+import { ArrowRight, Wallet, Spool } from 'lucide-react'
 import { LoadingState, ErrorState } from '../../components/ui/States'
 import { format } from '../../lib/datetime'
 import { Header } from './shared'
@@ -125,7 +125,7 @@ export default function Reports() {
         <div className="desk-tabs">
           {['live', 'simulation'].map((m) => (
             <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
-              {m === 'live' ? copy('Live') : copy('Simulation')}
+              {m === 'live' ? copy('Actuals') : copy('Test data')}
             </button>
           ))}
         </div>
@@ -143,19 +143,6 @@ export default function Reports() {
         <LoadingState />
       ) : (
         <>
-          <div className="desk-banner">
-            <BadgeInfo size={19} />
-            <div>
-              <strong>
-                {mode === 'live' ? copy('Live revenue only') : copy('Simulation · No real funds')}
-              </strong>
-              <p>
-                {mode === 'live'
-                  ? copy('Live operations are disabled. Test transactions are excluded.')
-                  : copy('Figures include only test payments and simulated production.')}
-              </p>
-            </div>
-          </div>
           <small>
             {r.since ? format(r.since) : copy('Beginning of records')} – {format(r.until)}{' '}
             {copy('· Local time')}

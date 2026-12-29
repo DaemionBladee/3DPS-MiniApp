@@ -73,9 +73,7 @@ export function Job({ id, user }: { id: string; user: string }) {
         <>
           <header className="sc-flex">
             <div>
-              <div className="eyebrow">
-                {copy('Simulation ·')} {plan.customer}
-              </div>
+              <div className="eyebrow">{plan.customer}</div>
               <h1>{plan.title}</h1>
             </div>
             <span className="sc-tag" data-state={plan.state}>

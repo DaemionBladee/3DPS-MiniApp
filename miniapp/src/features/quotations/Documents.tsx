@@ -241,12 +241,12 @@ export function Paper({ doc }: { doc: Doc }) {
         {doc.print_seconds && (
           <p className="q-clock">
             <Clock3 size={18} /> {copy('About')} {Math.ceil(doc.print_seconds / 60)}{' '}
-            {copy('min of simulated printing. Delivery time is separate.')}
+            {copy('min of estimated print time, excluding delivery.')}
           </p>
         )}
         <p className="q-terms">
           {copy(
-            'Simulation offer for this request only. Acceptance records your decision. No order, payment or production will start. After expiry, a new version is required.',
+            'Test offer for this request only. No money will be collected or work started. An expired offer must be reissued.',
           )}
         </p>
         {'internal_notes' in doc && doc.internal_notes && (

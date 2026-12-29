@@ -8,7 +8,6 @@ import {
   UploadCloud,
   History,
   FileText,
-  FlaskConical,
   ChevronRight,
   ClipboardList,
   Download,
@@ -58,9 +57,6 @@ function List({ owner, session }: Props) {
   return (
     <section className="tab-list quotes q-stack orders">
       <header className="order-list-title">
-        <div className="eyebrow">
-          {owner ? copy('Workshop') : copy('My studio')} {copy('· Simulation')}
-        </div>
         <div className="q-between">
           <h1>{owner ? copy('Orders & payments') : copy('My orders')}</h1>
           <div className="q-between">
@@ -293,10 +289,6 @@ function Detail({ id, owner, session }: Props & { id: string }) {
             {copy('Project #')}
             {numberFor(o.project_id)}
           </span>
-          <span>
-            <FlaskConical size={14} />
-            {copy('Simulation · No real funds')}
-          </span>
         </div>
       </header>
       <div className="q-layout payment-layout">
@@ -337,11 +329,7 @@ function Detail({ id, owner, session }: Props & { id: string }) {
               {o.schedule_state && (
                 <div>
                   <dt>{copy('Print schedule')}</dt>
-                  <dd>
-                    {o.schedule_state === 'queued'
-                      ? copy('Queued · simulation')
-                      : copy('Awaiting assignment')}
-                  </dd>
+                  <dd>{o.schedule_state === 'queued' ? copy('Queued') : copy('Awaiting assignment')}</dd>
                 </div>
               )}
               {o.planned_start && o.planned_end && (

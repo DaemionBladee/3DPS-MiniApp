@@ -345,6 +345,8 @@ it('copies the receiving number exactly and offers manual copying if clipboard a
     )
     mount(false)
     const copy = await screen.findByRole('button', { name: 'Copy account number' })
+    expect(screen.getByText(/Do not send real money/)).toBeVisible()
+    expect(screen.queryByText(/Simulation/i)).toBeNull()
     fireEvent.click(copy)
     expect(await screen.findByText(/Press and hold/)).toBeVisible()
     fireEvent.click(copy)

@@ -27,9 +27,7 @@ export function Tracker({ p, owner, id }: { p: Schema['Progress']; owner: boolea
   }
   return (
     <section className="work-tracker" aria-label={copy('Order progress')} aria-live="polite">
-      <small>
-        {p.method ? copy('Print progress') : copy('Design handoff')} {copy('· Simulation')}
-      </small>
+      <small>{p.method ? copy('Print progress') : copy('Design handoff')}</small>
       <h2 className="payment-caption">{copy(phases[p.phase])}</h2>
       {p.total > 0 && (
         <>

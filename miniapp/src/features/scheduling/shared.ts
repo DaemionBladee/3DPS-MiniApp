@@ -26,7 +26,7 @@ const errors: Record<string, string> = {
   calendar_changed: 'The schedule changed. Close and refresh to review the latest plan.',
   model_changed: 'Check the active slicing profiles for this material.',
   busy_calendar: 'This shift has active reservations. Resolve them before changing its hours.',
-  fleet_limit: 'The simulation supports 50 printers. Update an existing shift.',
+  fleet_limit: 'The limit is 50 virtual printers. Update an existing shift.',
 }
 export function useSave() {
   const { session } = useAuth()

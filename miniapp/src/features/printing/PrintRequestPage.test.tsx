@@ -108,10 +108,11 @@ beforeEach(() => {
 })
 
 describe('M04 saved private printing workflow', () => {
-  it('loads persisted models, shows development options and autosaves/reloads item specifications', async () => {
+  it('loads saved models without environment notices and autosaves/reloads specifications', async () => {
     const first = mount()
     await screen.findByRole('heading', { name: 'Your printing draft' })
-    expect(screen.getByText(catalog.notice)).toBeInTheDocument()
+    expect(screen.queryByText(catalog.notice)).toBeNull()
+    expect(screen.getByText('File requirements')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: '2. Specifications' }))
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '7' } })
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()

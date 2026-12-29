@@ -187,10 +187,7 @@ function AccountEditor({
           void save(new FormData(event.currentTarget))
         }}
       >
-        <div>
-          <div className="eyebrow">{copy('Simulation only')}</div>
-          <h2 id="bank-heading">{copy('Receiving bank account')}</h2>
-        </div>
+        <h2 id="bank-heading">{copy('Receiving bank account')}</h2>
         <p>
           {copy(
             'Use fictional details only. Customers see this account when they start checkout. Open checkouts keep their original details.',

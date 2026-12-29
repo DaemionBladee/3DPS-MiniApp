@@ -66,7 +66,7 @@ describe('M07 simulation pricing', () => {
   it('shows only the server total and no checkout or acceptance', async () => {
     mount()
     await screen.findByText('Estimated total: 123.00000000 MMK')
-    expect(screen.getByText(/NON-BINDING TEST ESTIMATE/)).toBeInTheDocument()
+    expect(screen.getByText(/Non-binding test estimate/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /pay|accept|production/i })).not.toBeInTheDocument()
     expect(screen.queryByText('Owner cost breakdown and eligibility')).not.toBeInTheDocument()
   })
@@ -145,7 +145,7 @@ describe('M07 simulation pricing', () => {
   })
   it('does not open Owner configuration for customers', () => {
     mount(false, false, true)
-    expect(screen.queryByText('Simulation pricing configuration')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pricing settings')).not.toBeInTheDocument()
     expect(api).not.toHaveBeenCalled()
   })
   it('publishes the reviewed policy version and reloads explicitly after a conflict', async () => {
@@ -161,12 +161,12 @@ describe('M07 simulation pricing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load pricing workspace' }))
     await screen.findByText(/printing · version 3/)
     version = 4
-    const policy = screen.getByLabelText('Simulation policy JSON')
+    const policy = screen.getByLabelText('Pricing policy JSON')
     fireEvent.change(policy, { target: { value: '{"stage_kind":"design"}' } })
     fireEvent.change(screen.getByLabelText('Configuration review reason'), {
       target: { value: 'Review test costs' },
     })
-    const publish = screen.getByRole('button', { name: 'Publish simulation policy version' })
+    const publish = screen.getByRole('button', { name: 'Publish pricing policy' })
     fireEvent.click(publish)
     await screen.findByText(/must match the selected pricing stage/)
     expect(api).toHaveBeenCalledTimes(1)
@@ -185,6 +185,6 @@ describe('M07 simulation pricing', () => {
     expect(api).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Load pricing workspace' }))
     await screen.findByText('Printer time comes from the print schedule.')
-    expect(screen.getByRole('button', { name: 'Publish simulation policy version' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Publish pricing policy' })).toBeDisabled()
   })
 })

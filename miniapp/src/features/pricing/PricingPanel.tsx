@@ -100,9 +100,7 @@ export function PricingPanel({
   return (
     <Card className="pricing-panel">
       <h2>{design ? copy('Design service test estimate') : copy('Printing test estimate')}</h2>
-      <p className="print-notice">
-        {copy('NON-BINDING TEST ESTIMATE — hypothetical simulation costs, not a final quotation.')}
-      </p>
+      <p className="print-notice">{copy('Non-binding test estimate. Final pricing may change.')}</p>
       <p>
         {copy(
           'No acceptance, payment or production is authorized. Design and printing amounts are separate and cannot be added.',
@@ -132,7 +130,7 @@ export function PricingPanel({
           </p>
           <p>
             {fresh && value.decision === 'pass'
-              ? copy('Simulation eligibility checks passed; live issuance remains disabled.')
+              ? copy('Eligibility checks passed.')
               : copy('Owner review required.')}
           </p>
           {value.stale_reasons.length > 0 && (

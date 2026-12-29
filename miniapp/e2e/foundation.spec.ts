@@ -39,7 +39,7 @@ for (const viewport of [
     await page.getByRole('navigation').getByRole('link', {name:'Queues'}).click()
     await expect(page.getByRole('heading', {name: 'Work queues'})).toBeVisible()
     await expect(page.locator('.owner-intro')).toBeHidden()
-    for (const name of ['Submitted printing requests', 'Design review workspace', 'Simulation processing queue', 'Customer drafts', 'Simulation pricing configuration']) {
+    for (const name of ['Submitted printing requests', 'Design review workspace', 'Processing queue', 'Customer drafts', 'Pricing settings']) {
       await expect(page.getByRole('heading', { name })).toBeVisible()
     }
     await page.goBack()

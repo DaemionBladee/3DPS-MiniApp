@@ -61,7 +61,6 @@ function Board({ user }: { user: string }) {
         </button>
       </div>
       <header className="sc-hero work-hero">
-        <div className="eyebrow">{copy('Workshop · Simulation')}</div>
         <h1>{copy('Production & delivery')}</h1>
         <p>{copy('Manage print attempts, quality checks and design handoffs.')}</p>
       </header>
@@ -257,7 +256,7 @@ function Overview({ work: w, choose }: { work: Work; choose: (a: Action) => void
     <>
       <header className="sc-hero work-hero">
         <div className="eyebrow">
-          {copy('Simulation · #')}
+          {copy('Order #')}
           {w.order_id.slice(0, 8)}
         </div>
         <h1>{w.customer}</h1>

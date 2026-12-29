@@ -84,7 +84,7 @@ describe('M03 authenticated draft workspace', () => {
     fireEvent.click(screen.getByText('Quick draft'))
     fireEvent.change(screen.getByLabelText('Service'), { target: { value: 'design_and_print' } })
     fireEvent.change(screen.getByLabelText('Project notes (optional)'), { target: { value: 'An idea' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save simulation draft' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     await waitFor(() => expect(fetcher.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(true))
     const call = fetcher.mock.calls.find((call) => call[1]?.method === 'POST') as [string, RequestInit]
     expect(call[0]).toBe('/api/v1/requests')
@@ -116,11 +116,11 @@ describe('M03 authenticated draft workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open project drafts' }))
     await screen.findByText('No drafts here yet')
     fireEvent.click(screen.getByText('Quick draft'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save simulation draft' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
       failure === 'network' ? 'Cannot reach the service' : 'The service is unavailable',
     )
-    expect(screen.getByRole('button', { name: 'Save simulation draft' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Retry change' }))
     await waitFor(() => expect(attempts).toBe(2))
     const commands = fetcher.mock.calls.filter((call) => call[1]?.method === 'POST')
@@ -185,7 +185,7 @@ describe('M03 authenticated draft workspace', () => {
     expect(await screen.findByText('Original notes')).toBeInTheDocument()
     expect(fetcher.mock.calls[0]?.[0]).toBe('/api/v1/owner/requests?limit=20&offset=0')
     expect(screen.queryByLabelText('Draft notes')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save simulation draft' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
   })
 
   it('shows loading, recoverable errors and bounded pagination', async () => {

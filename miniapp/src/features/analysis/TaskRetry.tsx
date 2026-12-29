@@ -57,7 +57,7 @@ export function TaskRetry({
       await refresh()
       setOpened(false)
     } catch {
-      setError('Simulation retry could not be scheduled. Refresh and check the profile or retry budget.')
+      setError('Could not schedule analysis. Refresh and check the profile or retry limit.')
     } finally {
       setBusy(false)
     }
@@ -65,12 +65,12 @@ export function TaskRetry({
   if (!opened)
     return (
       <Button variant="secondary" onClick={() => setOpened(true)}>
-        {copy('Review simulation retry')}
+        {copy('Review analysis retry')}
       </Button>
     )
   return (
     <fieldset className="print-form" disabled={busy}>
-      <legend>{copy('Reschedule simulation only')}</legend>
+      <legend>{copy('Retry analysis')}</legend>
       <label htmlFor={`reason-${taskId}`}>{copy('Review reason')}</label>
       <textarea
         id={`reason-${taskId}`}
@@ -100,7 +100,7 @@ export function TaskRetry({
           void retry()
         }}
       >
-        {copy('Schedule simulation retry')}
+        {copy('Schedule analysis retry')}
       </Button>
       <Button variant="ghost" onClick={() => setOpened(false)}>
         {copy('Cancel review')}

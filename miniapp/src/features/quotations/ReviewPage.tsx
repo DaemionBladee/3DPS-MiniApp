@@ -35,7 +35,7 @@ const decisions = {
   ],
   accept: [
     'Accept quotation',
-    'Record acceptance of this simulation offer. This creates a test order. No real money is collected and no work begins.',
+    'Accepting creates a test order. No money is collected and no work begins.',
     '',
   ],
   decline: [
@@ -176,7 +176,7 @@ function Confirm({
         {doc && ['publish', 'revise', 'accept', 'decline', 'request_change'].includes(decision) && (
           <div className="q-notice">
             <b>
-              {copy('Simulation offer · Version')} {doc.version}
+              {copy('Test offer, version')} {doc.version}
             </b>
             <div className="q-amount">{price(doc.total, doc.currency_code)}</div>
             {doc.expires_at && (
@@ -262,7 +262,7 @@ function Guidance({ review, owner }: { review: Review; owner: boolean }) {
       return (
         <p>
           {copy('Accepted')} {doc?.accepted_at && date(doc.accepted_at)}
-          {copy('. Only a simulation order can use this acceptance.')}
+          {copy('. Valid for a test order only.')}
         </p>
       )
     case 'rejected':
@@ -492,7 +492,7 @@ export function ReviewPage({ id, owner, session }: { id: string; owner: boolean;
       </div>
       <header>
         <div className="eyebrow">
-          {copy(stageName(item))} {copy('· Simulation')} {item.version ? ' / v' + item.version : ''}
+          {copy(stageName(item))} {item.version ? ' / v' + item.version : ''}
         </div>
         <h1>{item.title}</h1>
         <Link className="q-link" to={(owner ? '/owner' : '/app') + '/support/' + id}>

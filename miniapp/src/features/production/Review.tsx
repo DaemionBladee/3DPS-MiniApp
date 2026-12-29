@@ -55,13 +55,7 @@ function ReviewFields({ action, work, job }: Selection) {
   const pickup = work.progress.method === 'pickup'
   switch (action) {
     case 'start':
-      return (
-        <p>
-          {copy(
-            'Log a manual simulation start against this approved window. No physical printer will start.',
-          )}
-        </p>
-      )
+      return <p>{copy('Record a virtual print in this time slot. No physical printer will start.')}</p>
     case 'pause':
       return (
         <p>
@@ -71,7 +65,7 @@ function ReviewFields({ action, work, job }: Selection) {
         </p>
       )
     case 'resume':
-      return <p>{copy('Resume this simulation using the existing reservation.')}</p>
+      return <p>{copy('Resume the virtual print using the existing reservation.')}</p>
     case 'reprint':
       return (
         job?.retry && (

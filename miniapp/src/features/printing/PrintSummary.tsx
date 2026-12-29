@@ -95,12 +95,7 @@ export function SavedSummary({ data, complete }: { data: IntakeDetail; complete:
       <p>{data.request.fulfillment_notes}</p>
       <p className="request-meta">
         {copy('Revision')} {data.request.revision} · {data.items.length}{' '}
-        {copy(data.items.length === 1 ? 'model' : 'models')} {copy('· Simulation')}
-      </p>
-      <p className="print-notice">
-        {copy(
-          'Development options do not represent commercial stock or printer capability. No quotation or payment is available.',
-        )}
+        {copy(data.items.length === 1 ? 'model' : 'models')}
       </p>
       {data.items.length > 0 && !complete && (
         <p role="alert">{copy('Complete every model upload and printing setting before submitting.')}</p>

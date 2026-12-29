@@ -46,7 +46,14 @@ export function AppShell({ owner }: { owner: boolean }) {
             3DPS
           </Link>
           <nav className="primary-nav" aria-label={copy('Main navigation')}>
-            <Link to={home} aria-current={!projects && location.pathname === home ? 'page' : undefined}>
+            <Link
+              to={home}
+              aria-current={
+                !projects && (location.pathname === home || location.pathname.startsWith(home + '/requests/'))
+                  ? 'page'
+                  : undefined
+              }
+            >
               <House />
               {owner ? copy('Workshop') : copy('Home')}
             </Link>
@@ -81,6 +88,7 @@ export function AppShell({ owner }: { owner: boolean }) {
               </Link>
             )}
             <button
+              type="button"
               className={owner ? 'owner-guide' : undefined}
               aria-label={copy('How it works')}
               onClick={() => guide.current?.showModal()}
@@ -92,6 +100,7 @@ export function AppShell({ owner }: { owner: boolean }) {
           <LanguagePicker />
           {owner && (
             <button
+              type="button"
               className="icon-button compact-guide"
               aria-label={copy('How it works')}
               onClick={() => guide.current?.showModal()}
@@ -102,6 +111,7 @@ export function AppShell({ owner }: { owner: boolean }) {
           {telegram.source === 'mock' && (
             <div className="preview-controls">
               <button
+                type="button"
                 className="icon-button"
                 onClick={telegram.toggleMockTheme}
                 aria-label={
@@ -143,6 +153,7 @@ export function AppShell({ owner }: { owner: boolean }) {
         <div className="section-heading">
           <h2 id="guide-title">{copy('How it works')}</h2>
           <button
+            type="button"
             className="icon-button"
             aria-label={copy('Close guide')}
             onClick={() => guide.current?.close()}
@@ -167,14 +178,11 @@ export function AppShell({ owner }: { owner: boolean }) {
                   'Open a queue to check submitted files or discuss the scope of a design.',
                 ],
                 [
-                  'Verify test payments',
+                  'Verify payments',
                   'Open Orders to check evidence, release a paid stage or record a refund.',
                 ],
                 ['Check analysis', 'Review model checks and resolve failed tasks before estimating.'],
-                [
-                  'Review estimates',
-                  'Use simulation policies to check costs. Estimates cannot be accepted or paid.',
-                ],
+                ['Review estimates', 'Check costs before issuing a quotation.'],
               ]
             : [
                 [
@@ -187,7 +195,7 @@ export function AppShell({ owner }: { owner: boolean }) {
                 ],
                 [
                   'Review and submit',
-                  'Check the details, then submit for review. Review offers in Quotes and track test payments in Orders.',
+                  'Submit your request, review offers in Quotes and track payments in Orders.',
                 ],
               ]
           ).map(([title, body]) => (
@@ -199,11 +207,6 @@ export function AppShell({ owner }: { owner: boolean }) {
             </li>
           ))}
         </ol>
-        <p className="info">
-          {auth.session
-            ? copy('Simulation only. No live orders, payments or production.')
-            : copy('Preview only. Open in Telegram to save a simulation project.')}
-        </p>
         <ServiceConnection />
       </dialog>
     </div>

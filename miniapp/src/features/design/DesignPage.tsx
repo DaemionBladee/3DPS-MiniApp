@@ -113,13 +113,11 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
               : copy('Brief, scope and exact-version proof review.')}
           </p>
         </div>
-        <Badge tone="accent">{copy('Simulation only')}</Badge>
       </section>
       <Card className="print-notice">
         <strong>
           {copy(data.state.replaceAll('_', ' '))} {copy('· Revision')} {data.request.revision}
         </strong>
-        <p>{data.notice}</p>
         {!editable && (
           <nav className="jump-links" aria-label={copy('Design sections')}>
             <a href="#scope">{copy('Scope')}</a>

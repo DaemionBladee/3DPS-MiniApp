@@ -42,7 +42,7 @@ function OwnerDesignTools({ data, disabled, run, transfer }: ReviewProps) {
         !data.linked_print_request &&
         ['designing', 'customer_review', 'approved'].includes(data.state) && (
           <Card>
-            <h2>{copy('Simulation proof workspace')}</h2>
+            <h2>{copy('Design proofs')}</h2>
             <p>
               {copy(
                 'Include the final model for handoff. Downloads require digital rights and a separate owner release.',
@@ -100,7 +100,7 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
           <article key={scope.id} className="request-row">
             <h3>
               {copy('Scope')} {scope.number} ·{' '}
-              {scope.agreed ? copy('Simulation agreement recorded') : copy('Unapproved proposal')}
+              {scope.agreed ? copy('Scope agreed') : copy('Unapproved proposal')}
             </h3>
             <p className="design-copy">{scope.scope.deliverables}</p>
             <p>
@@ -116,7 +116,7 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
             </p>
             {!owner && data.state === 'scoping' && scope.id === data.scopes.at(-1)?.id && (
               <Button disabled={disabled} onClick={() => run('scope-agreements', { scope_id: scope.id })}>
-                {copy('Agree to simulation scope')} {scope.number}
+                {copy('Agree to scope')} {scope.number}
               </Button>
             )}
           </article>
@@ -134,11 +134,7 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
       {!data.order_exists && data.state === 'awaiting_payment' && (
         <Card>
           <h2>{copy('Design payment')}</h2>
-          <p>
-            {copy(
-              'Accept the quotation, then upload a simulated bank transfer screenshot. Work opens after the owner verifies the stage.',
-            )}
-          </p>
+          <p>{copy('Accept the quotation, then upload a test transfer screenshot for review.')}</p>
           <Link className="print-back" to={(owner ? '/owner' : '/app') + '/quotations/' + data.request.id}>
             {copy('Review quotation')}
           </Link>
@@ -209,7 +205,7 @@ export function DesignReview({ owner, ...props }: ReviewProps & { owner: boolean
           </div>
           <p>
             {copy(
-              'This approves only this published version, without live work, payment or digital release.',
+              'Approval applies to this version only. It does not start work, collect payment or release files.',
             )}
           </p>
         </Card>

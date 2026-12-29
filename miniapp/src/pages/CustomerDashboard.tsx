@@ -16,19 +16,26 @@ export default function CustomerDashboard({ projects }: { projects: boolean }) {
   const copy = useCopy()
   const { session } = useAuth()
   return (
-    <div className="dashboard">
+    <div className={projects ? 'dashboard' : 'dashboard catalog'}>
       <section hidden={projects} className="hero" aria-labelledby="customer-title">
-        <img className="hero-art" alt="" src="/studio/studio.webp" fetchPriority="high" />
+        <img
+          className="hero-art"
+          alt=""
+          width={1304}
+          height={717}
+          src="/studio/studio.webp"
+          fetchPriority="high"
+        />
         <h1 id="customer-title">
           {copy('Your next idea,')} <br />
-          <span>{copy('made real.')}</span>
+          {copy('made real.')}
         </h1>
       </section>
       <section hidden={projects} className="services" aria-labelledby="services-title">
         <h2 id="services-title">{copy('Services')}</h2>
         <div className="service-grid">
           {services.map(({ title, image, to }) => (
-            <Link className={`service service-${image}`} key={title} to={to}>
+            <Link className="service" key={title} to={to}>
               <img src={`/studio/${image}.webp`} alt="" width={420} height={420} />
               <h3>{copy(title)}</h3>
               <ChevronRight size={20} aria-hidden="true" />

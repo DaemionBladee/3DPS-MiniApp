@@ -80,11 +80,7 @@ export function NewDesignRequest() {
               ? copy('Review a digital model without a printing stage.')
               : copy('Approve the design first, then review a separate printing request.')}
           </p>
-          <p className="info">
-            {session
-              ? copy('Simulation only. No live orders or payments.')
-              : copy('Preview only. Sign in through Telegram to save your draft.')}
-          </p>
+          {!session && <p className="info">{copy('Sign in through Telegram to save your draft.')}</p>}
           <Button type="submit" disabled={!session || create.isPending}>
             {create.isPending
               ? copy('Creating…')

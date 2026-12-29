@@ -13,11 +13,6 @@ export const burmese: Readonly<Record<string, string>> = {
     '3DPS ဖြင့် 3D ပုံနှိပ်ခြင်းနှင့် ဒီဇိုင်းအပ်ခြင်းတို့ကို Telegram မှ စီမံနိုင်သည်။ လုံခြုံစွာ ဝင်ရန် တရားဝင် ဘော့တ်မှတစ်ဆင့် ဖွင့်ပါ။',
   'Check connection again': 'ချိတ်ဆက်မှု ပြန်စစ်မည်',
   'Check sign-in again': 'ဝင်ရောက်ထားမှု ပြန်စစ်မည်',
-  'No orders or payments are available in this preview.':
-    'ဤအစမ်းမြင်ကွင်းတွင် အော်ဒါတင်ခြင်းနှင့် ငွေပေးချေခြင်း မပြုလုပ်နိုင်ပါ။',
-  'Simulation only': 'စမ်းသပ်ရန်သာ',
-  'Development preview': 'အစမ်းမြင်ကွင်း',
-  '· No live orders or payments': '· အော်ဒါနှင့် ငွေပေးချေမှု အစစ်များ မရှိပါ',
   'Checking service connection…': 'ချိတ်ဆက်မှု စစ်နေသည်…',
   'Service not connected': 'ဝန်ဆောင်မှုနှင့် ချိတ်ဆက်၍ မရပါ',
   'Service reachable. This does not sign you in or enable ordering.':
@@ -39,11 +34,7 @@ export const burmese: Readonly<Record<string, string>> = {
   Notifications: 'အသိပေးချက်များ',
   'Close guide': 'လမ်းညွှန် ပိတ်မည်',
   'Open support': 'အကူအညီ တောင်းမည်',
-  'Simulation only. No live orders, payments or production.':
-    'စမ်းသပ်ရန်သာ ဖြစ်သည်။ အော်ဒါ၊ ငွေပေးချေမှုနှင့် ထုတ်လုပ်မှု အစစ်များ မရှိပါ။',
-  'Preview only. Open in Telegram to save a simulation project.':
-    'အစမ်းကြည့်ရန်သာ ဖြစ်သည်။ စမ်းသပ်ပရောဂျက် သိမ်းရန် Telegram မှ ဖွင့်ပါ။',
-  Simulation: 'စမ်းသပ်မှု',
+  'Test data': 'စမ်းသပ်စာရင်း',
   Close: 'ပိတ်မည်',
   'Decision note': 'ဆုံးဖြတ်ချက် မှတ်ချက်',
   'Why are you making this change?': 'အဘယ်ကြောင့် ပြောင်းလဲလိုပါသလဲ။',
@@ -53,8 +44,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Loading private analysis status…': 'မော်ဒယ်စစ်ဆေးမှု ဖွင့်နေသည်…',
   'Analysis unavailable': 'စစ်ဆေးမှု မရနိုင်ပါ',
   'Check your session and try again.': 'အကောင့်ဝင်ထားမှု စစ်ပြီး ထပ်စမ်းပါ။',
-  'Simulation estimate — not a final quotation.':
-    'စမ်းသပ်ခန့်မှန်းချက်သာ ဖြစ်သည်။ နောက်ဆုံးဈေးနှုန်း မဟုတ်ပါ။',
+  'Test estimate only. Final pricing may change.':
+    'စမ်းသပ်ခန့်မှန်းချက်သာ ဖြစ်သည်။ အတည်ပြုဈေးနှုန်း ပြောင်းလဲနိုင်ပါသည်။',
   'Your submitted revision is saved. Analysis is not running yet; no slicing result or quotation is available.':
     'တင်ထားသည့်မူကို သိမ်းပြီးပါပြီ။ မစစ်ဆေးရသေးသဖြင့် အလွှာခွဲရလဒ်နှင့် ဈေးနှုန်း မရသေးပါ။',
   'A private model is being processed in an isolated virtual slicer.':
@@ -66,7 +57,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Model analysis:': 'မော်ဒယ်စစ်ဆေးမှု',
   '· attempt': '· ကြိမ်မြောက်',
   'Reason:': 'အကြောင်းရင်း',
-  'Model simulation result': 'မော်ဒယ် စမ်းသပ်ရလဒ်',
+  'Model analysis result': 'မော်ဒယ် စစ်ဆေးမှုရလဒ်',
   'Virtual slicing estimate': 'အလွှာခွဲ ခန့်မှန်းချက်',
   'Model requires review': 'မော်ဒယ် စစ်ဆေးရန်လို',
   'Calculated dimensions (mm)': 'တွက်ချက်ထားသော အတိုင်းအတာ (mm)',
@@ -103,7 +94,7 @@ export const burmese: Readonly<Record<string, string>> = {
     'လက်ရှိမူကွဲနှင့် ကိုက်ညီသော ရလဒ်များသာ ပြထားသည်။',
   'Refresh analysis': 'ရလဒ် ပြန်ကြည့်မည်',
   'Request version': 'တောင်းဆိုချက် ဗားရှင်း',
-  'Simulation processing queue': 'စမ်းသပ်စစ်ဆေးရန် စာရင်း',
+  'Processing queue': 'စစ်ဆေးရန် စာရင်း',
   'Check model analysis and resolve failed tasks.':
     'မော်ဒယ်ရလဒ်ကို စစ်ပြီး မအောင်မြင်သည့်အလုပ်များကို ဖြေရှင်းပါ။',
   'Load processing queue': 'စစ်ဆေးရန်စာရင်း ကြည့်မည်',
@@ -116,14 +107,14 @@ export const burmese: Readonly<Record<string, string>> = {
   'Previous tasks': 'ရှေ့အလုပ်များ',
   'Next tasks': 'နောက်အလုပ်များ',
   'Refresh queue': 'စာရင်း ပြန်ဖွင့်မည်',
-  'Review simulation retry': 'ပြန်စမ်းရန် စစ်မည်',
-  'Reschedule simulation only': 'စမ်းသပ်မှုသာ ပြန်စီစဉ်မည်',
+  'Review analysis retry': 'ထပ်မံစစ်ဆေးရန် ပြန်ကြည့်မည်',
+  'Retry analysis': 'ထပ်မံစစ်ဆေးရန်',
   'Review reason': 'စစ်ဆေးရသည့် အကြောင်း',
   'Approved profile': 'အတည်ပြုပြီး ပရိုဖိုင်',
   'Keep current profile': 'လက်ရှိပရိုဖိုင် သုံးမည်',
   '(uncalibrated)': '(ချိန်ညှိမထားပါ)',
   'Profiles unavailable.': 'ပရိုဖိုင် မရနိုင်ပါ။',
-  'Schedule simulation retry': 'ပြန်စမ်းရန် စီစဉ်မည်',
+  'Schedule analysis retry': 'ထပ်မံစစ်ဆေးရန် စီစဉ်မည်',
   'Cancel review': 'စစ်ဆေးမှု ရပ်မည်',
   'Sign-in is unavailable. Please try again.': 'ဝင်၍ မရပါ။ ထပ်စမ်းပါ။',
   'The service is unavailable. Please try again.': 'ဝန်ဆောင်မှု မရနိုင်ပါ။ ထပ်စမ်းပါ။',
@@ -171,16 +162,10 @@ export const burmese: Readonly<Record<string, string>> = {
     'မှတ်တမ်းတင်ထားသည့် အခွေဈေးနှုန်းအရ ပစ္စည်းနှင့် အလေအလွင့်ပါ ထည့်တွက်ထားသည်။',
   'Open inventory': 'ကုန်စာရင်း ဖွင့်မည်',
   Reports: 'အစီရင်ခံစာများ',
-  Live: 'လက်တွေ့',
+  Actuals: 'အမှန်တကယ် စာရင်း',
   'Report period': 'အစီရင်ခံကာလ',
   'All time': 'ကာလအားလုံး',
   'Reports unavailable': 'အစီရင်ခံစာ မရနိုင်ပါ',
-  'Live revenue only': 'အမှန်တကယ်ရငွေ သာ',
-  'Simulation · No real funds': 'စမ်းသပ်မှု · ငွေအစစ် မပါ',
-  'Live operations are disabled. Test transactions are excluded.':
-    'လက်တွေ့လုပ်ငန်း ပိတ်ထားသည်။ စမ်းသပ်ငွေစာရင်း မပါပါ။',
-  'Figures include only test payments and simulated production.':
-    'စမ်းသပ်ငွေပေးချေမှုနှင့် ထုတ်လုပ်မှုများသာ ပါသည်။',
   'Beginning of records': 'စတင်မှတ်တမ်းတင်ချိန်',
   '· Local time': '· ဒေသစံတော်ချိန်',
   'No payment activity': 'ငွေပေးချေမှု မရှိပါ',
@@ -204,7 +189,6 @@ export const burmese: Readonly<Record<string, string>> = {
   'Conversation unavailable': 'စကားဝိုင်း ဖွင့်မရပါ',
   'Check the request and try again.': 'တောင်းဆိုချက် စစ်ပြီး ထပ်စမ်းပါ။',
   View: 'ကြည့်မည်',
-  '· Simulation': '· စမ်းသပ်မှု',
   'Older messages': 'စာဟောင်းများ',
   'Start a private conversation about this request. Only the customer and workshop can read it.':
     'ဤတောင်းဆိုချက်အတွက် သီးသန့် စကားဝိုင်းစပါ။ ဖောက်သည်နှင့် အလုပ်ရုံသာ ဖတ်နိုင်သည်။',
@@ -216,7 +200,6 @@ export const burmese: Readonly<Record<string, string>> = {
   'Write a message…': 'စာရေးပါ…',
   'Keep passwords, bank details and payment proofs out of chat.':
     'စကားဝိုင်းထဲတွင် စကားဝှက်၊ ဘဏ်အချက်အလက်နှင့် ငွေလွှဲအထောက်အထား မပို့ပါနှင့်။',
-  'Simulation mode': 'စမ်းသပ်ဆဲ',
   'Your next idea,': 'သင့်စိတ်ကူးကို',
   'made real.': 'ပုံဖော်လိုက်ပါ',
   Services: 'ဝန်ဆောင်မှုများ',
@@ -233,10 +216,7 @@ export const burmese: Readonly<Record<string, string>> = {
     'ဤအစမ်းဗားရှင်းတွင် သင်ရှာနေသော စာမျက်နှာ မပါပါ။',
   'Back to workspace': 'ပင်မသို့ ပြန်မည်',
   'Customer drafts': 'ဖောက်သည် မူကြမ်းများ',
-  'Owner preview': 'လုပ်ငန်းရှင် အစမ်းမြင်ကွင်း',
   'Your workshop, at a glance.': 'အလုပ်ရုံ အခြေအနေ',
-  'Select a queue to review requests. Live operations are disabled.':
-    'စစ်ဆေးရန် အလုပ်စာရင်း ရွေးပါ။ လက်တွေ့လုပ်ငန်း ပိတ်ထားသည်။',
   'Sign in as an owner in Telegram to access private records.':
     'သီးသန့်မှတ်တမ်းများ ကြည့်ရန် Telegram တွင် လုပ်ငန်းရှင်အကောင့်ဖြင့် ဝင်ပါ။',
   Operations: 'လုပ်ငန်းစီမံမှု',
@@ -254,23 +234,22 @@ export const burmese: Readonly<Record<string, string>> = {
   'Review requests': 'တောင်းဆိုချက်များ စစ်ပါ',
   'Open a queue to check submitted files or discuss the scope of a design.':
     'စာရင်းဖွင့်ပြီး တင်ထားသည့်ဖိုင် စစ်ပါ သို့မဟုတ် ဒီဇိုင်းအတိုင်းအတာ ဆွေးနွေးပါ။',
-  'Verify test payments': 'စမ်းသပ်ငွေချေမှု စစ်ပါ',
+  'Verify payments': 'ငွေပေးချေမှုများ စစ်ပါ',
   'Open Orders to check evidence, release a paid stage or record a refund.':
     'အော်ဒါတွင် အထောက်အထားစစ်၍ ငွေချေပြီးအဆင့် ခွင့်ပြုပါ သို့မဟုတ် ပြန်အမ်းငွေ မှတ်ပါ။',
   'Check analysis': 'ရလဒ် စစ်ပါ',
   'Review model checks and resolve failed tasks before estimating.':
     'မခန့်မှန်းမီ မော်ဒယ် စစ်ပြီး မအောင်မြင်သည့်အလုပ်များ ဖြေရှင်းပါ။',
   'Review estimates': 'ခန့်မှန်းချက် စစ်ပါ',
-  'Use simulation policies to check costs. Estimates cannot be accepted or paid.':
-    'စမ်းသပ်စည်းမျဉ်းဖြင့် ကုန်ကျစရိတ် စစ်ပါ။ ခန့်မှန်းချက်ကို လက်ခံခြင်း၊ ငွေချေခြင်း မပြုနိုင်ပါ။',
+  'Check costs before issuing a quotation.': 'ဈေးနှုန်းမကမ်းလှမ်းမီ ကုန်ကျစရိတ်ကို စစ်ပါ။',
   'Start with a 3D file for printing, or describe what you need in a design brief.':
     'ပုံနှိပ်ရန် 3D ဖိုင် သုံးပါ။ ဒီဇိုင်းအပ်လိုလျှင် လိုအပ်ချက်ကို အကျဉ်းချုပ် ရေးပါ။',
   'Prepare your project': 'ပရောဂျက် ပြင်ဆင်ပါ',
   'Add private files and preferences. For design and print, approve the design before choosing print settings.':
     'ဖိုင်များနှင့် လိုအပ်ချက်များ ထည့်ပါ။ ဒီဇိုင်းနှင့် ပုံနှိပ်ခြင်း တွဲအပ်ပါက ပုံနှိပ်ပုံ မရွေးမီ ဒီဇိုင်း အတည်ပြုပါ။',
   'Review and submit': 'စစ်ပြီး တင်ပါ',
-  'Check the details, then submit for review. Review offers in Quotes and track test payments in Orders.':
-    'အသေးစိတ် စစ်ပြီး တင်ပါ။ ဈေးနှုန်းတွင် ကမ်းလှမ်းချက်ကြည့်ပြီး အော်ဒါတွင် စမ်းသပ်ငွေချေမှု စစ်ပါ။',
+  'Submit your request, review offers in Quotes and track payments in Orders.':
+    'တောင်းဆိုချက်တင်ပြီး ဈေးနှုန်းတွင် ကမ်းလှမ်းချက်များ၊ အော်ဒါတွင် ငွေပေးချေမှုများကို ကြည့်ပါ။',
   'Loading your workspace…': 'ဖွင့်နေသည်…',
   'Something went wrong': 'အမှားဖြစ်သွားသည်',
   'Please try again in a moment.': 'ခဏနေ ပြန်စမ်းပါ။',
@@ -282,8 +261,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Needs clarification': 'ရှင်းလင်းရန်လို',
   'Analysis failed': 'စစ်ဆေးမှု မအောင်မြင်ပါ',
   'Analysis superseded': 'စစ်ဆေးမှု အစားထိုးပြီး',
-  'Simulation retry could not be scheduled. Refresh and check the profile or retry budget.':
-    'ပြန်စမ်းရန် စီစဉ်မရပါ။ ပရိုဖိုင်နှင့် လက်ကျန်အကြိမ်ရေ ပြန်စစ်ပါ။',
+  'Could not schedule analysis. Refresh and check the profile or retry limit.':
+    'စစ်ဆေးရန် စီစဉ်၍မရပါ။ ပြန်ဖွင့်ပြီး ပရိုဖိုင်နှင့် ထပ်ကြိုးစားနိုင်သည့်အကြိမ်ရေကို စစ်ပါ။',
   'The session cookie did not reach 3DPS. Update Telegram and Android System WebView, then reopen from /start.':
     '3DPS က အကောင့်ဝင်ရန် လိုအပ်သော ကွတ်ကီးကို မရရှိပါ။ Telegram နှင့် Android System WebView ကို အပ်ဒိတ်လုပ်ပြီး ဘော့တ်ထံ /start ပို့၍ ပြန်ဖွင့်ပါ။',
   'Your session ended. Close this Mini App, send /start to the bot and tap the button in its reply.':
@@ -363,7 +342,7 @@ export const burmese: Readonly<Record<string, string>> = {
   Exclusions: 'မပါဝင်သည့်အရာများ',
   'Scope includes digital-file delivery rights': 'ဒီဇိုင်းဖိုင် လက်ခံရယူခွင့် ပါဝင်သည်',
   'Reason for scope proposal': 'အဆိုပြုရသည့်အကြောင်း',
-  'Propose simulation scope': 'စမ်းသပ်လုပ်ငန်း အတိုင်းအတာ အဆိုပြုမည်',
+  'Propose scope': 'လုပ်ငန်းအတိုင်းအတာ အဆိုပြုမည်',
   'Unapproved proposal. Customer agreement is required; no binding contract is issued in M05.':
     'အတည်မပြုရသေးပါ။ ဖောက်သည် သဘောတူရန် လိုသည်။ M05 တွင် စာချုပ်မချုပ်ပါ။',
   'Publish immutable proof': 'ပြင်မရသော နမူနာ ထုတ်မည်',
@@ -377,7 +356,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'A preview alone uses a proof version. Handoff will require another version and approval.':
     'နမူနာသာ တင်လျှင်လည်း တစ်မူအဖြစ် ရေတွက်သည်။ လွှဲရန် နောက်တစ်မူနှင့် အတည်ပြုချက် လိုသည်။',
   'Proof release notes': 'နမူနာ မှတ်ချက်',
-  'Publish simulation proof': 'စမ်းသပ်နမူနာ ထုတ်မည်',
+  'Publish proof': 'နမူနာ ထုတ်မည်',
   'Sign in to view designs': 'ဒီဇိုင်းကြည့်ရန် အကောင့်ဝင်ပါ',
   'Design projects require an authenticated session.': 'ဒီဇိုင်းကြည့်ရန် အကောင့်ဝင်ထားရမည်။',
   'Loading private design project…': 'သီးသန့်ဒီဇိုင်း ဖွင့်နေသည်…',
@@ -435,26 +414,26 @@ export const burmese: Readonly<Record<string, string>> = {
   'Saved design briefs will appear here.': 'သိမ်းထားသည့် ဒီဇိုင်းအကျဉ်းချုပ်များ ဤနေရာတွင် ပေါ်မည်။',
   'Previous designs': 'ရှေ့ဒီဇိုင်းများ',
   'Next designs': 'နောက်ဒီဇိုင်းများ',
-  'Simulation proof workspace': 'စမ်းသပ်နမူနာများ',
+  'Design proofs': 'ဒီဇိုင်းနမူနာများ',
   'Include the final model for handoff. Downloads require digital rights and a separate owner release.':
     'လွှဲရန် နောက်ဆုံးမော်ဒယ် ထည့်ပါ။ ဖိုင်ရယူရန် ဒစ်ဂျစ်တယ်ရပိုင်ခွင့်နှင့် လုပ်ငန်းရှင်၏ သီးခြားခွင့်ပြုချက် လိုသည်။',
   'Scope proposals and agreements': 'အဆိုပြုချက်နှင့် သဘောတူချက်များ',
   'Owner scoping has not started.': 'လုပ်ငန်းရှင် မသတ်မှတ်ရသေးပါ။',
-  'Simulation agreement recorded': 'စမ်းသပ်သဘောတူချက် မှတ်ပြီး',
+  'Scope agreed': 'လုပ်ငန်းအတိုင်းအတာကို သဘောတူပြီး',
   'Unapproved proposal': 'အတည်မပြုရသေးသော အဆိုပြုချက်',
   'permitted revision(s) after the first proof.': 'ကြိမ် ပထမနမူနာအပြီး ပြင်နိုင်သည်။',
   'Exclusions:': 'မပါဝင်သည့်အရာများ',
   'Includes a model download after approval and owner release.':
     'အတည်ပြုပြီး လုပ်ငန်းရှင် ခွင့်ပြုလျှင် မော်ဒယ်ရယူနိုင်သည်။',
   'Manufacturing-only scope; no downloadable source-file rights.': 'ထုတ်လုပ်ရန်သာ။ မူရင်းဖိုင် ရယူခွင့် မပါ။',
-  'Agree to simulation scope': 'စမ်းသပ်သတ်မှတ်ချက် သဘောတူမည်',
+  'Agree to scope': 'လုပ်ငန်းအတိုင်းအတာကို သဘောတူမည်',
   'Design order': 'ဒီဇိုင်း အော်ဒါ',
   'Proof work is locked. Open the order to review payment status and next steps.':
     'နမူနာ စတင်မရသေးပါ။ ငွေချေမှုနှင့် နောက်အဆင့်များကို အော်ဒါတွင် ကြည့်ပါ။',
   'View design order': 'ဒီဇိုင်းအော်ဒါ ကြည့်မည်',
   'Design payment': 'ဒီဇိုင်းခ ငွေချေမှု',
-  'Accept the quotation, then upload a simulated bank transfer screenshot. Work opens after the owner verifies the stage.':
-    'ဈေးနှုန်း လက်ခံပြီး စမ်းသပ်ငွေလွှဲပုံ တင်ပါ။ လုပ်ငန်းရှင် စစ်ဆေးပြီးမှ စနိုင်သည်။',
+  'Accept the quotation, then upload a test transfer screenshot for review.':
+    'ဈေးနှုန်းကို လက်ခံပြီး စစ်ဆေးရန် စမ်းသပ်ငွေလွှဲမှတ်တမ်းပုံ တင်ပါ။',
   'Review quotation': 'ဈေးနှုန်း စစ်မည်',
   'Published proof versions': 'ထုတ်ထားသော နမူနာများ',
   'No proof has been published. Scoping requires no STL or printer.':
@@ -470,8 +449,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Customer feedback': 'ဖောက်သည် မှတ်ချက်',
   'Approve proof version': 'နမူနာမူကွဲ အတည်ပြုမည်',
   'Request revision of version': 'ပြင်ဆင်ရန် တောင်းမည့်မူကွဲ',
-  'This approves only this published version, without live work, payment or digital release.':
-    'ဤမူကွဲသာ အတည်ပြုသည်။ လက်တွေ့လုပ်ငန်း၊ ငွေချေမှုနှင့် ဖိုင်လွှဲပေးခြင်း မပါပါ။',
+  'Approval applies to this version only. It does not start work, collect payment or release files.':
+    'ဤမူကွဲကိုသာ အတည်ပြုပါသည်။ အလုပ်စတင်ခြင်း၊ ငွေကောက်ခံခြင်းနှင့် ဖိုင်ထုတ်ပေးခြင်း မရှိပါ။',
   'Review design handoff': 'ဒီဇိုင်းလွှဲပေးမှု စစ်မည်',
   'Open delivered file': 'ရရှိသည့်ဖိုင် ဖွင့်မည်',
   'Track design order': 'ဒီဇိုင်းအော်ဒါ ကြည့်မည်',
@@ -495,10 +474,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Review a digital model without a printing stage.': 'ပုံနှိပ်ခြင်းမပါဘဲ ဒစ်ဂျစ်တယ်မော်ဒယ်ကို စစ်ဆေးပါ။',
   'Approve the design first, then review a separate printing request.':
     'ဒီဇိုင်းကို အရင်အတည်ပြုပြီး ပုံနှိပ်တောင်းဆိုချက်ကို သီးခြားစစ်ပါ။',
-  'Simulation only. No live orders or payments.':
-    'စမ်းသပ်ရန်သာ ဖြစ်သည်။ အော်ဒါနှင့် ငွေပေးချေမှု အစစ်များ မရှိပါ။',
-  'Preview only. Sign in through Telegram to save your draft.':
-    'အစမ်းကြည့်ရန်သာ။ မူကြမ်းသိမ်းရန် Telegram မှ ဝင်ပါ။',
+  'Sign in through Telegram to save your draft.': 'မူကြမ်းသိမ်းရန် Telegram မှ ဝင်ပါ။',
   'Creating…': 'ဖန်တီးနေသည်…',
   'Retry design draft creation': 'မူကြမ်း ပြန်ဖန်တီးမည်',
   'Create design draft': 'ဒီဇိုင်းမူကြမ်း ဖန်တီးမည်',
@@ -512,7 +488,6 @@ export const burmese: Readonly<Record<string, string>> = {
   Reserved: 'ဖယ်ထား',
   'On hand': 'လက်ဝယ်ရှိ',
   'Refresh stock': 'လက်ကျန် ပြန်စစ်မည်',
-  'Workshop · Simulation': 'အလုပ်ရုံ · စမ်းသပ်မှု',
   'Filament inventory': 'ပလတ်စတစ်ကြိုး စာရင်း',
   'Usage rights basis': 'အသုံးပြုခွင့် အခြေခံ',
   'Calculating…': 'တွက်နေသည်…',
@@ -641,8 +616,6 @@ export const burmese: Readonly<Record<string, string>> = {
   Delivery: 'ပို့ပေးမည်',
   Revision: 'မူကွဲ',
   model: 'မော်ဒယ်',
-  'Development options do not represent commercial stock or printer capability. No quotation or payment is available.':
-    'စမ်းသပ်ရွေးချယ်စရာများသည် ကုန်လက်ကျန်နှင့် စက်စွမ်းရည် အစစ် မဟုတ်ပါ။ ဈေးတင်ခြင်း၊ ငွေချေခြင်း မရပါ။',
   'Complete every model upload and printing setting before submitting.':
     'မတင်မီ မော်ဒယ်ဖိုင်နှင့် ပုံနှိပ်သတ်မှတ်ချက်အားလုံး ဖြည့်ပါ။',
   'No print models yet': 'မော်ဒယ် မရှိသေးပါ',
@@ -679,9 +652,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Load customer drafts': 'မူကြမ်းများ ဖွင့်မည်',
   'Open project drafts': 'မူကြမ်းများ ဖွင့်မည်',
   'Quick draft': 'အမြန်မူကြမ်း',
-  'New simulation draft': 'စမ်းသပ်မူကြမ်း အသစ်',
+  'New draft': 'မူကြမ်းအသစ်',
   Service: 'ဝန်ဆောင်မှု',
-  'Save simulation draft': 'စမ်းသပ်မူကြမ်း သိမ်းမည်',
   'Saving draft…': 'သိမ်းနေသည်…',
   'The change failed. Try again.': 'ပြင်မရပါ။ ထပ်စမ်းပါ။',
   'Retry change': 'ပြန်စမ်းမည်',
@@ -690,7 +662,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Requests unavailable': 'တောင်းဆိုချက် မရနိုင်ပါ',
   'No drafts here yet': 'မူကြမ်း မရှိသေးပါ',
   'Customer drafts will appear here.': 'ဖောက်သည် မူကြမ်းများ ဤနေရာတွင် ပေါ်မည်။',
-  'Save a simulation draft to start your project.': 'စမ်းသပ်မူကြမ်း သိမ်းပြီး ပရောဂျက် စပါ။',
+  'Save a draft to start your project.': 'မူကြမ်းသိမ်းပြီး ပရောဂျက် စတင်ပါ။',
   'Previous page': 'ရှေ့စာမျက်နှာ',
   'Next page': 'နောက်စာမျက်နှာ',
   'Pause printer': 'စက် ခေတ္တရပ်မည်',
@@ -743,7 +715,6 @@ export const burmese: Readonly<Record<string, string>> = {
   Inventory: 'ကုန်စာရင်း',
   'Couldn’t open this spool': 'အခွေ ဖွင့်မရပါ',
   'Opening spool…': 'အခွေ ဖွင့်နေသည်…',
-  'Simulation ·': 'စမ်းသပ်မှု ·',
   'Adjust stock': 'လက်ကျန် ညှိမည်',
   Reservations: 'ဖယ်ထားမှုများ',
   'No active reservations for this spool.': 'ဤအခွေတွင် ဖယ်ထားမှု မရှိပါ။',
@@ -891,7 +862,6 @@ export const burmese: Readonly<Record<string, string>> = {
   Expired: 'သက်တမ်းကုန်',
   'No reservation': 'ဖယ်ထားမှု မရှိပါ',
   'Print schedule': 'ပုံနှိပ်ချိန်ဇယား',
-  'Queued · simulation': 'တန်းစီထားသည် · စမ်းသပ်မှု',
   'Planned window': 'စီစဉ်ထားသည့် အချိန်',
   'Settlement ID': 'ငွေရှင်းအမှတ်',
   'Refund recorded': 'ပြန်အမ်းငွေ မှတ်ပြီး',
@@ -908,7 +878,6 @@ export const burmese: Readonly<Record<string, string>> = {
   'Orders are private': 'အော်ဒါများကို သီးသန့် သိမ်းထားသည်',
   'Open 3DPS in Telegram to review your orders.': 'အော်ဒါကြည့်ရန် Telegram မှ 3DPS ဖွင့်ပါ။',
   'Retry to check the result.': 'ရလဒ်စစ်ရန် ထပ်စမ်းပါ။',
-  'Simulation · Order #': 'စမ်းသပ်မှု · အော်ဒါ #',
   'Close form': 'ဖောင် ပိတ်မည်',
   'Statement details': 'ဘဏ်စာရင်း အသေးစိတ်',
   'Settled amount in MMK': 'ငွေရှင်းပမာဏ (ကျပ်)',
@@ -961,7 +930,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Check the JSON syntax before publishing.': 'မထုတ်မီ JSON ရေးပုံ စစ်ပါ။',
   'Publication could not be confirmed. Retry the same change or reload the configuration to check for a newer version.':
     'ထုတ်ပြီးကြောင်း အတည်မပြုနိုင်ပါ။ မူလအတိုင်း ထပ်စမ်းပါ သို့မဟုတ် အသစ်ရှိမရှိ ပြန်ဖွင့်စစ်ပါ။',
-  'Simulation pricing configuration': 'စမ်းသပ်ဈေးနှုန်း သတ်မှတ်ရန်',
+  'Pricing settings': 'ဈေးနှုန်း သတ်မှတ်ချက်များ',
   'Set test rates. This cannot authorize checkout or reserve stock.':
     'စမ်းသပ်နှုန်းထား သတ်မှတ်ပါ။ ငွေချေခွင့်နှင့် ကုန်ဖယ်ထားခွင့် မပေးပါ။',
   'Load pricing workspace': 'ဈေးနှုန်း သတ်မှတ်မည်',
@@ -969,24 +938,24 @@ export const burmese: Readonly<Record<string, string>> = {
   'Configuration unavailable.': 'သတ်မှတ်ချက် မရနိုင်ပါ။',
   'Retry configuration': 'ထပ်စမ်းမည်',
   '· version': '· မူကွဲ',
-  'active simulation': 'စမ်းသပ်ဆဲ',
+  active: 'အသုံးပြုဆဲ',
   'Printer time comes from the print schedule.': 'စက်ချိန်ကို ပုံနှိပ်ချိန်ဇယားမှ ယူသည်။',
   'Versioned policy': 'မူကွဲအလိုက် စည်းမျဉ်း',
   'Pricing stage': 'ဈေးနှုန်းအဆင့်',
   'Physical printing · MMK': 'ပုံနှိပ်ခြင်း · ကျပ်',
-  'Design simulation · MMK': 'ဒီဇိုင်းစမ်းသပ်မှု · ကျပ်',
+  'Design (MMK)': 'ဒီဇိုင်း (ကျပ်)',
   'Load hypothetical policy template': 'နမူနာစည်းမျဉ်း ဖွင့်မည်',
   'Template amounts are invented test values. All decimal amounts and fractions must be JSON strings. Use null for unknown costs; a zero requires an explicit zero_cost_reasons entry. Eligibility thresholds must be deliberately configured.':
     'နမူနာငွေပမာဏများသည် စမ်းသပ်ရန်သာ ဖြစ်သည်။ ဒဿမနှင့် အပိုင်းဂဏန်းများကို JSON စာသားဖြင့် ထည့်ပါ။ မသိသည့်စရိတ်ကို null ထားပါ။ သုညအတွက် zero_cost_reasons လိုသည်။ သတ်မှတ်ချက်များ ကိုယ်တိုင်ဖြည့်ပါ။',
-  'Simulation policy JSON': 'စမ်းသပ်စည်းမျဉ်း JSON',
+  'Pricing policy JSON': 'ဈေးနှုန်းစည်းမျဉ်း JSON',
   'Configuration review reason': 'ပြင်ဆင်ရသည့်အကြောင်း',
   'Retry exact configuration command': 'မူလအတိုင်း ထပ်စမ်းမည်',
   'Discard retry and reload configuration': 'ထပ်စမ်းမှု ပယ်ပြီး ပြန်ဖွင့်မည်',
-  'Publish simulation policy version': 'စမ်းသပ်စည်းမျဉ်း ထုတ်မည်',
+  'Publish pricing policy': 'ဈေးနှုန်းစည်းမျဉ်း ထုတ်ပြန်မည်',
   'Design service test estimate': 'ဒီဇိုင်းခ စမ်းသပ်ခန့်မှန်းချက်',
   'Printing test estimate': 'ပုံနှိပ်ခ စမ်းသပ်ခန့်မှန်းချက်',
-  'NON-BINDING TEST ESTIMATE — hypothetical simulation costs, not a final quotation.':
-    'စမ်းသပ်ခန့်မှန်းချက်သာ ဖြစ်သည်။ အတည်ပြုဈေးနှုန်း မဟုတ်ပါ။',
+  'Non-binding test estimate. Final pricing may change.':
+    'စမ်းသပ်ခန့်မှန်းချက်သာ ဖြစ်သည်။ အတည်ပြုဈေးနှုန်း ပြောင်းလဲနိုင်ပါသည်။',
   'No acceptance, payment or production is authorized. Design and printing amounts are separate and cannot be added.':
     'လက်ခံခြင်း၊ ငွေချေခြင်းနှင့် ထုတ်လုပ်ခြင်း ခွင့်မပြုပါ။ ဒီဇိုင်းခနှင့် ပုံနှိပ်ခ သီးခြားဖြစ်ပြီး ပေါင်းမရပါ။',
   'Checking current test estimate…': 'ခန့်မှန်းချက် စစ်နေသည်…',
@@ -997,8 +966,7 @@ export const burmese: Readonly<Record<string, string>> = {
   Estimate: 'ခန့်မှန်းချက်',
   '· specification revision': '· သတ်မှတ်ချက် မူကွဲ',
   '· policy': '· စည်းမျဉ်း',
-  'Simulation eligibility checks passed; live issuance remains disabled.':
-    'စမ်းသပ်စစ်ဆေးမှု အောင်မြင်သည်။ လက်တွေ့ဈေးတင်ခြင်း ပိတ်ထားသည်။',
+  'Eligibility checks passed.': 'သတ်မှတ်ချက်များနှင့် ကိုက်ညီပါသည်။',
   'Owner review required.': 'လုပ်ငန်းရှင် စစ်ရန်လိုသည်။',
   'Stale:': 'ဟောင်းနေသည်',
   'Owner cost breakdown and eligibility': 'ကုန်ကျစရိတ်နှင့် အရည်အချင်း စစ်ဆေးမှု',
@@ -1083,8 +1051,8 @@ export const burmese: Readonly<Record<string, string>> = {
   Verified: 'စစ်ပြီး',
   'Hypothetical template unavailable.': 'နမူနာ မရနိုင်ပါ။',
   'The policy JSON must match the selected pricing stage.': 'JSON နှင့် ဈေးနှုန်းအဆင့် ကိုက်ညီရမည်။',
-  'Simulation configuration version published privately. Existing estimates must be refreshed.':
-    'သီးသန့် ထုတ်ပြီး။ မူလခန့်မှန်းချက်များ ပြန်တွက်ပါ။',
+  'Pricing settings saved. Refresh existing estimates.':
+    'ဈေးနှုန်းသတ်မှတ်ချက်များ သိမ်းပြီးပါပြီ။ ယခင်ခန့်မှန်းချက်များကို ပြန်တွက်ပါ။',
   'Estimate could not be refreshed. Check configuration and request status. Retry sends the exact original command.':
     'ပြန်တွက်မရပါ။ သတ်မှတ်ချက်နှင့် တောင်းဆိုချက် စစ်ပါ။ ထပ်စမ်းလျှင် မူလအတိုင်း ပို့မည်။',
   None: 'မရှိ',
@@ -1107,7 +1075,6 @@ export const burmese: Readonly<Record<string, string>> = {
     'သင့်တော်သည့်အချိန် မရှိပါ။ ကိုက်ညီသည့် အလုပ်ချိန် ထည့်ပြီး ပြန်စစ်ပါ။',
   'The window or profile is unavailable. Cancel the attempt to review a replacement.':
     'အချိန် သို့မဟုတ် ပရိုဖိုင် မရပါ။ အစားထိုးရန် ယခုအကြိမ် ပယ်ဖျက်ပါ။',
-  'Simulation · #': 'စမ်းသပ်မှု · #',
   'Quality passed': 'အရည်အသွေး အောင်မြင်',
   of: '/',
   'passed QC': 'အရည်အသွေးစစ် အောင်မြင်',
@@ -1146,11 +1113,12 @@ export const burmese: Readonly<Record<string, string>> = {
   'All units accounted for': 'အားလုံး စာရင်းပြည့်သည်',
   ' extra unit': ' ခု ပိုနေသည်',
   ' extra units': ' ခု ပိုနေသည်',
-  'Log a manual simulation start against this approved window. No physical printer will start.':
-    'ခွင့်ပြုချိန်အတွက် ကိုယ်တိုင် စမ်းသပ်မှုစတင်ကြောင်း မှတ်ပါ။ စက်အစစ် မလည်ပါ။',
+  'Record a virtual print in this time slot. No physical printer will start.':
+    'ဤအချိန်အတွင်း အတုယူပုံနှိပ်မှုကို မှတ်တမ်းတင်မည်။ စက်အစစ် စတင်မည် မဟုတ်ပါ။',
   'Keep the reservation while paused. Resume before the approved window ends or cancel this attempt.':
     'ရပ်ထားစဉ် ဖယ်ထားမှု ဆက်ရှိမည်။ သတ်မှတ်ချိန် မကုန်မီ ဆက်လုပ်ပါ သို့မဟုတ် ပယ်ဖျက်ပါ။',
-  'Resume this simulation using the existing reservation.': 'မူလဖယ်ထားမှုဖြင့် ဆက်စမ်းမည်။',
+  'Resume the virtual print using the existing reservation.':
+    'မူလဖယ်ထားသည့်အချိန်ဖြင့် အတုယူပုံနှိပ်မှုကို ဆက်လုပ်မည်။',
   replacement: 'အစားထိုး',
   'Approve the new time and filament reservation. Previous results and costs remain recorded. Start the replacement separately.':
     'အချိန်သစ်နှင့် ကြိုးဖယ်ထားမှု အတည်ပြုပါ။ မူလရလဒ်နှင့် စရိတ် မှတ်တမ်းကျန်မည်။ အစားထိုးမှု သီးခြားစပါ။',
@@ -1229,10 +1197,10 @@ export const burmese: Readonly<Record<string, string>> = {
   'Included in the scope': 'သဘောတူချက်တွင် ပါဝင်သည်',
   'Workshop notes': 'အလုပ်ရုံ မှတ်ချက်',
   About: 'ခန့်မှန်း',
-  'min of simulated printing. Delivery time is separate.':
-    'မိနစ် စမ်းသပ်ပုံနှိပ်ချိန်။ ပို့ဆောင်ချိန် သီးခြားဖြစ်သည်။',
-  'Simulation offer for this request only. Acceptance records your decision. No order, payment or production will start. After expiry, a new version is required.':
-    'ဤတောင်းဆိုချက်အတွက်သာ စမ်းသပ်ကမ်းလှမ်းသည်။ လက်ခံလျှင် ဆုံးဖြတ်ချက်ကို မှတ်မည်။ အော်ဒါ၊ ငွေချေမှုနှင့် ထုတ်လုပ်မှု မစတင်ပါ။ သက်တမ်းကုန်လျှင် မူသစ်လိုသည်။',
+  'min of estimated print time, excluding delivery.':
+    'မိနစ်ခန့် ပုံနှိပ်ချိန် ကြာပါမည်။ ပို့ဆောင်ချိန် မပါဝင်ပါ။',
+  'Test offer for this request only. No money will be collected or work started. An expired offer must be reissued.':
+    'ဤတောင်းဆိုချက်အတွက်သာ စမ်းသပ်ကမ်းလှမ်းပါသည်။ ငွေကောက်ခံခြင်းနှင့် အလုပ်စတင်ခြင်း မရှိပါ။ သက်တမ်းကုန်လျှင် အသစ်ပြန်ထုတ်ရပါမည်။',
   'Private owner notes': 'လုပ်ငန်းရှင် သီးသန့်မှတ်ချက်',
   'Edit draft · v': 'မူကြမ်းပြင်ရန် · မူကွဲ',
   'Saved total ·': 'သိမ်းထားသည့် စုစုပေါင်း ·',
@@ -1261,8 +1229,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'My quotations': 'ကျွန်ုပ်၏ ဈေးနှုန်းကမ်းလှမ်းချက်များ',
   'Review submitted work, prepare offers and track replies.':
     'တောင်းဆိုချက် စစ်ပြီး ဈေးတင်ပါ။ တုံ့ပြန်မှု ကြည့်ပါ။',
-  'Review offers and ask the workshop about your project. Accepted offers create test orders.':
-    'ကမ်းလှမ်းချက် စစ်ပြီး အလုပ်ရုံကို မေးနိုင်သည်။ လက်ခံပါက စမ်းသပ်အော်ဒါ ဖန်တီးမည်။',
+  'Review offers and ask the workshop about your project.':
+    'ဈေးနှုန်းကမ်းလှမ်းချက်များကို ကြည့်ပြီး ပရောဂျက်အကြောင်း အလုပ်ရုံကို မေးနိုင်ပါသည်။',
   Search: 'ရှာမည်',
   'Search quotations': 'ဈေးနှုန်း ရှာမည်',
   'Customer, project or ID': 'ဖောက်သည်၊ ပရောဂျက် သို့မဟုတ် အမှတ်',
@@ -1288,7 +1256,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Open 3DPS in Telegram to see your authenticated workspace.':
     'သင့်စာမျက်နှာကြည့်ရန် Telegram မှ 3DPS ဖွင့်ပါ။',
   'Dismiss dialog': 'ပိတ်မည်',
-  'Simulation offer · Version': 'စမ်းသပ်ကမ်းလှမ်းချက် · မူကွဲ',
+  'Test offer, version': 'စမ်းသပ်ကမ်းလှမ်းချက် မူကွဲ',
   'Sending…': 'ပို့နေသည်…',
   'Waiting for the customer to reply.': 'ဖောက်သည် စာပြန်ရန် စောင့်နေသည်။',
   'The workshop needs your reply.': 'အလုပ်ရုံသို့ စာပြန်ရန် လိုသည်။',
@@ -1305,7 +1273,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Check the estimate before reissuing.': 'ပြန်မထုတ်မီ ခန့်မှန်းချက် စစ်ပါ။',
   'Only a new version can be accepted.': 'မူသစ်သာ လက်ခံနိုင်သည်။',
   Accepted: 'လက်ခံပြီး',
-  '. Only a simulation order can use this acceptance.': '။ စမ်းသပ်အော်ဒါအတွက်သာ အသုံးပြုနိုင်သည်။',
+  '. Valid for a test order only.': '။ စမ်းသပ်အော်ဒါအတွက်သာ အကျုံးဝင်ပါသည်။',
   'This review is closed.': 'စစ်ဆေးမှု ပိတ်ပြီး။',
   'Pricing or scope has changed. A revised quotation is required.':
     'ဈေးနှုန်း သို့မဟုတ် လုပ်ငန်းအတိုင်းအတာ ပြောင်းထားသည်။ ဈေးပြန်တင်ရန် လိုသည်။',
@@ -1354,7 +1322,7 @@ export const burmese: Readonly<Record<string, string>> = {
     'ဒေသစံတော်ချိန် · တစ်ဆိုင်း 7 ရက်အထိ။ ပထမအလုပ်မစမီ ငွေချေရန် 15 မိနစ် ချန်ပါ။',
   'Assignment updated. Previous windows are in history.':
     'တာဝန်ချမှု ပြင်ပြီး။ မူလအချိန်များ မှတ်တမ်းတွင် ရှိသည်။',
-  'Schedule approved. Added to the simulation queue.': 'အချိန် အတည်ပြုပြီး။ စမ်းသပ်စာရင်းထဲ ထည့်ပြီး။',
+  'Schedule approved. Added to the queue.': 'အချိန် အတည်ပြုပြီး စာရင်းထဲ ထည့်ပြီးပါပြီ။',
   'Review reassignment': 'ပြန်လည်တာဝန်ချမှု စစ်မည်',
   'Confirm change': 'ပြင်ဆင်မှု အတည်ပြုမည်',
   'Confirm schedule': 'အချိန်ဇယား အတည်ပြုမည်',
@@ -1397,11 +1365,11 @@ export const burmese: Readonly<Record<string, string>> = {
   '· Qty': '· အရေအတွက်',
   'Hold expires': 'ဖယ်ထားမှု ကုန်ချိန်',
   'Virtual printers': 'စမ်းသပ်စက်များ',
-  'No active simulation profiles. Register an approved slicing profile to enable shifts.':
-    'စမ်းသပ်ပရိုဖိုင် မရှိပါ။ အလုပ်ချိန်ဖွင့်ရန် ခွင့်ပြုပြီး အလွှာခွဲပရိုဖိုင် မှတ်ပုံတင်ပါ။',
+  'Register an approved slicing profile to enable shifts.':
+    'အလုပ်ချိန် သတ်မှတ်နိုင်ရန် အတည်ပြုထားသော အလွှာခွဲပရိုဖိုင်ကို ထည့်ပါ။',
   'Set up your first shift': 'ပထမအလုပ်ချိန် သတ်မှတ်ပါ',
-  'Choose a model, compatible filament and available hours. Only virtual printers contribute time to this simulation.':
-    'မော်ဒယ်၊ ကိုက်ညီသည့်ကြိုးနှင့် အချိန် ရွေးပါ။ စမ်းသပ်စက်များ၏ အချိန်ကိုသာ တွက်သည်။',
+  'Choose a virtual printer, compatible filament and available hours.':
+    'အတုယူစက်၊ ကိုက်ညီသော ပလတ်စတစ်ကြိုးနှင့် အားလပ်ချိန်ကို ရွေးပါ။',
   Maintenance: 'ပြုပြင်ထိန်းသိမ်းမှု',
   'Profile inactive': 'ပရိုဖိုင် ပိတ်ထား',
   'Shift ended': 'အလုပ်ချိန် ကုန်ပြီ',
@@ -1414,7 +1382,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Physical printers': 'စက်အစစ်များ',
   Calibrated: 'ချိန်ညှိပြီး',
   Uncalibrated: 'မချိန်ညှိရသေး',
-  'Physical devices cannot receive simulation orders.': 'စက်အစစ်များ စမ်းသပ်အော်ဒါ လက်မခံနိုင်ပါ။',
+  'Test orders cannot run on physical printers.': 'စမ်းသပ်အော်ဒါများကို စက်အစစ်ဖြင့် ပုံမနှိပ်နိုင်ပါ။',
   'Refresh schedule': 'အချိန်ဇယား ပြန်ဖွင့်မည်',
   'Open shifts': 'ဖွင့်ထားသော အလုပ်ချိန်',
   'Reserved time': 'ဖယ်ထားသည့်အချိန်',
@@ -1422,8 +1390,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Cannot load printers': 'စက်စာရင်း ဖွင့်မရပါ',
   'Add a virtual shift': 'စမ်းသပ်အလုပ်ချိန် ထည့်မည်',
   'Checkout needs available printer time.': 'ငွေချေရန် စက်ချိန် ရှိရမည်။',
-  'Verified payments reserve time. Only your approval adds a print to the simulation queue.':
-    'ငွေချေမှု အတည်ပြုလျှင် အချိန် ဖယ်ထားမည်။ သင်ခွင့်ပြုမှသာ စမ်းသပ်ပုံနှိပ်စာရင်းထဲ ထည့်မည်။',
+  'Verified payments reserve time. Approve a job to add it to the queue.':
+    'ငွေပေးချေမှု အတည်ပြုပြီးလျှင် အချိန်ဖယ်ထားပါသည်။ စာရင်းထဲထည့်ရန် ပုံနှိပ်အလုပ်ကို ခွင့်ပြုပါ။',
   ' · Reprint of ': ' · ပြန်နှိပ်ခြင်း ',
   'Manufacturing design': 'ထုတ်လုပ်ရန် ဒီဇိုင်း',
   'Inspect all ': 'စုစုပေါင်း ',
@@ -1461,8 +1429,8 @@ export const burmese: Readonly<Record<string, string>> = {
     'ဖောက်သည် ဤမူကို ရမည်။ စည်းကမ်းချက် ပြင်လိုလျှင် မူသစ် ထုတ်ရမည်။',
   'This withdraws the current offer immediately and creates a new draft from the latest estimate.':
     'လက်ရှိကမ်းလှမ်းချက် ချက်ချင်းရုပ်သိမ်းပြီး နောက်ဆုံးခန့်မှန်းချက်ဖြင့် မူကြမ်းအသစ် ဖန်တီးမည်။',
-  'Record acceptance of this simulation offer. This creates a test order. No real money is collected and no work begins.':
-    'စမ်းသပ်ကမ်းလှမ်းချက် လက်ခံကြောင်း မှတ်ပြီး စမ်းသပ်အော်ဒါ ဖန်တီးမည်။ ငွေအစစ် မကောက်ပါ။ အလုပ် မစပါ။',
+  'Accepting creates a test order. No money is collected and no work begins.':
+    'လက်ခံပါက စမ်းသပ်အော်ဒါ ဖန်တီးပါမည်။ ငွေကောက်ခံခြင်းနှင့် အလုပ်စတင်ခြင်း မရှိပါ။',
   'Decline quotation': 'ဈေးနှုန်း ငြင်းမည်',
   'This closes the offer. You’ll need a new request if you change your mind.':
     'ကမ်းလှမ်းချက် ပိတ်မည်။ စိတ်ပြောင်းလျှင် အသစ်တင်ရမည်။',
@@ -1540,8 +1508,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Waiting for the customer to submit a transfer screenshot.': 'ဖောက်သည် ငွေလွှဲပုံ တင်ရန် စောင့်နေသည်။',
   'Check the reason below and upload a corrected screenshot. Do not repeat the transfer.':
     'အောက်ပါအကြောင်းပြချက် စစ်ပြီး မှန်ကန်သည့်ပုံ ပြန်တင်ပါ။ ငွေထပ်မလွှဲပါနှင့်။',
-  'Use the exact amount and account below for your test transfer. Then attach the screenshot.':
-    'စမ်းသပ်ငွေလွှဲရန် အောက်ပါပမာဏနှင့် အကောင့်အတိအကျ သုံးပါ။ ပြီးလျှင် ပုံတွဲပါ။',
+  'Do not send real money. Attach a test transfer screenshot with the details below.':
+    'ငွေအစစ် မလွှဲပါနှင့်။ အောက်ပါအချက်အလက်များဖြင့် စမ်းသပ်ငွေလွှဲမှတ်တမ်းပုံ တင်ပါ။',
   'View the receiving account, then upload a test transfer screenshot.':
     'လက်ခံအကောင့် ကြည့်ပြီး စမ်းသပ်ငွေလွှဲပုံ တင်ပါ။',
   'Your reservation expired. Reserve material and printer time to view bank details.':
@@ -1556,8 +1524,8 @@ export const burmese: Readonly<Record<string, string>> = {
     'ငွေလွှဲပုံ ရရှိပါပြီ။ အလုပ်ရုံမှ ကိုယ်တိုင် စစ်ဆေးပါမည်။ ငွေထပ်မချေပါနှင့်။',
   'Payment verified. The agreed design scope is ready for proof work.':
     'ငွေချေမှု အတည်ပြုပြီး။ သဘောတူထားသည့်အတိုင်း နမူနာ စလုပ်နိုင်ပါပြီ။',
-  'The workshop approved your simulated print schedule. Printing has not started.':
-    'စမ်းသပ်ပုံနှိပ်ချိန် အတည်ပြုပြီး။ ပုံမနှိပ်ရသေးပါ။',
+  'The workshop approved your print schedule. Printing has not started.':
+    'အလုပ်ရုံက ပုံနှိပ်ချိန်ကို ခွင့်ပြုပြီးပါပြီ။ ပုံနှိပ်မှု မစတင်သေးပါ။',
   'Payment verified. Filament and printer time are reserved. Waiting for the owner to approve the schedule.':
     'ငွေချေမှု အတည်ပြုပြီး။ ကြိုးနှင့် စက်ချိန် ဖယ်ထားပြီး လုပ်ငန်းရှင် ခွင့်ပြုချက် စောင့်နေသည်။',
   'The credit was recorded but resources were unavailable. The workshop must reserve again or refund the full amount.':
@@ -1595,7 +1563,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Handed over': 'လွှဲပေးပြီး',
   'Design in review': 'ဒီဇိုင်း စစ်ဆေးဆဲ',
   'Design approved': 'ဒီဇိုင်း အတည်ပြုပြီး',
-  'Start simulation': 'စမ်းသပ်မှု စမည်',
+  'Start virtual print': 'အတုယူပုံနှိပ်မှု စတင်မည်',
   'Pause job': 'ခေတ္တရပ်မည်',
   'Resume job': 'ဆက်လုပ်မည်',
   'Record output': 'ထွက်ကုန် မှတ်မည်',
@@ -1608,7 +1576,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Confirm handover': 'လွှဲပေးမှု အတည်ပြုမည်',
   'Complete order': 'အော်ဒါ ပြီးစီးမည်',
   'Complete design': 'ဒီဇိုင်း ပြီးစီးမည်',
-  'Simulation started': 'စမ်းသပ်မှု စပြီး',
+  'Virtual print started': 'အတုယူပုံနှိပ်မှု စတင်ပြီး',
   'Job paused': 'အလုပ် ရပ်ထား',
   'Job resumed': 'အလုပ် ပြန်စပြီး',
   'Output recorded': 'ထွက်ကုန် မှတ်ပြီး',
@@ -1641,8 +1609,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Check the active slicing profiles for this material.': 'ဤကုန်ကြမ်းအတွက် အလွှာခွဲပရိုဖိုင် စစ်ပါ။',
   'This shift has active reservations. Resolve them before changing its hours.':
     'အချိန် ဖယ်ထားသည်။ မပြင်မီ ဖြေရှင်းပါ။',
-  'The simulation supports 50 printers. Update an existing shift.':
-    'စမ်းသပ်စက် 50 အထိသာ ရသည်။ ရှိပြီးသား အလုပ်ချိန် ပြင်ပါ။',
+  'The limit is 50 virtual printers. Update an existing shift.':
+    'အတုယူစက် ၅၀ အထိသာ ထည့်နိုင်ပါသည်။ ရှိပြီးသား အလုပ်ချိန်ကို ပြင်ပါ။',
   'Save failed. Check your connection and retry.': 'သိမ်းမရပါ။ ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။',
   Document: 'စာရွက်စာတမ်း',
   'In review': 'စစ်ဆေးဆဲ',
@@ -1709,8 +1677,6 @@ export const burmese: Readonly<Record<string, string>> = {
   Microns: 'မိုက်ခရွန်',
   Feet: 'ပေ',
   Meters: 'မီတာ',
-  'Development options only. Stock and printer capability are not configured for commercial fulfillment.':
-    'စမ်းသပ်ရန်သာ ဖြစ်သည်။ စီးပွားဖြစ် ထုတ်လုပ်ရန် ကုန်လက်ကျန်နှင့် စက်စွမ်းရည် မသတ်မှတ်ထားပါ။',
   unit: 'ခု',
   units: 'ခု',
   draft: 'မူကြမ်း',

@@ -1,7 +1,6 @@
 import { useCopy } from '../i18n/language'
 import { LanguagePicker } from '../i18n/LanguageProvider'
 import type { PropsWithChildren } from 'react'
-import { LockKeyhole } from 'lucide-react'
 import { useTelegram } from '../integrations/telegram/TelegramProvider'
 import { useAuth } from '../features/auth/context'
 import { LoadingState } from '../components/ui/States'
@@ -66,10 +65,6 @@ export function PresentationGate({ children }: PropsWithChildren) {
             {copy('Check sign-in again')}
           </Button>
         )}
-        <div className="entry-note">
-          <LockKeyhole aria-hidden="true" size={18} />
-          <span>{copy('No orders or payments are available in this preview.')}</span>
-        </div>
         {import.meta.env.DEV && !import.meta.env.PROD && (
           <p className="entry-dev-hint">
             Developing locally? Explicitly set VITE_TELEGRAM_MOCK=true and restart Vite to preview the two

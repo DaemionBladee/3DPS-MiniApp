@@ -250,7 +250,7 @@ export function ScopeEditor({
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        <Button type="submit">{copy('Propose simulation scope')}</Button>
+        <Button type="submit">{copy('Propose scope')}</Button>
         <p>
           {copy('Unapproved proposal. Customer agreement is required; no binding contract is issued in M05.')}
         </p>
@@ -337,7 +337,7 @@ export function PublishForm({
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
         />
-        <Button type="submit">{copy('Publish simulation proof')}</Button>
+        <Button type="submit">{copy('Publish proof')}</Button>
       </fieldset>
     </form>
   )
