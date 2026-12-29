@@ -123,6 +123,15 @@ for (const role of ['owner', 'customer']) {
           await expect(tab).toHaveAttribute('aria-current', 'page')
           await expect(page.locator(selector).first()).toBeVisible()
           await fit(page)
+          if (role === 'customer' && !suffix) {
+            const banner = page.locator('main .hero')
+            await expect(banner.getByRole('heading')).toBeVisible()
+            await expect(banner.locator('.hero-art')).toBeVisible()
+            await expect(banner.locator('p, .mode, button, a')).toHaveCount(0)
+            const homeView = page.locator('main .services')
+            await expect(homeView.getByRole('link')).toHaveCount(3)
+            await expect(homeView.locator('p, .mode, button')).toHaveCount(0)
+          }
           if (suffix === '/orders') {
             const count = await page.locator('.order-row').count()
             await page.locator('.payment-queue footer button').last().click()

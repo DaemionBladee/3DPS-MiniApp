@@ -38,11 +38,14 @@ describe('M01 workspaces', () => {
     const fetcher = vi.fn()
     vi.stubGlobal('fetch', fetcher)
     renderApp()
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     for (const name of ['3D printing', 'Custom design', 'Design + print']) {
-      expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name })).toBeInTheDocument()
     }
-    expect(screen.getByRole('button', { name: 'Start a project' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Start a project' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Studio preview')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(screen.queryByText('Choose a service to save your first draft.')).not.toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content')
     expect(fetcher).not.toHaveBeenCalled()
   })
@@ -65,7 +68,7 @@ describe('M01 workspaces', () => {
     expect(screen.queryByRole('group', { name: 'Preview workspace' })).not.toBeInTheDocument()
     view.unmount()
     renderApp('/app')
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /operator/i })).not.toBeInTheDocument()
   })
 

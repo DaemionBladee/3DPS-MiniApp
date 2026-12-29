@@ -20,8 +20,9 @@ for (const viewport of [
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto('http://127.0.0.1:5173/app')
-    await expect(page.getByRole('heading', { name: 'Your next idea, made real.' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Start a project' })).toBeEnabled()
+    await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '3D printing', exact: true })).toHaveAttribute('href', '/app/requests/new')
+    await expect(page.getByRole('button', { name: 'Start a project' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Custom design' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await expect(page.getByRole('group', { name: 'Preview workspace' })).toHaveCount(0)
@@ -101,13 +102,13 @@ test('production Telegram appearance never grants a verified owner role', async 
 
 test('local preview supports keyboard navigation and does not silently add future screens', async ({ page }) => {
   await page.goto('http://127.0.0.1:5173/app')
-  await page.getByRole('button', { name: 'Start a project' }).focus()
+  await page.getByRole('link', { name: '3D printing', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Start a project' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start a printing request' })).toBeVisible()
   await page.goto('http://127.0.0.1:5173/app/orders/new')
   await expect(page.getByRole('heading', { name: 'This idea hasn’t taken shape.' })).toBeVisible()
   await page.getByRole('link', { name: /overview|workspace|home/i }).first().click()
-  await expect(page.getByRole('heading', { name: 'Your next idea, made real.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible()
 })
 
 
@@ -122,7 +123,7 @@ test('production customer cookie response cannot open the Owner workspace', asyn
   await page.goto('http://127.0.0.1:4173/owner?role=owner')
   await expect(page).toHaveURL('http://127.0.0.1:4173/app')
   await expect(page.getByRole('heading', { name: 'Your workshop, at a glance.' })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Your next idea, made real.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Owner workspace' })).toHaveCount(0)
 })
 
@@ -144,7 +145,7 @@ test('production server-provisioned Owner can navigate and sign out with CSRF', 
   await expect(page.getByText('Server account')).toBeVisible()
   await expect(page).toHaveURL('http://127.0.0.1:4173/owner')
   await expect(page.getByRole('link', { name: 'Customer workspace' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Start a project' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '3D printing', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Your workshop, at a glance.' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Preview workspace' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Sign out' }).click()
@@ -153,14 +154,17 @@ test('production server-provisioned Owner can navigate and sign out with CSRF', 
   expect(sessionChecks).toBe(1)
 })
 
-test('mobile service picker opens the selected form without accessing private records', async ({ page }) => {
+test('mobile service links open the selected forms without accessing private records', async ({ page }) => {
   const requests: string[] = []
   page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.url()) })
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('http://127.0.0.1:5173/app')
-  await page.getByRole('button', { name: 'Start a project' }).click()
-  const picker = page.getByRole('dialog', { name: 'Start a project' })
-  await picker.getByRole('link', { name: /Design \+ print/ }).click()
+  await page.getByRole('link', { name: 'My projects' }).click()
+  await page.getByRole('link', { name: 'Explore services' }).click()
+  await page.getByRole('link', { name: 'Custom design', exact: true }).click()
+  await expect(page.getByLabel('Design service')).toHaveValue('custom_design')
+  await page.getByRole('link', { name: 'Back to studio' }).click()
+  await page.getByRole('link', { name: 'Design + print', exact: true }).click()
   await expect(page.getByLabel('Design service')).toHaveValue('design_and_print')
   await expect(page.getByRole('button', { name: 'Create design draft' })).toBeDisabled()
   await page.getByRole('link', { name: 'Back to studio' }).click()

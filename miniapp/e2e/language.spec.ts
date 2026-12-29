@@ -65,7 +65,7 @@ for (const role of ['owner', 'customer']) {
     await page.setViewportSize({ width: 320, height: 750 })
     await page.goto('http://127.0.0.1:4173/app')
     await expect(
-      page.getByRole('heading', { name: role === 'owner' ? 'အလုပ်ရုံ အခြေအနေ' : /သင့်စိတ်ကူးကို/ }),
+      page.getByRole('heading', { name: role === 'owner' ? 'အလုပ်ရုံ အခြေအနေ' : 'ဝန်ဆောင်မှုများ' }),
     ).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     for (const width of [320, 390, 768, 900, 1024, 1280]) {
@@ -77,7 +77,7 @@ for (const role of ['owner', 'customer']) {
     }
     await page.locator('.language-picker select').selectOption('en')
     await expect(
-      page.getByRole('heading', { name: role === 'owner' ? /Your workshop/ : /Your next idea/ }),
+      page.getByRole('heading', { name: role === 'owner' ? /Your workshop/ : 'Services' }),
     ).toBeVisible()
   })
 }

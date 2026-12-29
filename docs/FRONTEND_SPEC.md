@@ -21,7 +21,7 @@ one set of routes and navigation. Owners land at `/owner` and customers at
 `/app`. Links to the other workspace return the user to their own home without
 mounting the requested page. Neither workspace has a role switcher.
 
-- At `/app`, select **Start a project** or choose a service directly. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
+- At `/app`, tap **3D printing**, **Custom design** or **Design + print** to open the form directly. Simulation notices appear on the forms and in **How it works**. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
 - **My projects** opens a separate tab at `/app#projects`. Choose Project drafts or Your design projects to retrieve that list in a sheet. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
 - **Production & delivery** opens `/owner/work` and `/owner/work/:orderId`. Customers see [progress, pickup or shipping instructions and authorized files](PRODUCTION.md) in their own order details.
 - **Print schedule** opens the owner queue at `/owner/production`. Use `?view=calendar` for reserved time, `/owner/printers` for shifts and `/owner/jobs/:orderId` for review and history. Customers see only their own scheduling progress and planned time in Orders. See [scheduling](SCHEDULING.md).
@@ -29,7 +29,7 @@ mounting the requested page. Neither workspace has a role switcher.
 - **Stock** opens [owner inventory](INVENTORY.md) with low-stock filters, reviewed receipts, counts, reservations and usage. The customer shell has no inventory route.
 - **Orders** opens the [stage workflow](STAGE_PAYMENTS.md) at `/app/orders` or `/owner/orders`. Each detail page links back to its exact quotation. Only customers initiate checkout. Only owners verify or refund.
 - The header moves navigation to a bottom bar on narrow screens. Each primary tab starts at the top of its own view. Quotes, Orders and Stock request smaller pages on short screens and keep Previous and Next beside the results. Compact quote filters include a status selector with counts. Long forms, records and oversized content can still scroll within the available space. Closing a project sheet preserves unsaved input in memory while the dashboard is mounted. Printing and design forms keep save status and the next action above it. Design review links jump to scope, proofs and the linked print stage when applicable.
-- In development preview, the service picker and first-step forms are available without a session. Saving, private data and owner tools require authentication. The production browser gate still requires Telegram or a verified session.
+- In development preview, the service links and first-step forms are available without a session. Saving, private data and owner tools require authentication. The production browser gate still requires Telegram or a verified session.
 - Studio artwork, Manrope and Noto Sans Myanmar are served locally from `miniapp/public/studio` with font licenses.
 
 ## Implemented M05 design workflow

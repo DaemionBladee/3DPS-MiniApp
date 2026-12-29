@@ -219,11 +219,9 @@ export const burmese: Readonly<Record<string, string>> = {
   'Keep passwords, bank details and payment proofs out of chat.':
     'စကားဝိုင်းထဲတွင် စကားဝှက်၊ ဘဏ်အချက်အလက်နှင့် ငွေလွှဲအထောက်အထား မပို့ပါနှင့်။',
   'Simulation mode': 'စမ်းသပ်ဆဲ',
-  'Studio preview': 'အစမ်းမြင်ကွင်း',
   'Your next idea,': 'သင့်စိတ်ကူးကို',
   'made real.': 'ပုံဖော်လိုက်ပါ',
-  'Choose a service to save your first draft.': 'ပထမမူကြမ်း သိမ်းရန် ဝန်ဆောင်မှု ရွေးပါ။',
-  'Start a project': 'ပရောဂျက် စမည်',
+  Services: 'ဝန်ဆောင်မှုများ',
   'Choose a service': 'ဝန်ဆောင်မှု ရွေးပါ',
   Private: 'သီးသန့်',
   'Project drafts': 'ပရောဂျက် မူကြမ်းများ',
@@ -231,10 +229,6 @@ export const burmese: Readonly<Record<string, string>> = {
   'Open 3DPS in Telegram to save drafts and track requests.':
     'မူကြမ်းသိမ်းရန်နှင့် တောင်းဆိုချက်များ ကြည့်ရန် Telegram မှ 3DPS ကို ဖွင့်ပါ။',
   'Explore services': 'ဝန်ဆောင်မှုများ ကြည့်မည်',
-  'Close services': 'စာရင်း ပိတ်မည်',
-  'What do you need?': 'ဘာလုပ်ချင်ပါသလဲ။',
-  'Explore any form. Saving requires Telegram sign-in.':
-    'ဖောင်များကို စမ်းကြည့်နိုင်သည်။ သိမ်းရန် Telegram မှ ဝင်ပါ။',
   'PAGE NOT FOUND': 'စာမျက်နှာ မတွေ့ပါ',
   'This idea hasn’t taken shape.': 'ဤစာမျက်နှာ မရှိသေးပါ။',
   'The page you’re looking for is not part of this preview.':
@@ -315,12 +309,6 @@ export const burmese: Readonly<Record<string, string>> = {
   New: 'အသစ်',
   Topics: 'အကြောင်းအရာများ',
   'Workshop support': 'အလုပ်ရုံ အကူအညီ',
-  'Upload an STL, 3MF or OBJ file.': 'STL၊ 3MF သို့မဟုတ် OBJ ဖိုင် တင်ပါ။',
-  'I have a model ready to print': 'ပုံနှိပ်ရန် 3D မော်ဒယ် ရှိပြီးပါပြီ',
-  'Start with a sketch or description.': 'ပုံကြမ်း သို့မဟုတ် ရှင်းလင်းချက်ဖြင့် စပါ။',
-  'I only need a digital model': 'ဒစ်ဂျစ်တယ် မော်ဒယ်သာ လိုသည်',
-  'Approve the model, then print it.': 'မော်ဒယ်ကို အတည်ပြုပြီးမှ ပုံနှိပ်ပါ။',
-  'I need a design and a physical print': 'ဒီဇိုင်းနှင့် ပုံနှိပ်ပစ္စည်း နှစ်မျိုးလုံး လိုသည်',
   'Agree on scope, share proofs and review feedback.':
     'လုပ်ငန်းအတိုင်းအတာ သဘောတူပြီး နမူနာနှင့် တုံ့ပြန်ချက်များ စစ်ပါ။',
   'Set cost policies, materials and capacity for test estimates.':

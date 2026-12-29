@@ -85,9 +85,6 @@
   color: white;
   isolation: isolate;
 }
-.hero {
-  padding: 34px 4.5%;
-}
 .hero::before,
 .owner-intro::before {
   background-image:
@@ -96,15 +93,6 @@
   opacity: 0.7;
   mask-image: linear-gradient(90deg, transparent 20%, black);
 }
-.hero-art {
-  width: 53%;
-  right: 0;
-  mask-image:
-    linear-gradient(90deg, transparent, black 19%, black 89%, transparent),
-    linear-gradient(0deg, transparent, black 14%, black 89%, transparent);
-  mask-composite: intersect;
-}
-.hero .mode,
 .owner-intro .mode {
   background: #ffffff16;
   color: #f1f7ff;
@@ -113,26 +101,9 @@
 .mode span {
   background: #61edc6;
 }
-.hero h1 {
-  font-size: clamp(40px, 4vw, 54px);
-  margin: 14px 0 12px;
-}
-.hero h1 span {
-  color: #a8caff;
-}
-.hero .intro,
 .owner-intro p:not(.mode) {
   color: #e1e9ff;
   font-size: 15px;
-}
-.hero .button {
-  background: white;
-  color: #143992;
-  border-radius: 12px;
-  margin-top: 20px;
-}
-.hero .button:hover {
-  background: #e8f0ff;
 }
 .private {
   display: flex;
@@ -152,25 +123,6 @@
 .schedule-shortcut {
   border-radius: 16px;
 }
-.service {
-  min-height: 138px;
-  padding: 20px;
-  gap: 16px;
-}
-.service img {
-  width: 23%;
-  max-width: 74px;
-}
-.service h3 {
-  font-size: 18px;
-}
-.service p {
-  max-width: unset;
-}
-.service > svg {
-  position: static;
-  margin-left: auto;
-}
 .project-grid h2 {
   display: flex;
   align-items: center;
@@ -183,12 +135,6 @@
 .project-grid .button,
 .queue .button {
   margin-top: 16px;
-}
-.question {
-  margin-bottom: 20px;
-}
-.sheet .choice {
-  padding-block: 20px;
 }
 .start-page {
   margin-inline: auto;
@@ -237,27 +183,15 @@
   .mode,
   .button,
   .primary-nav > *,
-  .card h2,
-  .hero h1
+  .card h2
 ) {
   line-height: 1.85;
   letter-spacing: normal;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-:lang(my) .hero h1 {
-  font-size: clamp(32px, 3vw, 42px);
-  line-height: 1.6;
-  margin-block: 10px;
-}
-:lang(my) .hero h1 span {
-  line-height: inherit;
-}
 :lang(my) :is(h1, h2, h3) {
   text-wrap: balance;
-}
-:lang(my) .service h3 {
-  font-size: 17px;
 }
 :lang(my) .primary-nav > * {
   white-space: nowrap;
@@ -294,23 +228,8 @@
   .account-name {
     display: none;
   }
-  .service {
-    gap: 10px;
-    padding: 16px;
-  }
 }
 @media (max-width: 1000px) {
-  .service {
-    position: relative;
-  }
-  .service img {
-    width: 60px;
-  }
-  .service > svg {
-    position: absolute;
-    right: 18px;
-    top: 22px;
-  }
   .top-row {
     gap: 6px;
   }
@@ -342,23 +261,6 @@
   .dashboard {
     gap: 23px;
   }
-  .service {
-    flex-direction: row;
-    padding: 14px;
-    gap: 14px;
-    min-height: 90px;
-  }
-  .service > svg {
-    position: static;
-  }
-  .service img {
-    width: 18%;
-    max-width: 60px;
-  }
-  .service h3,
-  :lang(my) .service h3 {
-    font-size: 16px;
-  }
   .section-heading h2 {
     font-size: 19px;
   }
@@ -366,24 +268,6 @@
   .owner-intro {
     padding: 20px;
     border-radius: 18px;
-  }
-  .hero h1 {
-    font-size: clamp(26px, 7.3vw, 38px);
-  }
-  :lang(my) .hero h1 {
-    font-size: clamp(21px, 5.75vw, 32px);
-  }
-  .hero .intro {
-    max-width: 59%;
-    font-size: 13px;
-  }
-  .hero-art {
-    width: 60%;
-    right: -10%;
-    top: 50%;
-  }
-  .hero .button {
-    margin-top: 16px;
   }
   .language-picker {
     padding: 0 9px;
@@ -417,19 +301,6 @@
   }
   .top-row .language-picker svg:first-child {
     display: none;
-  }
-  .hero {
-    padding: 17px;
-  }
-  .hero .intro {
-    max-width: 66%;
-  }
-  .hero .button {
-    font-size: 13px;
-  }
-  .service {
-    gap: 10px;
-    padding: 12px;
   }
   .primary-nav > *,
   .primary-nav .guide-label {
@@ -489,14 +360,6 @@
   padding-block: 10px;
 }
 @media (max-width: 480px) {
-  .hero-art {
-    width: 55%;
-    right: -6%;
-    top: 44%;
-  }
-  .hero .intro {
-    max-width: 60%;
-  }
   .intake-guide li {
     font-size: 12px;
   }

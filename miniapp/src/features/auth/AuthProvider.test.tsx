@@ -85,7 +85,7 @@ describe('real cookie authentication and role boundaries', () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount()
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     expect(screen.getByText('Test person')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledTimes(1)
@@ -101,7 +101,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount('/owner?role=owner', true)
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledTimes(2)
     const [path, request] = fetcher.mock.calls[1] as [string, RequestInit]
     expect(path).toBe('/api/v1/auth/telegram')
@@ -113,7 +113,7 @@ describe('real cookie authentication and role boundaries', () => {
     expect(headers.has('X-Role')).toBe(false)
     expect(unsafeRead).not.toHaveBeenCalled()
     expect(screen.queryByRole('link', { name: 'Queues' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
   })
 
   it.each(['/', '/app', '/app/requests/new', '/app/design-projects/123', '/owner'])(
@@ -129,7 +129,7 @@ describe('real cookie authentication and role boundaries', () => {
       expect(await screen.findByRole('heading', { name: 'Your workshop, at a glance.' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Workshop' })).toHaveAttribute('href', '/owner')
       expect(screen.queryByRole('link', { name: /Customer workspace|My projects/ })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Start a project' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: '3D printing' })).not.toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Stock' })).toHaveAttribute('href', '/owner/inventory')
       expect(await screen.findByRole('link', { name: /2 filament variants are low/ })).toHaveAttribute(
         'href',
@@ -151,7 +151,7 @@ describe('real cookie authentication and role boundaries', () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount(path)
-    expect(await screen.findByRole('button', { name: 'Start a project' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '3D printing' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Queues|Workshop|Stock/ })).not.toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
@@ -187,7 +187,7 @@ describe('real cookie authentication and role boundaries', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the service')
     expect(screen.getByRole('button', { name: 'Sign out' })).not.toBeDisabled()
-    expect(screen.getByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Services' })).toBeInTheDocument()
   })
 
   it('invalidates UI identity and private cache on an authenticated API 401 without replaying initData', async () => {
@@ -247,7 +247,7 @@ describe('real cookie authentication and role boundaries', () => {
     mount()
     expect(await screen.findByRole('heading', { name: 'Unable to sign in' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Check connection again' }))
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     const submissions = fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')
     expect(submissions).toHaveLength(1)
     expect(JSON.parse((submissions[0]?.[1] as RequestInit).body as string)).toEqual({ init_data: raw })
@@ -271,7 +271,7 @@ describe('real cookie authentication and role boundaries', () => {
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(0)
     window.Telegram!.WebApp!.initData = 'launch=fresh-after-logout'
     fireEvent.click(screen.getByRole('button', { name: 'Check sign-in again' }))
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     const submissions = fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')
     expect(submissions).toHaveLength(1)
     expect(JSON.parse((submissions[0]?.[1] as RequestInit).body as string)).toEqual({
@@ -296,7 +296,7 @@ describe('real cookie authentication and role boundaries', () => {
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(1)
     window.Telegram!.WebApp!.initData = 'launch=new-after-rejection'
     fireEvent.click(screen.getByRole('button', { name: 'Check sign-in again' }))
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(2)
   })
 
@@ -316,7 +316,7 @@ describe('real cookie authentication and role boundaries', () => {
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(0)
     window.Telegram!.WebApp!.initData = 'launch=fresh-after-expiry'
     fireEvent.click(screen.getByRole('button', { name: 'Check sign-in again' }))
-    await screen.findByRole('heading', { name: 'Your next idea, made real.' })
+    await screen.findByRole('heading', { name: 'Services' })
     const submissions = fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')
     expect(submissions).toHaveLength(1)
     expect(JSON.parse((submissions[0]?.[1] as RequestInit).body as string)).toEqual({
@@ -344,7 +344,7 @@ describe('real cookie authentication and role boundaries', () => {
     await act(async () => {
       finishLogin?.(Response.json(testSession()))
     })
-    expect(await screen.findByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/auth/telegram')).toHaveLength(1)
   })
 
@@ -357,11 +357,11 @@ describe('real cookie authentication and role boundaries', () => {
     vi.stubGlobal('fetch', fetcher)
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Recheck test session' }))
-    await screen.findByRole('heading', { name: 'Your next idea, made real.' })
+    await screen.findByRole('heading', { name: 'Services' })
     await act(async () => {
       rejectStaleRead?.(new TypeError('late stale failure'))
     })
-    expect(screen.getByRole('heading', { name: 'Your next idea, made real.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Services' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Unable to sign in' })).not.toBeInTheDocument()
   })
 

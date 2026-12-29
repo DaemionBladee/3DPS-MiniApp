@@ -237,13 +237,13 @@ try {
   let customerLogins = 0
   page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/v1/auth/telegram')) customerLogins += 1 })
   await page.goto(`${origin}/app`)
-  await page.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
+  await page.getByRole('heading', { name: 'Services' }).waitFor()
   const sessionCookie = (await customer.cookies()).find(cookie => cookie.name === cookieName)
   assert(sessionCookie?.httpOnly && sessionCookie.secure && sessionCookie.sameSite === 'Lax' && sessionCookie.path === '/', 'Real session cookie must be Secure/HttpOnly/Lax with root path.')
   assert(!(await page.evaluate(name => document.cookie.includes(name), cookieName)), 'Session cookie must be inaccessible to JavaScript.')
   assert(customerLogins === 1, 'Initial Telegram launch must create exactly one actual session.')
   await page.reload()
-  await page.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
+  await page.getByRole('heading', { name: 'Services' }).waitFor()
   assert(customerLogins === 1, 'Page reload must restore the real cookie without replaying signed proof.')
   console.log('PASS 1/10: production React signs in a Customer through real FastAPI/PostgreSQL; secure cookie restores on reload.')
 
@@ -284,7 +284,7 @@ try {
   console.log('PASS 2/10: production React creates and edits real simulation drafts; gateway CSRF and cross-customer isolation hold.')
 
   await page.goto(`${origin}/owner`)
-  await page.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
+  await page.getByRole('heading', { name: 'Services' }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/app')
   await expect(page.getByRole('link', { name: 'Queues' })).toHaveCount(0)
   const denied = await page.evaluate(async () => (await fetch('/api/v1/owner/auth-check')).status)
@@ -294,7 +294,7 @@ try {
   console.log('PASS 3/10: Customer is denied by both the production Owner route and the actual backend authorization check.')
 
   await page.goto(`${origin}/app`)
-  await page.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
+  await page.getByRole('heading', { name: 'Services' }).waitFor()
   const missingCsrf = await page.evaluate(async () => (await fetch('/api/v1/auth/logout', { method: 'POST' })).status)
   assert(missingCsrf === 403, 'A cookie-authenticated logout without CSRF must fail.')
   const csrfResponse = await customer.request.get(`${origin}/api/v1/auth/csrf`)
@@ -317,7 +317,7 @@ try {
   const freshCustomerProof = signedLaunch(222)
   await page.evaluate(raw => { window.Telegram.WebApp.initData = raw }, freshCustomerProof)
   await page.getByRole('button', { name: 'Check sign-in again' }).click()
-  await page.getByRole('heading', { name: 'Your next idea, made real.' }).waitFor()
+  await page.getByRole('heading', { name: 'Services' }).waitFor()
   assert(customerLogins === 2, 'A fresh Telegram launch must recover after logout, using exactly one new login.')
   console.log('PASS 4/10: HTTPS proxy Origin/CSRF enforcement, logout/revocation, no proof replay and fresh-launch recovery.')
 
@@ -475,7 +475,7 @@ try {
   console.log('PASS 7/10: forged launch rejected; fresh valid launch recovers through the real backend.')
   // One WebView, one cookie jar, fresh signed launches in both directions.
   for (const [id, home, heading, status] of [
-    [226, '/app', 'Your next idea, made real.', 403],
+    [226, '/app', 'Services', 403],
     [111, '/owner', 'Your workshop, at a glance.', 200],
   ]) {
     await forgedPage.evaluate(raw => {

@@ -57,7 +57,7 @@ export async function communications({ ownerPage: o, page: c, origin, frontend, 
   await expect(o.getByText('Verified credits (2)')).toBeVisible()
   await expect(o.getByText('0.022 g')).toBeVisible()
   await c.goto(origin + '/owner/reports')
-  await expect(c.getByRole('button', { name: 'Start a project' })).toBeVisible()
+  await expect(c.getByRole('link', { name: '3D printing', exact: true })).toBeVisible()
   await expect(c.getByText('Net receipts · MMK')).toHaveCount(0)
   await capture(o, 'reports')
   console.log(
