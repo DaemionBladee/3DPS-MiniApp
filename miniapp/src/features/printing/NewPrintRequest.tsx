@@ -45,8 +45,10 @@ export function NewPrintRequest() {
         {copy('Back to studio')}
       </Link>
       <Card>
-        <img src="/studio/gear.webp" alt="" />
-        <p className="eyebrow">{copy('3D printing')}</p>
+        <figure>
+          <img src="/studio/gear.webp" alt="" width={420} height={420} />
+          <figcaption>{copy('3D printing')}</figcaption>
+        </figure>
         <h1>{copy('Start a printing request')}</h1>
         <p>
           {copy(

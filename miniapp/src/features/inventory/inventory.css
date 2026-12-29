@@ -53,7 +53,7 @@
 .stock-entry a,
 .stock-notice button {
   color: var(--app-accent);
-  font-weight: 750;
+  font-weight: 600;
   min-height: 40px;
 }
 .stock-identity {
@@ -63,7 +63,7 @@
 .stock-box {
   background: var(--app-panel);
   border: 1px solid var(--app-line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   padding: 22px;
   box-shadow: var(--shadow);
 }
@@ -71,17 +71,17 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   padding: 26px;
-  background: linear-gradient(116deg, #111e40, #1d3672);
-  color: white;
+  background: var(--ink-band);
+  color: var(--on-ink);
 }
 .stock-totals span {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #e2eaff;
+  color: var(--on-ink-muted);
   font-weight: 600;
 }
 .stock-totals strong {
@@ -94,27 +94,27 @@
 .stock-track {
   display: flex;
   grid-column: 1/-1;
-  border-radius: 8px;
+  border-radius: var(--radius-input);
   overflow: hidden;
-  background: #ffffff35;
+  background: var(--ink-line);
   height: 7px;
 }
 .stock-track i:first-child {
-  background: #61dec8;
+  background: var(--on-ink);
 }
 .stock-track i:last-child {
-  background: #ffce81;
+  background: var(--btn);
 }
 .stock-totals div:nth-child(-n + 2) span::before {
   content: '';
-  background: #61dec8;
+  background: var(--on-ink);
   border-radius: 50%;
   width: 8px;
   height: 8px;
   flex: none;
 }
 .stock-totals div:nth-child(2) span::before {
-  background: #ffce81;
+  background: var(--btn);
 }
 .stock-tools label,
 .stock-dialog input,
@@ -122,7 +122,7 @@
 .stock-tools button {
   background: var(--app-panel-soft);
   border: 1px solid var(--app-line);
-  border-radius: 12px;
+  border-radius: var(--radius-input);
   padding: 10px 12px;
   min-height: 46px;
   color: var(--app-text);
@@ -144,7 +144,7 @@
 }
 .stock-tools button {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   justify-content: center;
 }
 .stock-tools button[aria-pressed='true'],
@@ -155,17 +155,17 @@
 .stock-alert,
 .stock-tools b {
   display: inline-block;
-  background: #fff1cf;
-  color: #805000;
-  border-radius: 99px;
+  background: var(--warning-paper);
+  color: var(--warning);
+  border-radius: var(--radius-input);
   padding: 3px 8px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 600;
 }
 .stock-notice {
   padding: 4px 16px;
-  border-radius: 12px;
-  font-weight: 700;
+  border-radius: var(--radius-input);
+  font-weight: 600;
 }
 .stock-row {
   display: grid;
@@ -198,28 +198,28 @@
   background: var(--app-panel-soft);
   width: 62px;
   aspect-ratio: 1;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   flex: none;
 }
 .stock-roll i {
   width: 72%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: repeating-radial-gradient(circle, #fff 0px, #e2e7f1 1px, #fff 2px);
-  border: 4px solid #344362;
-  box-shadow: 0 3px 4px #071e4930;
+  background: repeating-radial-gradient(circle, var(--spool-light) 0px, var(--spool-light-groove) 1px, var(--spool-light) 2px);
+  border: 4px solid var(--spool-rim);
+  box-shadow: var(--shadow);
   display: grid;
   place-items: center;
 }
 .stock-roll i[data-color='Black'] {
-  background: repeating-radial-gradient(circle, #111621 0px, #39455d 1px, #151a24 2px);
+  background: repeating-radial-gradient(circle, var(--spool-dark) 0px, var(--spool-dark-groove) 1px, var(--spool-dark) 2px);
 }
 .stock-roll i::before {
   content: '';
   width: 42%;
   aspect-ratio: 1;
   background: var(--app-panel-soft);
-  border: 4px solid #344362;
+  border: 4px solid var(--spool-rim);
   border-radius: 50%;
 }
 .stock-columns {
@@ -244,7 +244,7 @@
 }
 .stock summary,
 .stock-dialog summary {
-  font-weight: 750;
+  font-weight: 600;
   line-height: 42px;
 }
 .stock dl .stock-flex {
@@ -257,7 +257,7 @@
   flex: none;
 }
 .stock dd {
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
 }
 .sheet.stock-dialog {
@@ -288,7 +288,7 @@
 .stock-dialog label {
   display: grid;
   gap: 6px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   min-width: 0;
 }
@@ -304,7 +304,7 @@
 .stock-dialog [role='alert'] {
   color: var(--danger);
   padding-top: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .stock-pair {
   display: grid;
@@ -314,7 +314,7 @@
 .stock-info,
 .stock-review {
   padding: 16px;
-  border-radius: 14px;
+  border-radius: var(--radius-input);
   background: var(--app-panel-soft);
 }
 .stock-review p {
@@ -348,7 +348,7 @@
   }
   .stock-roll {
     width: 44px;
-    border-radius: 12px;
+    border-radius: var(--radius-input);
   }
   .stock-roll i,
   .stock-roll i::before {
@@ -384,7 +384,7 @@
     width: 100%;
     max-width: none;
     margin: auto 0 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
   .stock-pager .button {
     padding-inline: 10px;

@@ -1,8 +1,7 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
- * paper: #f7f8fa · accent: #204cce · display: Manrope · body: Manrope, Noto Sans Myanmar
- * nav: Telegram tabs · signature: print samples beside services · states: loading, empty, error, ready
- * axes: chalk/sans/blue · posture: restrained · modes: light+dark · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, use a sample list for services and lead workshop operations with stock alerts */
+/* Hallmark · shape: app screen · genre: editorial · theme: Studio (by request) · redesign: full
+ * nav: Telegram tabs · signature: print samples on a proof sheet · states: loading, empty, error, ready
+ * axes: light/roman-serif/warm · posture: restrained · modes: light+dark · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E4 S4 R4 V4 · weakest: R, compact the proof and preserve tab targets on short phones */
 /* Only the content pane may overflow, e.g. a long form or enlarged text.
    Use the actual remaining area after Telegram insets and navigation. */
 .app-frame {
@@ -41,12 +40,13 @@
   text-align: start;
   width: 100%;
   background: transparent;
+  font-family: var(--font-body);
   font-size: 16px;
   letter-spacing: normal;
-  font-weight: 750;
+  font-weight: 550;
 }
 
-.workspace-tile button > svg { margin-left: auto; color: var(--app-muted); }
+
 .workspace-tile small {
   display: block;
   margin-top: 4px;
@@ -74,7 +74,7 @@
 .workspace-sheet .card .button { margin-top: 8px; }
 .sheet .guide li { padding-block: 4px; padding-left: 44px; }
 .sheet .guide li::before { top: 11px; }
-.guide summary { font-weight: 750; padding-block: 8px; }
+.guide summary { font-weight: 550; padding-block: 8px; }
 .guide, .sheet .connection-card { margin-block: 8px; }
 .sheet .connection-card { gap: 4px; }
 .preview-projects a { display: inline-flex; }
@@ -151,13 +151,53 @@
   .tab-list .empty-state p { font-size: 13px; }
 }
 
+.start-page > .card {
+  position: relative;
+  margin: 4px;
+  box-shadow: var(--sheet-shadow);
+  border-color: var(--app-line);
+}
+.start-page figure {
+  display: grid;
+  justify-items: center;
+  float: right;
+  width: 27%;
+  margin: 0 0 12px 12px;
+  padding-block: 8px;
+  background: var(--app-panel-soft);
+  border-radius: var(--radius-card);
+}
+.start-page figure img { width: 72px; height: auto; margin: 0; }
+.start-page figcaption { font-size: 12px; color: var(--app-muted); text-align: center; }
+.start-page > .card h1 { margin-bottom: 8px; }
+@container pane (height >= 640px) {
+  .start-page > .card { padding: 24px; }
+  .start-page > .card h1 { font-size: 32px; }
+  .start-page > .card h1:lang(my) { font-size: 23px; }
+}
+@container pane (width >= 760px) and (height >= 610px) {
+  .start-page > .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    column-gap: 36px;
+    align-items: start;
+    padding: 32px;
+  }
+  .start-page { max-width: 840px; }
+  .start-page figure { width: 100%; margin: 0 0 16px; background-image: var(--proof); background-size: 160px 160px, 24px 24px; }
+  .start-page > .card img { width: 104px; }
+  .start-page > .card :is(h1, p) { grid-column: 1; }
+  .start-page > .card .intake-guide { grid-area: 1 / 2 / 2 / 3; margin: 0; }
+  .start-page > .card .print-form { grid-area: 2 / 2 / span 3 / 3; }
+}
+
 /* First-step forms keep the decision and save action together. */
 @container pane (height < 840px) {
   .start-page { gap: 4px; }
   .start-page .card { padding: 16px; }
   .start-page .card p { margin-top: 4px; font-size: 13px; }
   .start-page h1 { font-size: 22px; }
-  .start-page img { width: 56px; margin-left: 8px; }
+  .start-page img { width: 56px; }
   .start-page .print-form { padding: 0; margin-top: 8px; gap: 4px; }
   .start-page .print-form .button { margin-top: 2px; }
   .start-page .info { padding: 8px; }
@@ -166,13 +206,14 @@
 }
 @container pane (height < 660px) {
   .start-page .intake-guide { display: none; }
-  .start-page .card > p.eyebrow { margin: 0; }
   .start-page .print-back { padding-block: 4px; }
   .start-page .print-form textarea { min-height: 64px; }
 }
 @container pane (height < 540px) {
   .start-page .card > p:not([role=alert]) { display: none; }
-  .start-page img { width: 32px; margin-bottom: 2px; }
+  .start-page img { width: 40px; }
+  .start-page figure { margin-bottom: 4px; padding: 0; }
+  .start-page figcaption { display: none; }
   .start-page h1 { font-size: 18px; }
   .start-page .card { padding: 8px; }
   .start-page .print-form .button { padding-block: 4px; }
@@ -190,91 +231,110 @@
   .tab-list .q-panel > footer { padding-block: 4px; }
 }
 
-/* The studio sample sits beside the service index on wide screens. */
-.catalog { gap: clamp(16px, 4cqh, 32px); }
-.hero {
+/* The original print samples sit on a measured proof, above the service index. */
+.catalog { gap: clamp(12px, 3.8cqh, 36px); }
+.hero, .owner-intro {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  background: var(--blueprint);
-  color: var(--ink-on-blue);
-  border-radius: 16px;
-  height: clamp(116px, 34cqh, 300px);
-  padding: clamp(16px, 6cqw, 32px);
+  margin: 4px;
+  color: var(--app-text);
+  background-color: var(--app-panel-soft);
+  background-image: var(--proof);
+  background-size: 160px 160px, 24px 24px;
+  background-position: center;
+  border-radius: var(--radius-card);
 }
-.hero::before {
+.hero::before, .owner-intro::before, .start-page > .card::before {
+  --tick: linear-gradient(var(--mark),var(--mark));
   content: "";
   position: absolute;
-  inset: 0;
-  background-image: linear-gradient(var(--grid-rule) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-rule) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: linear-gradient(120deg, transparent 16%, currentColor 86%);
+  pointer-events: none;
+  inset: -4px;
+  background:
+    var(--tick) left top 4px / 7px 1px, var(--tick) left 4px top / 1px 7px,
+    var(--tick) right top 4px / 7px 1px, var(--tick) right 4px top / 1px 7px,
+    var(--tick) left bottom 4px / 7px 1px, var(--tick) left 4px bottom / 1px 7px,
+    var(--tick) right bottom 4px / 7px 1px, var(--tick) right 4px bottom / 1px 7px;
+  background-repeat: no-repeat;
 }
-.hero h1 {
+.hero {
+  height: clamp(148px, 39cqh, 324px);
+  padding: clamp(16px, 5cqw, 28px);
+}
+.hero h1, .owner-intro h1 {
   position: relative;
-  font-size: clamp(24px, 8cqw, 40px);
-  letter-spacing: -.04em;
-  line-height: 1.12;
-  text-wrap: nowrap;
+  font-size: 36px;
+  letter-spacing: -.025em;
+  line-height: 1.04;
 }
-.hero h1:lang(my) { font-size: clamp(20px, 6.8cqw, 32px); line-height: 1.6; }
-.hero-art {
+.hero h1 { text-wrap: nowrap; }
+.hero h1:lang(my), .owner-intro h1:lang(my) {
+  font-size: 25px;
+  letter-spacing: normal;
+  line-height: 1.58;
+}
+.sample-proof {
   position: absolute;
-  width: min(84%, 52cqh);
+  right: 2%;
+  bottom: 1%;
+  width: min(85%, 47cqh, 405px, 71cqh - 184px);
+  pointer-events: none;
+  z-index: -1;
+}
+.hero-art {
+  width: 100%;
   height: auto;
-  right: -4%;
-  bottom: 0;
-  mask-image: linear-gradient(90deg, transparent, currentColor 16%, currentColor 92%, transparent),
-    linear-gradient(0deg, transparent, currentColor 14%, currentColor 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, currentColor 13% 91%, transparent),
+    linear-gradient(0deg, transparent, currentColor 11%);
   mask-composite: intersect;
 }
-.services { display: flex; flex-direction: column; min-width: 0; }
-.services h2, .dashboard .section-heading h2 {
-  font-size: 20px;
-  letter-spacing: -.025em;
+/* The two registration lines meet at the edge of the print sample. */
+.sample-proof::before, .sample-proof::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: var(--guide);
 }
+.sample-proof::before { height: 1px; bottom: 10%; left: -11%; right: 0; }
+.sample-proof::after { width: 1px; right: 6%; top: -24%; bottom: 3%; }
+.services { display: flex; flex-direction: column; min-width: 0; }
+.services h2, .dashboard .section-heading h2 { font-size: 26px; letter-spacing: -.01em; }
+.services h2:lang(my), .dashboard .section-heading h2:lang(my) { font-size: 19px; letter-spacing: normal; }
 .services h2 { margin-bottom: 12px; }
 .service-grid, .desk-shortcuts, .project-grid, .queue-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  background: var(--app-panel);
-  border: 1px solid var(--app-line);
-  border-radius: var(--radius-card);
+  border-top: 1px solid var(--app-text);
+  border-bottom: 1px solid var(--app-line);
 }
 .service-grid { flex: 1; grid-template-rows: repeat(3, minmax(min-content, 1fr)); }
 .service, .schedule-shortcut, .workspace-tile button[aria-haspopup] {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 8px 16px;
+  padding: 8px 4px;
   outline-offset: -3px;
   min-width: 0;
   border-radius: 0;
 }
-.service:first-child, .schedule-shortcut:first-child,
-.workspace-tile:first-child button[aria-haspopup] {
-  border-start-start-radius: var(--radius-card);
-  border-start-end-radius: var(--radius-card);
-}
-.service:last-child, .schedule-shortcut:last-child,
-.workspace-tile:last-child button[aria-haspopup] {
-  border-end-start-radius: var(--radius-card);
-  border-end-end-radius: var(--radius-card);
-}
 .service + .service, .workspace-tile + .workspace-tile, .schedule-shortcut + .schedule-shortcut {
   border-top: 1px solid var(--app-line);
 }
-.service { min-height: clamp(60px, 15cqh, 132px); }
+.service { min-height: clamp(56px, 14.5cqh, 132px); }
 .service img {
   flex: none;
-  width: clamp(40px, min(20cqw, 12cqh), 100px);
+  width: clamp(40px, min(18cqw, 11.5cqh), 100px);
   height: auto;
   aspect-ratio: 1;
 }
-.service h3 { font-size: 18px; font-weight: 750; letter-spacing: -.02em; }
-.service > svg, .schedule-shortcut > svg { margin-left: auto; color: var(--app-muted); }
+.service h3 { font-size: 23px; letter-spacing: -.01em; }
+.service h3:lang(my) { font-size: 17px; letter-spacing: normal; }
+.service > svg, .schedule-shortcut > svg, .workspace-tile button > svg {
+  margin-left: auto;
+  color: var(--app-text);
+  stroke-width: 1.5;
+  transition: transform var(--dur-short) var(--ease-out);
+}
 .service:active, .schedule-shortcut:active, .workspace-tile button[aria-haspopup]:active {
   background: var(--app-accent-soft);
   transform: none;
@@ -282,45 +342,68 @@
 @media (hover:hover) {
   .service:hover, .schedule-shortcut:hover, .workspace-tile button[aria-haspopup]:hover {
     background: var(--app-panel-soft);
-    color: var(--app-accent);
+    box-shadow: inset 3px 0 var(--btn);
   }
+  :is(.service, .schedule-shortcut, .workspace-tile button):hover > svg { transform: translateX(3px); }
+  .print-back:hover, .q-link:hover { text-decoration: underline var(--btn) 2px; text-underline-offset: 4px; }
 }
-@container pane (width > 480px) and (width < 760px) {
+@container pane (width < 340px) {
+  .service { gap: 8px; }
+  .service h3 { font-size: 20px; }
+  .hero h1 { font-size: 31px; }
+  .hero h1:lang(my) { font-size: 22px; }
+}
+@container pane (width >= 480px) and (width < 760px) {
   .hero { display: grid; align-items: center; }
-  .hero-art { width: 56%; top: 50%; transform: translateY(-50%); bottom: auto; }
-  .hero h1 { font-size: 6.4cqw; }
-  .hero h1:lang(my) { font-size: 5.4cqw; }
+  .sample-proof { width: min(49%, 49cqh); bottom: 50%; transform: translateY(50%); }
+  .hero h1 { font-size: 31px; }
+  .hero h1:lang(my) { font-size: 21px; }
 }
 @container pane (width >= 760px) {
   .catalog {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    gap: clamp(24px, 4cqw, 56px);
-    margin-block: clamp(0px, 6cqh, 64px);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: clamp(32px, 5cqw, 72px);
+    margin-block: clamp(0px, 7cqh, 64px);
   }
-  .catalog .hero { height: auto; min-height: min(56cqh, 552px); padding: 4cqw; }
-  .hero h1 { font-size: clamp(32px, 4cqw, 48px); }
-  .hero h1:lang(my) { font-size: clamp(28px, 3.5cqw, 40px); }
-  .hero-art { width: min(104%, 78cqh); max-width: none; right: -4%; }
-  .services h2 { font-size: 28px; margin-bottom: 20px; }
-  .service { padding-inline: 24px; gap: 24px; }
-  .service h3 { font-size: 20px; }
+  .catalog .hero { height: auto; min-height: min(65cqh, 620px); padding: 3cqw; }
+  .hero h1 { font-size: 48px; }
+  .hero h1:lang(my) { font-size: 34px; }
+  .sample-proof { width: min(95%, 72cqh, 760px, 118cqh - 267px); }
+  .services h2 { font-size: 34px; margin-bottom: 24px; }
+  .services h2:lang(my) { font-size: 25px; }
+  .service { gap: 24px; padding-inline: 8px; }
+  .service h3 { font-size: 28px; }
+  .service h3:lang(my) { font-size: 21px; }
 }
-@container pane (height < 540px) and (width < 760px) {
+@container pane (width > 1000px) and (height > 630px) {
+  .hero h1 { font-size: 56px; }
+  .hero h1:lang(my) { font-size: 40px; }
+}
+@container pane (height < 490px) and (width >= 760px) {
+  .catalog, .workshop { margin-block: 4px; }
+  .catalog .hero { padding: 20px; }
+  .sample-proof { width: min(80%, 60cqh); }
+  .hero h1 { font-size: 32px; }
+  .hero h1:lang(my) { font-size: 22px; }
+}
+@container pane (height < 580px) and (width < 760px) {
   .catalog { gap: 12px; }
-  .hero { height: 30cqh; display: grid; align-items: center; padding: 12px 16px; }
-  .hero-art { width: 56%; top: 50%; bottom: auto; transform: translateY(-50%); right: -6%; }
-  .hero h1 { font-size: min(6.4cqw, 28px); }
-  .hero h1:lang(my) { font-size: min(6cqw, 24px); }
-  .services h2 { margin-bottom: 8px; font-size: 18px; }
-  .service { gap: 12px; padding: 4px 12px; }
-  .service h3 { font-size: 16px; }
+  .hero { height: 31cqh; display: grid; align-items: center; padding: 12px; }
+  .sample-proof { width: min(49%, 49cqh); bottom: 50%; transform: translateY(50%); }
+  .hero h1 { font-size: 22px; }
+  .hero h1:lang(my) { font-size: 17px; }
+  .services h2 { margin-bottom: 8px; font-size: 21px; }
+  .services h2:lang(my) { font-size: 16px; }
+  .service { gap: 12px; padding: 4px; }
+  .service h3 { font-size: 19px; }
+  .service h3:lang(my) { font-size: 15px; }
 }
 
 /* The workshop prioritises exceptions over routine destinations. */
 .owner, #projects { width: min(100%, 840px); margin-inline: auto; }
-.owner-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.owner-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; }
 .owner-intro img { width: min(22%, 18cqh, 124px); height: auto; }
-.owner-intro h1 { font-size: clamp(22px, 6.4cqw, 32px); }
+.owner-intro h1 { font-size: 32px; }
 .owner-intro p { margin-top: 4px; font-size: 14px; }
 .schedule-shortcut, .workspace-tile button[aria-haspopup] {
   min-height: clamp(60px, 13cqh, 96px);
@@ -328,15 +411,31 @@
   font-size: 16px;
   text-align: start;
 }
-.schedule-shortcut strong { font-weight: 700; }
+.schedule-shortcut strong { font-size: inherit; font-weight: 600; }
+@container pane (width >= 760px) {
+  .workshop {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    row-gap: 20px;
+    column-gap: 5cqw;
+    margin-block: min(6cqh, 60px);
+  }
+  .owner-intro { flex-direction: column; align-items: start; padding: 3cqw; }
+  .owner-intro img { align-self: end; width: min(54%, 34cqh); }
+  .owner-intro h1 { font-size: 44px; }
+  .owner-intro h1:lang(my) { font-size: 30px; }
+  .schedule-shortcut strong { font-size: 18px; }
+  .operations { grid-column: 2; grid-row: 1 / span 2; }
+  .workshop .stock-warning { align-self: start; }
+}
 .schedule-shortcut .tile, .workspace-tile .tile {
   width: 28px; height: 32px;
   background: transparent;
   color: var(--app-accent);
 }
 .schedule-shortcut .tile svg, .workspace-tile .tile svg { width: 22px; height: 22px; }
-.schedule-shortcut small { margin-top: 4px; font-size: 14px; }
-.stock-warning { min-height: 44px; border-radius: var(--radius-input); }
+.schedule-shortcut small { display: block; margin-top: 4px; color: var(--app-muted); font-size: 14px; }
+.stock-warning { min-height: 44px; box-shadow: inset 0 0 0 1px var(--guide); border-radius: var(--radius-input); }
 @container pane (width < 640px) or (height < 640px) {
   .schedule-shortcut small, .queue-grid .workspace-tile small { display: none; }
   .schedule-shortcut, .workspace-tile button[aria-haspopup] { padding: 8px 12px; gap: 12px; font-size: 15px; }
@@ -344,7 +443,9 @@
 @container pane (height < 580px) {
   .owner { gap: 8px; }
   .owner-intro p { display: none; }
-  .owner-intro h1 { font-size: 20px; }
+  .owner-intro { padding: 8px 12px; }
+  .owner-intro h1 { font-size: 22px; }
+  .owner-intro h1:lang(my) { font-size: 17px; }
   .owner .section-heading { margin-bottom: 4px; }
   .owner .section-heading h2 { font-size: 16px; }
   .owner .stock-warning { padding: 4px 12px; font-size: 13px; }
@@ -356,16 +457,17 @@
   }
 }
 .tab-list :is(.q-panel,.stock-box,.stock-totals) {
-  border-radius: var(--radius-card);
+  border-radius: 0;
+  border-inline: 0;
+  border-top: 1px solid var(--app-text);
   box-shadow: none;
 }
 .tab-list :is(input, select, .button, .q-status, .order-status) { border-radius: var(--radius-input); }
 .tab-list .order-columns, .tab-list .q-columns { text-transform: none; letter-spacing: normal; }
-.tab-list .q-icon { background: transparent; }
+.tab-list .q-icon { background: transparent; color: var(--app-text); }
 .tab-list .q-row:last-child { border-radius: 0 0 var(--radius-card) var(--radius-card); }
 .tab-list :is(.q-row, .order-row) { outline-offset: -3px; }
-.tab-list :is(.q-status, .order-status)::before { content: none; }
-.tab-list .q-status, .tab-list .order-status { border-radius: 4px; }
+.tab-list .q-status, .tab-list .order-status { border-radius: var(--radius-input); font-weight: 550; }
 .tab-list .stock-totals {
   background: var(--app-panel);
   color: var(--app-text);

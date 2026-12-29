@@ -1,8 +1,7 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
- * paper: #f7f8fa · accent: #204cce · display: Manrope · body: Manrope, Noto Sans Myanmar
- * nav: Telegram tabs · signature: print samples beside services · states: loading, empty, error, ready
- * axes: chalk/sans/blue · posture: restrained · modes: light+dark · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, use a sample list for services and lead workshop operations with stock alerts */
+/* Hallmark · shape: app screen · genre: editorial · theme: Studio (by request) · redesign: full
+ * nav: Telegram tabs · signature: print samples on a proof sheet · states: loading, empty, error, ready
+ * axes: light/roman-serif/warm · posture: restrained · modes: light+dark · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E4 S4 R4 V4 · weakest: R, compact the proof and preserve tab targets on short phones */
 @font-face {
   font-family: Myanmar;
   src: url(/studio/NotoSansMyanmar-Regular.ttf);
@@ -24,11 +23,13 @@
   position: relative;
   margin-left: auto;
   padding: 0 12px;
+  border: 1px solid var(--app-line);
+  background: var(--app-panel);
   min-height: 44px;
   border-radius: var(--radius-input);
   color: var(--app-text);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 550;
   letter-spacing: normal;
 }
 .language-picker select {
@@ -42,7 +43,7 @@
   font-size: 16px;
 }
 .language-picker:focus-within {
-  outline: 3px solid var(--app-accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .top-row {
@@ -64,7 +65,7 @@
 }
 .account .icon-button,
 .preview-controls .icon-button {
-  border-radius: 12px;
+  border-radius: var(--radius-input);
 }
 .top-row:has(.compact-guide) .compact-guide {
   margin-left: 0;
@@ -111,7 +112,7 @@
 }
 :is(.print-form, .request-workspace, .sheet)
   :is(input:not([type='checkbox'], [type='radio']), textarea, select):focus {
-  outline: 2px solid var(--app-accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
   box-shadow: 0 0 0 5px var(--app-accent-soft);
 }
@@ -155,6 +156,9 @@
 }
 :lang(my) :is(h1, h2, h3) {
   text-wrap: balance;
+  font-family: var(--font-body);
+  font-weight: 700;
+  letter-spacing: normal;
 }
 :lang(my) .primary-nav > * {
   white-space: nowrap;
@@ -271,7 +275,7 @@
   align-content: start;
   gap: 4px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 550;
   line-height: 1.6;
   text-align: center;
   color: var(--app-muted);
@@ -281,7 +285,7 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--radius-input);
   background: var(--app-panel-soft);
   box-shadow: 0 0 0 5px var(--app-panel);
   z-index: 1;
@@ -303,7 +307,7 @@
 }
 .print-notice summary {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 550;
   color: var(--app-accent);
   padding-block: 8px;
 }
@@ -335,7 +339,7 @@
   inset-inline: 16%;
   bottom: 0;
   height: 2px;
-  background: currentColor;
+  background: var(--btn);
 }
 .primary-nav [aria-current] svg { stroke-width: 2.35; }
 @media (max-width: 880px) {
@@ -350,4 +354,28 @@
 :where(.start-page,.printing-page,.sheet) :is(.card,input,select,textarea,.button),
 .app-frame .button, .entry-gate .button { border-radius: var(--radius-input); }
 .entry-gate { background: var(--app-panel); border-radius: var(--radius-card); }
-.entry-art { border-radius: var(--radius-input); }
+.entry-art {
+  border-radius: var(--radius-input);
+  background-image: var(--proof);
+  background-size: 160px 160px, 24px 24px;
+}
+.app-frame :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"]) {
+  border-color: var(--app-muted);
+  border-radius: var(--radius-input);
+}
+.app-frame :is(.q-tabs, .desk-tabs, .work-tabs) button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--btn);
+}
+.app-frame :is(.q-row, .order-row, .stock-row):hover {
+  background-color: var(--app-panel-soft);
+  box-shadow: inset 3px 0 var(--btn);
+}
+.app-frame .button.q-danger { box-shadow: none; }
+:lang(my) :is(.desk, .schedule, .quotes, .stock) :is(h1, h2, h3) {
+  line-height: 1.65;
+  letter-spacing: normal;
+}
+@media (forced-colors: active) {
+  .primary-nav [aria-current] { text-decoration: underline; }
+  .button, .language-picker { border: 1px solid currentColor; }
+}

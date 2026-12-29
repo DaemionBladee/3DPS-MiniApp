@@ -115,7 +115,7 @@ export default function OwnerDashboard({ queues }: { queues: boolean }) {
   })
   const low = stock.data?.low_variants ?? 0
   return (
-    <div className="dashboard owner">
+    <div className={queues ? 'dashboard owner' : 'dashboard owner workshop'}>
       <section hidden={queues} className="owner-intro" aria-labelledby="owner-title">
         <div>
           <h1 id="owner-title">{copy('Your workshop, at a glance.')}</h1>
@@ -134,7 +134,7 @@ export default function OwnerDashboard({ queues }: { queues: boolean }) {
         </Link>
       )}
       {!queues && (
-        <section>
+        <section className="operations">
           <div className="section-heading">
             <h2>{copy('Operations')}</h2>
           </div>

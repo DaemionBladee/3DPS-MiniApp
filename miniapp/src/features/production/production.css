@@ -8,34 +8,34 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .work .work-hero {
-  background: radial-gradient(ellipse at right top, #24606c, transparent 82%), #13244b;
+  background: var(--ink-band);
   gap: 12px;
 }
 .work .work-hero p {
-  color: #dbe9ff;
+  color: var(--on-ink-muted);
 }
 .work-hero progress,
 .work-tracker progress {
   width: 100%;
   height: 9px;
-  accent-color: #57daba;
+  accent-color: var(--btn);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-input);
   overflow: hidden;
 }
 .work-hero progress::-webkit-progress-bar {
-  background: #ffffff33;
+  background: var(--ink-line);
 }
 .work-hero progress::-webkit-progress-value {
-  background: #57daba;
+  background: var(--btn);
 }
 .work-tabs {
   grid-template-columns: 1fr 1fr;
 }
 .work-tabs button {
   min-height: 44px;
-  border-radius: 12px;
-  font-weight: 700;
+  border-radius: var(--radius-input);
+  font-weight: 600;
   color: var(--app-muted);
 }
 .work-tabs button[aria-pressed='true'] {
@@ -49,7 +49,7 @@
   place-items: center;
   background: var(--app-accent-soft);
   color: var(--app-accent);
-  border-radius: 14px;
+  border-radius: var(--radius-input);
 }
 .work-icon svg {
   width: 20px;
@@ -64,8 +64,8 @@
   flex: 1 1 auto;
 }
 .work-actions .work-danger {
-  color: #a73321;
-  background: #ffebe8;
+  color: var(--danger);
+  background: var(--negative-paper);
 }
 .work-results {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -87,14 +87,14 @@
 }
 .work-count {
   color: var(--app-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 .work-tracker {
   padding: 16px;
   display: grid;
   gap: 10px;
   background: var(--app-panel-soft);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   overflow-wrap: anywhere;
 }
 .work-tracker progress {

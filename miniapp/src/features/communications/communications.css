@@ -31,8 +31,7 @@
 .desk h1 {
   font-size: clamp(26px, 4vw, 36px);
   line-height: 1.22;
-  letter-spacing: -0.04em;
-  font-weight: 800;
+  letter-spacing: -.022em;
 }
 .desk h2,
 .desk-line,
@@ -46,7 +45,6 @@
   gap: 9px;
 }
 .desk h2 {
-  font-weight: 800;
   font-size: 18px;
 }
 .desk p,
@@ -71,7 +69,7 @@
 .desk-line a,
 .desk-link {
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 600;
   min-height: 44px;
   color: var(--app-accent);
 }
@@ -84,17 +82,17 @@
   padding: 4px;
   border: 1px solid var(--app-line);
   background: var(--app-panel-soft);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   flex-wrap: wrap;
 }
 .desk-tabs button {
   flex: 1 1 auto;
-  font-weight: 750;
+  font-weight: 600;
   font-size: 14px;
   color: var(--app-muted);
   padding: 5px 11px;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-input);
 }
 .desk-tabs button[aria-pressed='true'] {
   background: var(--app-panel);
@@ -104,7 +102,7 @@
 .desk-panel {
   background: var(--app-panel);
   border: 1px solid var(--app-line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: var(--shadow);
   min-width: 0;
@@ -144,7 +142,7 @@
 .desk-status {
   font-size: 13px;
   color: var(--app-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 .desk-dot {
   width: 9px;
@@ -157,7 +155,7 @@
   place-items: center;
   background: var(--app-accent-soft);
   color: var(--app-accent);
-  border-radius: 13px;
+  border-radius: var(--radius-input);
   width: 44px;
   height: 44px;
   flex: none;
@@ -168,14 +166,14 @@
 .desk-switch {
   font-size: 15px;
   min-height: 49px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .desk-switch input {
   appearance: none;
   width: 46px;
   height: 28px;
-  border-radius: 99px;
+  border-radius: var(--radius-input);
   background: var(--app-muted);
   padding: 4px;
   cursor: pointer;
@@ -183,7 +181,7 @@
 .desk-switch input:before {
   content: '';
   display: block;
-  background: white;
+  background: var(--on-ink);
   height: 20px;
   width: 20px;
   border-radius: 50%;
@@ -210,13 +208,13 @@
   max-width: 90%;
   gap: 4px;
   background: var(--app-panel-soft);
-  border-radius: 15px 15px 15px 4px;
+  border-radius: var(--radius-card) var(--radius-card) var(--radius-card) 0;
   padding: 12px 15px;
 }
 .desk-bubble[data-mine='true'] {
   justify-self: end;
   background: var(--app-accent-soft);
-  border-radius: 15px 15px 4px 15px;
+  border-radius: var(--radius-card) var(--radius-card) 0 var(--radius-card);
 }
 .desk-bubble p {
   color: var(--app-text);
@@ -229,14 +227,14 @@
   font-size: 14px;
 }
 .desk-compose label {
-  font-weight: 750;
+  font-weight: 600;
   font-size: 14px;
 }
 .desk-compose textarea,
 .desk select {
   min-height: 46px;
   resize: vertical;
-  border-radius: 12px;
+  border-radius: var(--radius-input);
   border: 1px solid var(--app-line);
   background: var(--app-panel-soft);
   color: var(--app-text);
@@ -250,8 +248,8 @@
   align-items: start;
 }
 .desk-balance {
-  background: radial-gradient(ellipse at top right, #256e7d, transparent 83%), #142758;
-  color: white;
+  background: var(--ink-band);
+  color: var(--on-ink);
   padding: 22px;
   gap: 6px;
   font-size: 14px;
@@ -259,29 +257,29 @@
 .desk-balance strong {
   font-size: clamp(25px, 4vw, 34px);
   line-height: 1.25;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
 }
 .desk-balance small {
-  color: #d3e7ff;
+  color: var(--on-ink-muted);
 }
 .desk dl {
   font-size: 14px;
   gap: 18px;
 }
 .desk dd {
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .desk-bar {
-  border-radius: 20px;
-  background: #ef9e47;
+  border-radius: var(--radius-card);
+  background: var(--btn);
   height: 9px;
   overflow: hidden;
 }
 .desk-bar div {
   height: 100%;
-  background: #1eae94;
+  background: var(--app-text);
 }
 @media (max-width: 740px) {
   .desk-grid {

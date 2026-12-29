@@ -46,14 +46,14 @@
 }
 .payment-reference {
   background: var(--app-panel-soft);
-  border-radius: 14px;
+  border-radius: var(--radius-input);
   padding: 16px;
   display: grid;
   gap: 3px;
 }
 .payment-reference > strong {
   font-size: 25px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.04em;
 }
 .recipient-line {
@@ -74,7 +74,7 @@
 }
 .payment-body > .recipient-line {
   border: 1px solid var(--app-line);
-  border-radius: 14px;
+  border-radius: var(--radius-input);
   padding: 14px;
 }
 .payment-reference .recipient-line {
@@ -105,7 +105,7 @@
   border: 1.5px dashed color-mix(in srgb, var(--app-accent) 60%, var(--app-panel));
   color: var(--app-accent);
   text-align: center;
-  border-radius: 14px;
+  border-radius: var(--radius-input);
   gap: 10px;
 }
 .payment-inputs .file-drop.selected {
@@ -206,7 +206,7 @@
     width: 100%;
     --inset: calc(18px + var(--safe-side));
     margin-bottom: 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
   .payment-form-heading {
     padding-block: 16px;

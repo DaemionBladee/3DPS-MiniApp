@@ -16,9 +16,11 @@ For browser coverage run `npm run test:e2e` from `miniapp`. Before live use, ver
 
 ## Workspace design
 
-Use the shared light and dark colors, typefaces and radii in `miniapp/src/tokens.css`. Keep Burmese labels at their natural spacing. The underline marks the current navigation destination. Give actions a minimum 44 px tap target and preserve keyboard focus indicators.
+The Studio theme uses the light and dark palettes in `miniapp/src/tokens.css`. Use the locally bundled Hedvig Letters Serif for English display headings, Geist for interface text and Noto Sans Myanmar for Burmese at its natural spacing. Reserve the dotted paper and print guides for the artwork. Separate list rows with fine rules and use orange for primary actions and the active tab indicator. Give actions a minimum 44 px tap target and preserve keyboard focus indicators.
 
-The customer banner shows the original print samples and headline. It sits above a single service list on phones and alongside that list on wide screens. Each row links directly to its form. The workshop places any low-stock alert before the operations list. Keep environment status out of navigation, headings, forms, dialogs and guides in both languages. Keep operational states, test offer terms, payment safety instructions and virtual printer confirmations visible. Reports distinguish actual figures from test data without changing the underlying mode filter.
+The customer banner shows the original print samples and headline. It sits above a single service list on phones and alongside that list on wide screens. Each row links directly to its form. On phones the workshop places any low-stock alert above the operations list. On wide screens the alert stays under the workshop artwork, with operations in a second column.
+
+Keep environment status out of navigation, headings, forms, dialogs and guides in both languages. Keep operational states, test offer terms, payment safety instructions and virtual printer confirmations visible. Reports distinguish actual figures from test data without changing the underlying mode filter.
 
 Check both languages on the 320 × 568 and 390 × 844 layouts, including populated results, tap targets and access to the last row. Let forms and enlarged content scroll inside the pane.
 

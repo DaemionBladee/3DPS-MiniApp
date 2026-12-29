@@ -40,7 +40,7 @@
 .sc-link {
   color: var(--app-accent);
   min-height: 42px;
-  font-weight: 750;
+  font-weight: 600;
 }
 .schedule h2,
 .sc-sheet h2 {
@@ -59,22 +59,22 @@
 }
 .sc-hero {
   padding: clamp(20px, 4vw, 32px);
-  color: #fff;
-  border-radius: 23px;
-  background: radial-gradient(ellipse at 95% 0, #305ec0, transparent 70%), #13254b;
+  color: var(--on-ink);
+  border-radius: var(--radius-card);
+  background: var(--ink-band);
 }
 .sc-hero svg {
-  color: #b9d9ff;
+  color: var(--on-ink-muted);
 }
 .sc-hero .eyebrow,
 .sc-stats small {
-  color: #dbe9ff;
+  color: var(--on-ink-muted);
 }
 .sc-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 25px;
-  border-top: 1px solid #ffffff36;
+  border-top: 1px solid var(--ink-line);
   padding-top: 20px;
   gap: 12px;
 }
@@ -89,7 +89,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--app-line);
   background: var(--app-panel-soft);
-  border-radius: 15px;
+  border-radius: var(--radius-input);
   padding: 4px;
   gap: 3px;
 }
@@ -97,18 +97,18 @@
   display: grid;
   place-items: center;
   min-height: 44px;
-  font-weight: 750;
+  font-weight: 600;
   color: var(--app-muted);
-  border-radius: 11px;
+  border-radius: var(--radius-input);
 }
 .sc-tabs [aria-current] {
   background: var(--app-panel);
-  box-shadow: 0 2px 6px #14285713;
+  box-shadow: inset 0 -2px var(--btn);
   color: var(--app-accent);
 }
 .sc-panel {
   padding: 22px;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--app-panel);
   border: 1px solid var(--app-line);
   box-shadow: var(--shadow);
@@ -144,22 +144,22 @@
   padding: 5px 10px;
   color: var(--app-accent);
   background: var(--app-accent-soft);
-  font-weight: 750;
+  font-weight: 600;
   text-transform: capitalize;
 }
 .sc-tag[data-state='awaiting_assignment'],
 .sc-tag[data-state='held'] {
-  background: #fff2d5;
-  color: #805000;
+  background: var(--warning-paper);
+  color: var(--warning);
 }
 .sc-tag[data-state='on_hold'] {
-  background: #ffe6df;
-  color: #932c13;
+  background: var(--negative-paper);
+  color: var(--danger);
 }
 .sc-tag[data-state='queued'],
 .sc-tag[data-state='confirmed'] {
-  background: #d9faef;
-  color: #086449;
+  background: var(--positive-paper);
+  color: var(--positive);
 }
 .sc-help {
   padding-inline: 8px;
@@ -168,9 +168,9 @@
 .sc-callout {
   background: var(--app-accent-soft);
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   color: var(--app-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 .sc-callout > div {
   flex: 1;
@@ -183,8 +183,8 @@
 }
 .sc-warning,
 .sc-warning p {
-  background: #fff2dc;
-  color: #794300;
+  background: var(--warning-paper);
+  color: var(--warning);
   font-weight: 600;
 }
 .sc-columns,
@@ -199,12 +199,12 @@
 }
 .sc-meter {
   background: var(--app-panel-soft);
-  border-radius: 14px;
+  border-radius: var(--radius-input);
   padding: 14px;
 }
 .sc-meter > div {
   height: 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-input);
   background: var(--app-line);
   overflow: hidden;
   margin-block: 12px;
@@ -219,7 +219,7 @@
   gap: 7px;
   background: var(--app-panel-soft);
   border-left: 4px solid var(--app-accent);
-  border-radius: 6px 14px 14px 6px;
+  border-radius: var(--radius-card);
   padding: 16px;
 }
 .sc-slot b {
@@ -230,7 +230,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 600;
   gap: 7px;
 }
 .sc-fields select,
@@ -247,7 +247,7 @@
   min-height: 48px;
   padding: 10px 12px;
   border: 1px solid var(--app-line);
-  border-radius: 11px;
+  border-radius: var(--radius-input);
 }
 .sc-sheet.sheet {
   width: min(94%, 500px);
@@ -277,7 +277,7 @@
 .sc-sheet footer [role='alert'] {
   color: var(--danger);
   margin-bottom: 10px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .sc-sheet footer .button--primary {
   flex: 1;
@@ -287,9 +287,9 @@
   min-height: 42px;
   background: var(--app-accent-soft);
   color: var(--app-accent);
-  border-radius: 10px;
+  border-radius: var(--radius-input);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 @media (max-width: 740px) {
   .schedule {
@@ -309,7 +309,7 @@
     width: 100%;
     max-width: none;
     margin: auto 0 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
   .sc-sheet form {
     padding-inline: 16px;

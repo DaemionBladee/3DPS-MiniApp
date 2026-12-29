@@ -1,6 +1,6 @@
 import { useCopy } from '../i18n/language'
 import { Link } from 'react-router-dom'
-import { ChevronRight, ArrowRight, PenTool, FolderOpen, ShieldCheck } from 'lucide-react'
+import { ArrowRight, PenTool, FolderOpen, ShieldCheck } from 'lucide-react'
 import { DesignQueue } from '../features/design/DesignQueue'
 import { useAuth } from '../features/auth/context'
 import { RequestWorkspace } from '../features/requests/RequestWorkspace'
@@ -18,14 +18,16 @@ export default function CustomerDashboard({ projects }: { projects: boolean }) {
   return (
     <div className={projects ? 'dashboard' : 'dashboard catalog'}>
       <section hidden={projects} className="hero" aria-labelledby="customer-title">
-        <img
-          className="hero-art"
-          alt=""
-          width={1304}
-          height={717}
-          src="/studio/studio.webp"
-          fetchPriority="high"
-        />
+        <div className="sample-proof">
+          <img
+            className="hero-art"
+            alt=""
+            width={1304}
+            height={717}
+            src="/studio/studio.webp"
+            fetchPriority="high"
+          />
+        </div>
         <h1 id="customer-title">
           {copy('Your next idea,')} <br />
           {copy('made real.')}
@@ -38,7 +40,7 @@ export default function CustomerDashboard({ projects }: { projects: boolean }) {
             <Link className="service" key={title} to={to}>
               <img src={`/studio/${image}.webp`} alt="" width={420} height={420} />
               <h3>{copy(title)}</h3>
-              <ChevronRight size={20} aria-hidden="true" />
+              <ArrowRight size={22} aria-hidden="true" />
             </Link>
           ))}
         </div>

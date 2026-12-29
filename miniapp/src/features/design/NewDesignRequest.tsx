@@ -47,10 +47,17 @@ export function NewDesignRequest() {
         {copy('Back to studio')}
       </Link>
       <Card>
-        <img src={kind === 'custom_design' ? '/studio/design.webp' : '/studio/layers.webp'} alt="" />
-        <p className="eyebrow">
-          {kind === 'custom_design' ? copy('Custom design') : copy('Design and Print')}
-        </p>
+        <figure>
+          <img
+            src={kind === 'custom_design' ? '/studio/design.webp' : '/studio/layers.webp'}
+            alt=""
+            width={420}
+            height={420}
+          />
+          <figcaption>
+            {kind === 'custom_design' ? copy('Custom design') : copy('Design and Print')}
+          </figcaption>
+        </figure>
         <h1>{copy('Start a design request')}</h1>
         <p>
           {copy(
