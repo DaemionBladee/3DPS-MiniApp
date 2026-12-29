@@ -332,3 +332,10 @@ input::file-selector-button { border-radius: 10px; background: var(--app-panel);
 @media (max-width: 390px) {
   .account-name { display: none; }
 }
+
+.startup strong { display: block; color: var(--app-accent); font-size: 24px; margin-bottom: 12px; }
+.startup { max-width: 460px; line-height: 1.85; }
+.startup [lang=en] { color: var(--app-muted); font-size: 14px; }
+#startup-help { margin-top: 12px; animation: startup-help 5s step-end backwards; }
+@keyframes startup-help { from { visibility: hidden; } to { visibility: visible; } }
+#startup-reload { margin-top: 16px; }

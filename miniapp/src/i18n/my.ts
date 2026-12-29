@@ -8,8 +8,7 @@ export const burmese: Readonly<Record<string, string>> = {
   'Unable to sign in': 'အကောင့်ဝင်၍ မရပါ',
   'Sign-in required': 'အကောင့်ဝင်ရန် လိုသည်',
   'Open in Telegram': 'Telegram မှ ဖွင့်ပါ',
-  'Close and reopen the Mini App in Telegram to start a fresh, secure sign-in.':
-    'လုံခြုံစွာ ပြန်ဝင်ရန် Telegram ရှိ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။',
+  'Close Mini App': 'Mini App ကို ပိတ်မည်',
   '3DPS brings your printing and design projects together inside Telegram. Open this Mini App from the official bot to sign in securely.':
     '3DPS ဖြင့် 3D ပုံနှိပ်ခြင်းနှင့် ဒီဇိုင်းအပ်ခြင်းတို့ကို Telegram မှ စီမံနိုင်သည်။ လုံခြုံစွာ ဝင်ရန် တရားဝင် ဘော့တ်မှတစ်ဆင့် ဖွင့်ပါ။',
   'Check connection again': 'ချိတ်ဆက်မှု ပြန်စစ်မည်',
@@ -285,8 +284,10 @@ export const burmese: Readonly<Record<string, string>> = {
   'Analysis superseded': 'စစ်ဆေးမှု အစားထိုးပြီး',
   'Simulation retry could not be scheduled. Refresh and check the profile or retry budget.':
     'ပြန်စမ်းရန် စီစဉ်မရပါ။ ပရိုဖိုင်နှင့် လက်ကျန်အကြိမ်ရေ ပြန်စစ်ပါ။',
-  'Your session ended. Close and reopen the Mini App in Telegram to sign in again.':
-    'ဝင်ရောက်ချိန် ကုန်ဆုံးပြီ။ Telegram ရှိ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။',
+  'The session cookie did not reach 3DPS. Update Telegram and Android System WebView, then reopen from /start.':
+    '3DPS က အကောင့်ဝင်ရန် လိုအပ်သော ကွတ်ကီးကို မရရှိပါ။ Telegram နှင့် Android System WebView ကို အပ်ဒိတ်လုပ်ပြီး ဘော့တ်ထံ /start ပို့၍ ပြန်ဖွင့်ပါ။',
+  'Your session ended. Close this Mini App, send /start to the bot and tap the button in its reply.':
+    'ဝင်ရောက်ချိန် ကုန်ဆုံးပါပြီ။ Mini App ကို ပိတ်ပြီး ဘော့တ်ထံ /start ပို့ပါ။ ပြန်စာထဲက ခလုတ်ကို နှိပ်ပြီး ပြန်ဖွင့်ပါ။',
   'Quotes & scope': 'ဈေးနှုန်းနှင့် လုပ်ငန်းအတိုင်းအတာ',
   'Payments & refunds': 'ငွေချေမှုနှင့် ပြန်အမ်းငွေ',
   'Support messages': 'အကူအညီစာများ',

@@ -138,6 +138,8 @@ miniapp/src/
 - Obtain raw `initData` from SDK and send to backend auth endpoint; never use `initDataUnsafe` for authorization.
 - Production should not ship browser mock auth. Local component/E2E testing can use an explicit dev-only mock adapter on a local-only backend. Codex Cloud may run mock browser tests, but real Telegram phone integration must be recorded as pending unless actually demonstrated.
 - Normal browser must show helpful "Open in Telegram" guidance unless development mock mode is deliberately enabled.
+- Show a local bilingual loading screen while the Telegram SDK loads. After ten seconds, offer a reload and continue listening for a late load. Wait for the SDK before checking a session.
+- After a successful Telegram login, verify the HttpOnly cookie with a launch-bound `/auth/me` read before showing the workspace. Retry that read once after 500 ms only for `401 authentication_required`. Never repeat the login proof to recover a missing cookie.
 - Test with actual Telegram Android, iOS and Desktop, especially cookie persistence, keyboard behavior, safe areas and file uploads.
 
 ## F01 acceptance

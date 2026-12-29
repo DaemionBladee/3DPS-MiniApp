@@ -3,7 +3,8 @@ WORKDIR /ui
 COPY miniapp/package*.json ./
 RUN npm ci
 COPY miniapp/ ./
-RUN npm run build
+# Public files can inherit owner-only permissions from an extracted ZIP.
+RUN npm run build && chmod -R a+rX /ui/dist
 
 FROM nginx:mainline-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 RUN apk upgrade --no-cache

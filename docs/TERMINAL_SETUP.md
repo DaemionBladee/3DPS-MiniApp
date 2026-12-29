@@ -44,6 +44,14 @@ The launcher serializes operations per checkout. A second lock limits managed Fu
 
 Settings, lock files and selected backups are checked on open file descriptors. Backup verifies the bytes copied to the archive against the database before publishing the encrypted file. Use a dedicated trusted account. These checks cannot constrain root, Docker administrators or independent clients that change Tailscale settings outside the launcher.
 
+## Troubleshooting launch on Android
+
+The launcher checks the API health response, app HTML, and the MIME type and size of the local JavaScript and CSS bundles. A ready status cannot confirm that the phone can reach Telegram or keep a session cookie. If the app reports that the Telegram script failed to load, check access to telegram.org from the phone and retry.
+
+A first `me 401` can be normal for a new launch. After `telegram_login 200`, expect `me 200` before the workshop opens. If the app reports a missing cookie, close all 3DPS tabs, update Telegram and Android System WebView, restart Telegram and send the bot `/start`. Tap the new button in its reply. If the problem persists, compare a fresh launch on another official Telegram client. Share only the endpoint names, response codes and error codes. Keep cookies, bot tokens and launch data private.
+
+For a ZIP update, stop with `./3dps stop`, extract the update into the existing folder, keep `.local` intact, then run `./3dps setup` and `./3dps funnel`. This rebuilds the gateway with readable public fonts even when the extracted source files have restrictive permissions.
+
 ## Operation
 
 Run `./3dps` to select an action or append a command.

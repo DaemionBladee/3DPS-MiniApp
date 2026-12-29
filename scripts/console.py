@@ -814,33 +814,63 @@ def wait_for(check, seconds, message):
     raise Problem(message)
 
 
-def healthy(c):
-    conn = http.client.HTTPConnection(
-        "127.0.0.1", port(c, "gateway", "8080"), timeout=4
-    )
-    try:
-        for path in ("/api/v1/health", "/app"):
-            conn.request("GET", path)
-            response = conn.getresponse()
-            if response.status != 200 or not response.read():
-                return False
-        return True
-    finally:
-        conn.close()
-
-
-def public_ready(c):
-    conn = http.client.HTTPSConnection(validate(c)["host"], timeout=5)
+def gateway_ready(conn):
+    """Check the API and the actual UI bundle without following external URLs."""
     try:
         conn.request("GET", "/api/v1/health")
         response = conn.getresponse()
-        return response.status == 200 and json.loads(response.read(1024)) == {
+        if response.status != 200 or json.loads(response.read(1025)) != {
             "status": "ok"
-        }
+        }:
+            return False
+        conn.request("GET", "/app")
+        response = conn.getresponse()
+        if response.status != 200:
+            return False
+        markup = response.read(65537).decode("utf-8")
+        assets = re.findall(
+            r'(?:src|href)="(/assets/[A-Za-z0-9._-]+\.(?:css|js))"', markup
+        )
+        if (
+            len(markup) > 65536
+            or len(assets) > 16
+            or {Path(a).suffix for a in assets} != {".js", ".css"}
+        ):
+            return False
+        for asset in assets:
+            conn.request("HEAD", asset)
+            response = conn.getresponse()
+            response.read()
+            # Missing bundles can fall through to the SPA's 200 HTML response.
+            expected = (
+                ("text/css",)
+                if asset.endswith(".css")
+                else ("application/javascript", "text/javascript")
+            )
+            mime = (
+                response.getheader("Content-Type", "").partition(";")[0].strip().lower()
+            )
+            if (
+                response.status != 200
+                or mime not in expected
+                or int(response.getheader("Content-Length", "0")) <= 0
+            ):
+                return False
+        return True
     except ValueError:
         return False
     finally:
         conn.close()
+
+
+def healthy(c):
+    return gateway_ready(
+        http.client.HTTPConnection("127.0.0.1", port(c, "gateway", "8080"), timeout=4)
+    )
+
+
+def public_ready(c):
+    return gateway_ready(http.client.HTTPSConnection(validate(c)["host"], timeout=5))
 
 
 def start(c, *, funnel=None, unattended=False):

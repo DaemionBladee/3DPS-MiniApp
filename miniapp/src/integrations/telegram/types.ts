@@ -18,6 +18,7 @@ export interface TelegramWebApp {
   contentSafeAreaInset?: SafeAreaInset
   viewportStableHeight?: number
   ready(): void
+  close?(): void
   expand(): void
   onEvent(event: TelegramEvent, listener: () => void): void
   offEvent(event: TelegramEvent, listener: () => void): void

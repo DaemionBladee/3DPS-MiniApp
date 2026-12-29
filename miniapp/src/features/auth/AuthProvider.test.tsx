@@ -108,10 +108,12 @@ describe('real cookie authentication and role boundaries', () => {
       .fn()
       .mockResolvedValueOnce(unauthorized())
       .mockResolvedValueOnce(Response.json(testSession()))
+      .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount('/owner?role=owner', true)
     expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
-    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(fetcher.mock.calls[2]?.[0]).toBe('/api/v1/auth/me')
     const [path, request] = fetcher.mock.calls[1] as [string, RequestInit]
     expect(path).toBe('/api/v1/auth/telegram')
     expect(request.method).toBe('POST')
@@ -124,6 +126,40 @@ describe('real cookie authentication and role boundaries', () => {
     expect(screen.queryByRole('link', { name: 'Queues' })).not.toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
   })
+
+  it.each([true, false])(
+    'confirms a delayed cookie before opening private screens (arrives: %s)',
+    async (arrives) => {
+      telegramLaunch()
+      const missing = () => Response.json({ code: 'authentication_required' }, { status: 401 })
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(missing())
+        .mockResolvedValueOnce(Response.json(testSession('owner')))
+        .mockResolvedValueOnce(missing())
+        .mockResolvedValueOnce(arrives ? Response.json(testSession('owner')) : missing())
+        .mockResolvedValueOnce(Response.json({ low_variants: 0 }))
+      vi.stubGlobal('fetch', fetcher)
+      mount('/owner')
+      await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3))
+      expect(screen.queryByText('Test person')).not.toBeInTheDocument()
+      if (arrives) {
+        await screen.findByText('Test person')
+        await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(5))
+      } else {
+        await screen.findByText(/session cookie did not reach/)
+        expect(fetcher).toHaveBeenCalledTimes(4)
+        expect(screen.queryByText('Test person')).not.toBeInTheDocument()
+      }
+      expect(fetcher.mock.calls.slice(0, 4).map(([url]) => url)).toEqual([
+        '/api/v1/auth/me',
+        '/api/v1/auth/telegram',
+        '/api/v1/auth/me',
+        '/api/v1/auth/me',
+      ])
+      expect(new Headers(fetcher.mock.calls[3]?.[1].headers).has('X-Launch-Fingerprint')).toBe(true)
+    },
+  )
 
   it.each(['/', '/app', '/app/requests/new', '/app/design-projects/123', '/owner'])(
     'shows only the owner workshop for an owner opening %s',
@@ -252,6 +288,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockRejectedValueOnce(new TypeError('offline before login'))
       .mockResolvedValueOnce(unauthorized())
       .mockResolvedValueOnce(Response.json(testSession()))
+      .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount()
     expect(await screen.findByRole('heading', { name: 'Unable to sign in' })).toBeInTheDocument()
@@ -270,6 +307,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(unauthorized())
       .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(Response.json(testSession()))
       .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount()
@@ -297,6 +335,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(unauthorized())
       .mockResolvedValueOnce(unauthorized())
       .mockResolvedValueOnce(Response.json(testSession()))
+      .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount()
     await screen.findByRole('heading', { name: 'Sign-in required' })
@@ -316,6 +355,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(Response.json(testSession()))
       .mockResolvedValueOnce(unauthorized())
       .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(Response.json(testSession()))
       .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount()
@@ -344,6 +384,7 @@ describe('real cookie authentication and role boundaries', () => {
       .mockResolvedValueOnce(unauthorized())
       .mockReturnValueOnce(pendingLogin)
       .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(Response.json(testSession()))
     vi.stubGlobal('fetch', fetcher)
     mount('/app', true)
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))

@@ -14,18 +14,41 @@ import './tabs.css'
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing application root')
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={createQueryClient()}>
-      <TelegramProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <LanguageProvider>
-              <App />
-            </LanguageProvider>
-          </BrowserRouter>
-        </AuthProvider>
-      </TelegramProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-)
+function mount(container: HTMLElement) {
+  createRoot(container).render(
+    <StrictMode>
+      <QueryClientProvider client={createQueryClient()}>
+        <TelegramProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <LanguageProvider>
+                <App />
+              </LanguageProvider>
+            </BrowserRouter>
+          </AuthProvider>
+        </TelegramProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  )
+}
+
+// Paint local HTML first, but never restore a cookie while the SDK might
+// still supply a different Telegram account's launch data.
+const sdk = document.createElement('script')
+sdk.src = 'https://telegram.org/js/telegram-web-app.js?62'
+function showConnectionError() {
+  document.getElementById('startup-progress')?.remove()
+  document.getElementById('startup-help')?.remove()
+  document.getElementById('telegram-unavailable')?.removeAttribute('hidden')
+}
+const deadline = window.setTimeout(showConnectionError, 10000)
+document.getElementById('startup-reload')?.addEventListener('click', () => window.location.reload())
+sdk.onerror = () => {
+  window.clearTimeout(deadline)
+  showConnectionError()
+}
+sdk.onload = () => {
+  window.clearTimeout(deadline)
+  mount(root)
+}
+document.head.appendChild(sdk)

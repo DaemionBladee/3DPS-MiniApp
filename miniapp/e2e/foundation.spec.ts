@@ -189,3 +189,30 @@ test('production allows the Telegram SDK and blocks inline scripts', async ({ pa
   })
   expect(blocked).toBe(true)
 })
+
+test('a delayed Telegram SDK never leaves a blank page or restores an unbound cookie', async ({ page }) => {
+  let release!: () => void
+  const paused = new Promise<void>(resolve => { release = resolve })
+  let requests = 0
+  page.on('request', request => { if (request.url().includes('/api/')) requests++ })
+  await page.route('https://telegram.org/**', async route => {
+    await paused
+    await route.fulfill({ contentType: 'application/javascript', body: '' })
+  })
+  await page.goto('http://127.0.0.1:4173/app', {waitUntil: 'commit'})
+  await expect(page.locator('#startup-progress')).toBeVisible()
+  await expect(page.locator('#startup-reload')).toBeVisible({timeout: 15000})
+  expect(requests).toBe(0)
+  release()
+  await expect(page.getByRole('heading', {name: 'Open in Telegram'})).toBeVisible()
+  expect(requests).toBe(1)
+})
+
+test('a blocked SDK shows recovery help before any session request', async ({ page }) => {
+  let requests = 0
+  page.on('request', request => { if (request.url().includes('/api/')) requests++ })
+  await page.route('https://telegram.org/**', route => route.abort())
+  await page.goto('http://127.0.0.1:4173/app')
+  await expect(page.locator('#startup-reload')).toBeVisible()
+  expect(requests).toBe(0)
+})

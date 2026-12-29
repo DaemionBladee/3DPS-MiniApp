@@ -18,9 +18,24 @@ const initialState: AuthState = { status: 'loading', session: null, error: null 
 const sessionEnded: AuthState = {
   status: 'unauthenticated',
   session: null,
-  error: 'Your session ended. Close and reopen the Mini App in Telegram to sign in again.',
+  error: null,
 }
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
+
+// A successful POST proves the launch, but the WebView must also return the
+// HttpOnly cookie. Retry only the read and never the single-use login.
+async function confirmLogin(raw: string): Promise<AuthResponse> {
+  const headers = { 'X-Launch-Fingerprint': await launchFingerprint(raw) }
+  const read = () => apiRequest<AuthResponse>('/auth/me', { headers, cache: 'no-store' })
+  try {
+    return await read()
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401 && error.code === 'authentication_required'))
+      throw error
+  }
+  await new Promise((resolve) => window.setTimeout(resolve, 500))
+  return read()
+}
 
 /** A secure cookie is authoritative; CSRF and user data stay in memory only. */
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -72,18 +87,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
       retiredProofs.current.add(raw)
       // A failed or ambiguous submission is retired too. Only restore its
       // cookie or authenticate a fresh launch, never replay the credential.
-      login = apiRequest<AuthResponse>('/auth/telegram', {
+      login = apiRequest('/auth/telegram', {
         method: 'POST',
         body: JSON.stringify({ init_data: raw }),
-      })
+      }).then(() => confirmLogin(raw))
       pendingLogins.current.set(key, login)
       const forgetPending = () => {
         if (pendingLogins.current.get(key) === login) pendingLogins.current.delete(key)
       }
       void login.then(forgetPending, forgetPending)
     }
-    const session = await login
-    return getRawTelegramInitData() === raw ? session : null
+    try {
+      const session = await login
+      return getRawTelegramInitData() === raw ? session : null
+    } catch (error) {
+      if (getRawTelegramInitData() !== raw) return null
+      if (error instanceof ApiError && error.status === 401 && error.code === 'authentication_required') {
+        throw new ApiError(
+          'The session cookie did not reach 3DPS. Update Telegram and Android System WebView, then reopen from /start.',
+          401,
+          'cookie_missing',
+        )
+      }
+      // A used launch cannot be submitted again. Offer a fresh launch instead
+      // of displaying the generic conflict message for editable records.
+      if (error instanceof ApiError && error.status === 409 && error.code === 'telegram_proof_replayed') {
+        return null
+      }
+      throw error
+    }
   }, [telegram.source])
 
   useEffect(() => {
@@ -153,7 +185,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       .catch((error: unknown) => {
         if (currentGeneration !== generation.current) return
         setState({
-          status: 'error',
+          status: isUnauthorized(error) ? 'unauthenticated' : 'error',
           session: null,
           error: error instanceof ApiError ? error.message : 'The service is unavailable. Please try again.',
         })

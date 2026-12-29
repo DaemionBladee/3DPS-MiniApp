@@ -9,7 +9,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 import console as cli
 
@@ -32,6 +32,40 @@ class ConsoleTests(unittest.TestCase):
             "project": "sim" + "0" * 16,
             "host": "localhost",
         }
+
+    def test_gateway_requires_real_bundles_and_ignores_external_scripts(self):
+        html = (
+            b'<script src="/assets/index-01.js"></script>'
+            b'<link href="/assets/index-02.css">'
+            b'<link href="https://telegram.org/sdk.js">'
+        )
+        for status, mime, size, ready in [
+            (200, "application/javascript; charset=utf-8", "45", True),
+            (200, "text/html", "20", False),
+            (403, "text/javascript", "20", False),
+            (200, "text/javascript", "0", False),
+        ]:
+            with self.subTest(status=status, mime=mime, size=size):
+                conn = Mock()
+                api, app, js, css = (Mock(status=200) for _ in range(4))
+                api.read.return_value = b'{"status":"ok"}'
+                app.read.return_value = html
+                js.status = status
+                js.getheader.side_effect = [mime, size]
+                css.getheader.side_effect = ["text/css", "21"]
+                conn.getresponse.side_effect = [api, app, js, css]
+                self.assertEqual(cli.gateway_ready(conn), ready)
+                conn.close.assert_called_once()
+                if ready:
+                    self.assertEqual(
+                        conn.request.call_args_list,
+                        [
+                            call("GET", "/api/v1/health"),
+                            call("GET", "/app"),
+                            call("HEAD", "/assets/index-01.js"),
+                            call("HEAD", "/assets/index-02.css"),
+                        ],
+                    )
 
     def test_only_node_dns_names_are_accepted(self):
         for host in [

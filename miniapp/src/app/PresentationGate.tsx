@@ -13,6 +13,8 @@ export function PresentationGate({ children }: PropsWithChildren) {
 
   const { source, isInitializing } = useTelegram()
   const auth = useAuth()
+  const needsLaunch = source === 'telegram' && auth.status === 'unauthenticated'
+  const canClose = needsLaunch && typeof window.Telegram?.WebApp?.close === 'function'
   if (isInitializing || (auth.status === 'loading' && source !== 'mock')) {
     return (
       <main className="entry-gate">
@@ -40,10 +42,13 @@ export function PresentationGate({ children }: PropsWithChildren) {
               : copy('Open in Telegram')}
         </h1>
         <p>
-          {auth.error
-            ? copy(auth.error)
-            : source === 'telegram'
-              ? copy('Close and reopen the Mini App in Telegram to start a fresh, secure sign-in.')
+          {needsLaunch
+            ? copy(
+                auth.error ??
+                  'Your session ended. Close this Mini App, send /start to the bot and tap the button in its reply.',
+              )
+            : auth.error
+              ? copy(auth.error)
               : copy(
                   '3DPS brings your printing and design projects together inside Telegram. Open this Mini App from the official bot to sign in securely.',
                 )}
@@ -53,8 +58,11 @@ export function PresentationGate({ children }: PropsWithChildren) {
             {copy('Check connection again')}
           </Button>
         )}
-        {auth.status === 'unauthenticated' && source === 'telegram' && (
-          <Button variant="secondary" onClick={auth.refreshSession}>
+        {canClose && (
+          <Button onClick={() => window.Telegram?.WebApp?.close?.()}>{copy('Close Mini App')}</Button>
+        )}
+        {needsLaunch && (
+          <Button variant={canClose ? 'ghost' : 'secondary'} onClick={auth.refreshSession}>
             {copy('Check sign-in again')}
           </Button>
         )}
