@@ -164,7 +164,7 @@ test('mobile service links open the selected forms without accessing private rec
   await page.getByRole('link', { name: 'Custom design', exact: true }).click()
   await expect(page.getByLabel('Design service')).toHaveValue('custom_design')
   await page.getByRole('link', { name: 'Back to studio' }).click()
-  await page.getByRole('link', { name: 'Design + print', exact: true }).click()
+  await page.getByRole('link', { name: 'Design and Print', exact: true }).click()
   await expect(page.getByLabel('Design service')).toHaveValue('design_and_print')
   await expect(page.getByRole('button', { name: 'Create design draft' })).toBeDisabled()
   await page.getByRole('link', { name: 'Back to studio' }).click()

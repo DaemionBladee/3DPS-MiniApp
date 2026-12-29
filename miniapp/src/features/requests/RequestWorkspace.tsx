@@ -22,7 +22,7 @@ type Command = {
 const serviceLabels = {
   printing: '3D printing',
   custom_design: 'Custom design',
-  design_and_print: 'Design + print',
+  design_and_print: 'Design and Print',
 } as const
 
 function DraftRow({

@@ -39,7 +39,7 @@ describe('M01 workspaces', () => {
     vi.stubGlobal('fetch', fetcher)
     renderApp()
     expect(await screen.findByRole('heading', { name: 'Services' })).toBeInTheDocument()
-    for (const name of ['3D printing', 'Custom design', 'Design + print']) {
+    for (const name of ['3D printing', 'Custom design', 'Design and Print']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
     }
     expect(screen.queryByRole('button', { name: 'Start a project' })).not.toBeInTheDocument()

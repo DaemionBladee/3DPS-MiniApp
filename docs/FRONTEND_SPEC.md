@@ -21,7 +21,7 @@ one set of routes and navigation. Owners land at `/owner` and customers at
 `/app`. Links to the other workspace return the user to their own home without
 mounting the requested page. Neither workspace has a role switcher.
 
-- At `/app`, tap **3D printing**, **Custom design** or **Design + print** to open the form directly. Simulation notices appear on the forms and in **How it works**. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
+- At `/app`, tap **3D printing**, **Custom design** or **Design and Print** to open the form directly. Simulation notices appear on the forms and in **How it works**. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
 - **My projects** opens a separate tab at `/app#projects`. Choose Project drafts or Your design projects to retrieve that list in a sheet. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
 - **Production & delivery** opens `/owner/work` and `/owner/work/:orderId`. Customers see [progress, pickup or shipping instructions and authorized files](PRODUCTION.md) in their own order details.
 - **Print schedule** opens the owner queue at `/owner/production`. Use `?view=calendar` for reserved time, `/owner/printers` for shifts and `/owner/jobs/:orderId` for review and history. Customers see only their own scheduling progress and planned time in Orders. See [scheduling](SCHEDULING.md).

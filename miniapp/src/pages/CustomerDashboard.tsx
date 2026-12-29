@@ -9,7 +9,7 @@ import { WorkspaceTile } from '../components/ui/WorkspaceTile'
 const services = [
   { title: '3D printing', image: 'gear', to: '/app/requests/new' },
   { title: 'Custom design', image: 'design', to: '/app/requests/design' },
-  { title: 'Design + print', image: 'layers', to: '/app/requests/design?service=combined' },
+  { title: 'Design and Print', image: 'layers', to: '/app/requests/design?service=combined' },
 ]
 
 export default function CustomerDashboard({ projects }: { projects: boolean }) {

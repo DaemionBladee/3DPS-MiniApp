@@ -485,7 +485,7 @@ export const burmese: Readonly<Record<string, string>> = {
     'ပုံနှိပ်ရန် ခွင့်ပြုပြီးမော်ဒယ်၊ ပြည့်စုံသော သတ်မှတ်ချက်များ၊ သီးခြားဈေးနှုန်းနှင့် ငွေပေးချေမှု လိုသည်။ ဒီဇိုင်းခကို လွှဲသုံးမရပါ။',
   'Back to studio': 'ပင်မသို့ ပြန်မည်',
   'Custom design': 'စိတ်ကြိုက်ဒီဇိုင်း',
-  'Design + print': 'ဒီဇိုင်းနှင့် ပုံနှိပ်ခြင်း',
+  'Design and Print': 'ဒီဇိုင်းနှင့် ပုံနှိပ်ခြင်း',
   'Start a design request': 'ဒီဇိုင်း အပ်မည်',
   'Start with a short brief. You can add sketches and reference photos after saving your draft.':
     'အကျဉ်းချုပ်ဖြင့် စပါ။ မူကြမ်းသိမ်းပြီးလျှင် ပုံကြမ်းနှင့် ကိုးကားဓာတ်ပုံများ ထည့်နိုင်သည်။',
