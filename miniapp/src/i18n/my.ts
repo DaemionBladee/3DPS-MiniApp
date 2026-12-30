@@ -343,8 +343,8 @@ export const burmese: Readonly<Record<string, string>> = {
   'Scope includes digital-file delivery rights': 'ဒီဇိုင်းဖိုင် လက်ခံရယူခွင့် ပါဝင်သည်',
   'Reason for scope proposal': 'အဆိုပြုရသည့်အကြောင်း',
   'Propose scope': 'လုပ်ငန်းအတိုင်းအတာ အဆိုပြုမည်',
-  'Unapproved proposal. Customer agreement is required; no binding contract is issued in M05.':
-    'အတည်မပြုရသေးပါ။ ဖောက်သည် သဘောတူရန် လိုသည်။ M05 တွင် စာချုပ်မချုပ်ပါ။',
+  'Customer approval is required. This proposal is nonbinding.':
+    'ဖောက်သည်၏ အတည်ပြုချက် လိုအပ်သည်။ ဤအဆိုပြုချက်သည် စည်းနှောင်မှု မရှိပါ။',
   'Publish immutable proof': 'ပြင်မရသော နမူနာ ထုတ်မည်',
   'Review proof file': 'စစ်ဆေးရန် နမူနာဖိုင်',
   'Choose an uploaded preview': 'တင်ပြီးသား နမူနာ ရွေးပါ',

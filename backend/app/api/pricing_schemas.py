@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.api.business_schemas import BusinessInput, CreateRequest
+from app.api.business_schemas import BusinessInput, validate_text
 from app.pricing.policies import (
     Amount,
     AvailabilityDefinition,
@@ -26,7 +26,7 @@ class PublishPolicy(BusinessInput):
     @field_validator("reason")
     @classmethod
     def safe_reason(cls, value: str) -> str:
-        value = CreateRequest.safe_notes(value).strip()
+        value = validate_text(value).strip()
         if len(value) < 8:
             raise ValueError("Explain the simulation policy change")
         return value

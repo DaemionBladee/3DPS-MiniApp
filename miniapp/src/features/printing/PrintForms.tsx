@@ -23,8 +23,7 @@ export function ItemEditor({
   const copy = useCopy()
 
   const [spec, setSpec] = useState(item.specification)
-  const signature = JSON.stringify(spec)
-  const serverSignature = JSON.stringify(item.specification)
+  const changed = JSON.stringify(spec) !== JSON.stringify(item.specification)
   const dimensions = [spec.dimension_x_mm, spec.dimension_y_mm, spec.dimension_z_mm]
   const dimensionsValid =
     dimensions.every((v) => v == null) ||
@@ -35,13 +34,13 @@ export function ItemEditor({
     (spec.quantity ?? 0) >= 1 &&
     (spec.quantity ?? 0) <= 1000
   useEffect(() => {
-    markDirty(item.id, signature !== serverSignature)
-    if (signature === serverSignature || !valid || disabled || paused) return
+    markDirty(item.id, changed)
+    if (!changed || !valid || disabled || paused) return
     const timer = setTimeout(() => {
-      void save(item.id, JSON.parse(signature) as ItemSpecification).catch(() => undefined)
+      void save(item.id, spec).catch(() => undefined)
     }, 600)
     return () => clearTimeout(timer)
-  }, [signature, serverSignature, valid, disabled, paused, save, markDirty, item.id])
+  }, [spec, changed, valid, disabled, paused, save, markDirty, item.id])
   const change = (value: Partial<ItemSpecification>) => {
     markDirty(item.id, true)
     clearError()
@@ -228,7 +227,7 @@ export function ItemEditor({
         onChange={(event) => change({ special_requirements: event.target.value })}
       />
       <p className="request-meta" role="status">
-        {signature === serverSignature ? copy('Settings saved') : copy('Unsaved settings — autosave pending')}
+        {!changed ? copy('Settings saved') : copy('Unsaved settings — autosave pending')}
       </p>
     </fieldset>
   )
@@ -256,17 +255,21 @@ export function PreferencesEditor({
   const copy = useCopy()
 
   const [values, setValues] = useState({ notes, method, fulfillmentNotes })
-  const signature = JSON.stringify(values)
-  const savedSignature = JSON.stringify({ notes, method, fulfillmentNotes })
+  const changed =
+    values.notes !== notes || values.method !== method || values.fulfillmentNotes !== fulfillmentNotes
   useEffect(() => {
-    markDirty('preferences', signature !== savedSignature)
-    if (signature === savedSignature || disabled || paused) return
+    markDirty('preferences', changed)
+    if (!changed || disabled || paused) return
     const timer = setTimeout(() => {
-      const value = JSON.parse(signature) as typeof values
-      void save(value.notes, value.method, value.fulfillmentNotes).catch(() => undefined)
+      void save(values.notes, values.method, values.fulfillmentNotes).catch(() => undefined)
     }, 600)
     return () => clearTimeout(timer)
-  }, [signature, savedSignature, disabled, paused, save, markDirty])
+  }, [values, changed, disabled, paused, save, markDirty])
+  const change = (fields: Partial<typeof values>) => {
+    markDirty('preferences', true)
+    clearError()
+    setValues((previous) => ({ ...previous, ...fields }))
+  }
   return (
     <fieldset disabled={disabled} className="print-form">
       <legend>{copy('Project and fulfillment preferences')}</legend>
@@ -275,21 +278,13 @@ export function PreferencesEditor({
         id="print-project-notes"
         maxLength={2000}
         value={values.notes}
-        onChange={(event) => {
-          markDirty('preferences', true)
-          clearError()
-          setValues((previous) => ({ ...previous, notes: event.target.value }))
-        }}
+        onChange={(event) => change({ notes: event.target.value })}
       />
       <label htmlFor="print-fulfillment">{copy('Preferred handoff')}</label>
       <select
         id="print-fulfillment"
         value={values.method}
-        onChange={(event) => {
-          markDirty('preferences', true)
-          clearError()
-          setValues((previous) => ({ ...previous, method: event.target.value as typeof method }))
-        }}
+        onChange={(event) => change({ method: event.target.value as typeof method })}
       >
         <option value="pickup">{copy('Pickup preference')}</option>
         <option value="delivery">{copy('Delivery preference')}</option>
@@ -299,14 +294,10 @@ export function PreferencesEditor({
         id="print-fulfillment-notes"
         maxLength={1000}
         value={values.fulfillmentNotes}
-        onChange={(event) => {
-          markDirty('preferences', true)
-          clearError()
-          setValues((previous) => ({ ...previous, fulfillmentNotes: event.target.value }))
-        }}
+        onChange={(event) => change({ fulfillmentNotes: event.target.value })}
       />
       <p className="request-meta" role="status">
-        {signature === savedSignature ? copy('Preferences saved') : copy('Saving preferences…')}
+        {!changed ? copy('Preferences saved') : copy('Saving preferences…')}
       </p>
     </fieldset>
   )

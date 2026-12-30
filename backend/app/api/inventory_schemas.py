@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from app.api.business_schemas import BusinessInput, CreateRequest
+from app.api.business_schemas import BusinessInput, validate_text
 from app.api.order_schemas import Reason
 from app.api.pricing_schemas import ApiUUID
 from app.intake.catalog import COLORS
@@ -16,7 +16,7 @@ from app.pricing.policies import Amount
 Name = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=80),
-    AfterValidator(CreateRequest.safe_notes),
+    AfterValidator(validate_text),
 ]
 
 

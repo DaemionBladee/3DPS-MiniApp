@@ -24,7 +24,7 @@ def transition(status: RequestStatus, target: Literal["submitted", "cancelled"])
     if status != "draft":
         raise AuthError(409, "invalid_transition", "This request is no longer a draft.")
     if target == "submitted":
-        # Never claim file/scope validation exists before M04/M05.
+        # Submission goes through the stage-specific validation endpoint.
         raise AuthError(
             409,
             "intake_not_available",

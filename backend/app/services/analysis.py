@@ -23,7 +23,7 @@ from app.database.business_models import ServiceRequest
 from app.database.intake_models import ProcessingTask, RequestItem, UploadedFile
 from app.database.models import User
 from app.services.auth import Principal, require_owner
-from app.services.intake import authorized_request
+from app.services.intake import authorized_request, request_tasks
 from app.services.requests import record_event
 from app.services.specifications import item_specification
 from app.services.transactions import execute_command
@@ -87,14 +87,7 @@ async def results(
 
 
 async def status(db: AsyncSession, row: ServiceRequest) -> AnalysisStatus:
-    tasks = (
-        await db.scalars(
-            select(ProcessingTask)
-            .where(ProcessingTask.request_id == row.id)
-            .order_by(ProcessingTask.created_at, ProcessingTask.id)
-            .limit(100)
-        )
-    ).all()
+    tasks = await request_tasks(db, row.id)
     active = [
         t
         for t in tasks

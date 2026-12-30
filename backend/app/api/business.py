@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query
-from sqlalchemy import select, text
+from sqlalchemy import Select, select, text
 
 from app.api.auth import (
     FactoryDependency,
@@ -57,19 +57,13 @@ async def create(
     return await create_request(factory, settings, principal, key, body)
 
 
-@router.get("/requests", response_model=RequestPage)
-async def own_requests(
-    principal: PrincipalDependency,
-    factory: FactoryDependency,
-    limit: PageLimit = 20,
-    offset: PageOffset = 0,
+async def request_page(
+    factory: FactoryDependency, statement: Select[ServiceRequest], limit: int, offset: int
 ) -> RequestPage:
     async with factory() as db:
         rows = (
             await db.scalars(
-                select(ServiceRequest)
-                .where(ServiceRequest.customer_id == principal.user.id)
-                .order_by(ServiceRequest.created_at, ServiceRequest.id)
+                statement.order_by(ServiceRequest.created_at, ServiceRequest.id)
                 .offset(offset)
                 .limit(limit + 1)
             )
@@ -78,6 +72,17 @@ async def own_requests(
             items=[RequestResponse.model_validate(row) for row in rows[:limit]],
             next_offset=offset + limit if len(rows) > limit and offset + limit <= 10000 else None,
         )
+
+
+@router.get("/requests", response_model=RequestPage)
+async def own_requests(
+    principal: PrincipalDependency,
+    factory: FactoryDependency,
+    limit: PageLimit = 20,
+    offset: PageOffset = 0,
+) -> RequestPage:
+    statement = select(ServiceRequest).where(ServiceRequest.customer_id == principal.user.id)
+    return await request_page(factory, statement, limit, offset)
 
 
 @router.get("/owner/requests", response_model=RequestPage)
@@ -95,18 +100,7 @@ async def owner_requests(
         statement = statement.where(ServiceRequest.status == status)
     if stage_kind is not None:
         statement = statement.where(ServiceRequest.stage_kind == stage_kind)
-    async with factory() as db:
-        rows = (
-            await db.scalars(
-                statement.order_by(ServiceRequest.created_at, ServiceRequest.id)
-                .offset(offset)
-                .limit(limit + 1)
-            )
-        ).all()
-        return RequestPage(
-            items=[RequestResponse.model_validate(row) for row in rows[:limit]],
-            next_offset=offset + limit if len(rows) > limit and offset + limit <= 10000 else None,
-        )
+    return await request_page(factory, statement, limit, offset)
 
 
 @router.get("/requests/{request_id}", response_model=RequestResponse)

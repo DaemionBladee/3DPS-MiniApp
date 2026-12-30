@@ -263,15 +263,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None if settings.app_env == "production" else "/docs",
         redoc_url=None,
         responses={
-            401: {"model": ErrorResponse},
-            403: {"model": ErrorResponse},
-            404: {"model": ErrorResponse},
-            409: {"model": ErrorResponse},
-            415: {"model": ErrorResponse},
-            413: {"model": ErrorResponse},
-            503: {"model": ErrorResponse},
-            422: {"model": ErrorResponse},
-            429: {"model": ErrorResponse},
+            status: {"model": ErrorResponse}
+            for status in (401, 403, 404, 409, 413, 415, 422, 429, 503)
         },
     )
     app.state.settings = settings
@@ -279,15 +272,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = factory
     app.state.storage = storage
 
-    @app.exception_handler(AuthError)
-    async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
+    def rejected_request(error: AuthError) -> JSONResponse:
         logger.info(
             "auth.request_rejected code=%s status=%s correlation=%s",
             error.code,
             error.status,
             correlation_id(),
         )
-        response = error_response(error.status, error.code, error.message)
+        return error_response(error.status, error.code, error.message)
+
+    @app.exception_handler(AuthError)
+    async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
+        response = rejected_request(error)
         if error.status == 401:
             probe_session_storage(request, settings, response)
         return response
@@ -366,18 +362,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 # verification before any user/session mutation can occur.
             response = await call_next(request)
         except AuthError as error:
-            logger.info(
-                "auth.request_rejected code=%s status=%s correlation=%s",
-                error.code,
-                error.status,
-                correlation_id(),
-            )
-            response = error_response(error.status, error.code, error.message)
-        except SQLAlchemyError:
-            logger.error("auth.database_unavailable correlation=%s", correlation_id())
-            response = error_response(
-                503, "service_unavailable", "The service is unavailable. Please try again."
-            )
+            response = rejected_request(error)
+        except SQLAlchemyError as error:
+            response = await handle_database_error(request, error)
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
         response.headers["X-Content-Type-Options"] = "nosniff"

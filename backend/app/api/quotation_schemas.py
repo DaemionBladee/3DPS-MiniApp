@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints, field_serializer, field_validator
 
-from app.api.business_schemas import BusinessInput, CreateRequest
+from app.api.business_schemas import BusinessInput, validate_text
 from app.api.pricing_schemas import ApiUUID, OwnerEstimate
 from app.domain.types import ServiceType, StageKind
 from app.pricing.policies import Amount, Currency
@@ -33,10 +33,7 @@ class Guard(BusinessInput):
 class MessageCommand(Guard):
     message: ShortText
 
-    @field_validator("message")
-    @classmethod
-    def safe(cls, value: str) -> str:
-        return CreateRequest.safe_notes(value)
+    _check_text = field_validator("message")(validate_text)
 
 
 class ReviewDecision(MessageCommand):
@@ -58,7 +55,7 @@ class EditLine(BusinessInput):
     def label(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("A line needs a description")
-        return CreateRequest.safe_notes(value.strip())
+        return validate_text(value.strip())
 
 
 class EditDraft(Guard):
@@ -72,7 +69,7 @@ class EditDraft(Guard):
     @field_validator("notes", "internal_notes")
     @classmethod
     def safe(cls, value: str) -> str:
-        return CreateRequest.safe_notes(value.strip())
+        return validate_text(value.strip())
 
 
 class Publish(Guard):
@@ -94,7 +91,7 @@ class Decline(Guard):
     @field_validator("message")
     @classmethod
     def safe(cls, value: str | None) -> str | None:
-        return CreateRequest.safe_notes(value) if value else None
+        return validate_text(value) if value else None
 
 
 OwnerCommand = Annotated[

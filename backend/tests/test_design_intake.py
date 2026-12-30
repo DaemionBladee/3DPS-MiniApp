@@ -8,9 +8,11 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from pydantic import ValidationError
 from sqlalchemy import event, func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from app.api.design_schemas import DesignBrief, PublishProof
 from app.database.business_models import AuditLog, ServiceRequest
 from app.database.design_models import DesignReview
 from app.database.intake_models import ProcessingTask, RequestItem
@@ -20,6 +22,14 @@ from tests.image_fixtures import jpeg, png
 from tests.model_fixtures import BINARY_STL, COMPLETE_SPEC
 from tests.order_helpers import act_on_order, pay_design
 from tests.signing import CUSTOMER_ID, OWNER_ID
+
+
+@pytest.mark.parametrize("invalid", ["bad\x00text", "broken\ud800"])
+def test_input_validation_rejects_invalid_text_across_design_commands(invalid):
+    with pytest.raises(ValidationError):
+        DesignBrief(description=invalid)
+    with pytest.raises(ValidationError):
+        PublishProof(expected_version=1, preview_file_id=uuid4(), release_notes=invalid)
 
 
 def image_bytes(kind: str = "PNG") -> bytes:

@@ -1,5 +1,6 @@
 """File authorization distinguishes customer references, review proofs and unreleased source."""
 
+import asyncio
 from uuid import UUID
 
 from sqlalchemy import select
@@ -11,16 +12,19 @@ from app.core.config import Settings
 from app.core.errors import AuthError
 from app.database.business_models import ServiceRequest
 from app.database.design_models import DesignProject, DesignVersion
-from app.database.intake_models import UploadedFile
+from app.database.intake_models import RequestItem, UploadedFile
 from app.database.models import User
 from app.database.payment_models import StageOrder
 from app.database.production_models import Run
-from app.intake.storage import PrivateStorage
+from app.intake.storage import PrivateStorage, read_chunks
 from app.services.auth import Principal, require_owner
 from app.services.design import (
     approved_manufacturing,
     customer_only,
+    detail,
     ensure_no_print,
+    linked_print,
+    locked_design,
     project_for_request,
 )
 from app.services.design_delivery import released
@@ -137,23 +141,16 @@ async def file_access(
 
 
 async def attach_approved_model(
-    factory: "async_sessionmaker[AsyncSession]",
-    settings: "Settings",
-    principal: "Principal",
+    factory: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    principal: Principal,
     identity: UUID,
     key: str,
-    body: "VersionCommand",
-    storage: "PrivateStorage",
-) -> "DesignDetail":
-    import asyncio
-    from collections.abc import AsyncIterator
-
-    from app.intake.storage import CHUNK_BYTES
-    from app.services.design import detail, linked_print, locked_design
+    body: VersionCommand,
+    storage: PrivateStorage,
+) -> DesignDetail:
     from app.services.uploads import receive_upload
 
-    # The Owner explicitly attaches an approved manufacturing model. Bytes pass
-    # through the same reserved/checksummed M04 upload workflow; no source release.
     require_owner(principal.user)
     async with factory() as db:
         project, row = await locked_design(db, principal.user, identity)
@@ -163,7 +160,6 @@ async def attach_approved_model(
             raise AuthError(
                 409, "printing_draft_required", "Create the linked printing draft first."
             )
-        from app.database.intake_models import RequestItem
 
         item = await db.scalar(
             select(RequestItem)
@@ -177,13 +173,6 @@ async def attach_approved_model(
         request_id, item_id = printing.id, item.id
         name, size, checksum = file.original_name, file.size_bytes, file.sha256 or ""
 
-    async def chunks() -> AsyncIterator[bytes]:
-        try:
-            while block := await asyncio.to_thread(handle.read, CHUNK_BYTES):
-                yield block
-        finally:
-            await asyncio.to_thread(handle.close)
-
     try:
         await receive_upload(
             factory,
@@ -196,11 +185,13 @@ async def attach_approved_model(
             name,
             size,
             checksum,
-            chunks(),
+            read_chunks(handle),
             storage,
         )
     finally:
-        await asyncio.to_thread(handle.close)
+        # Rejected or replayed uploads may never start the iterator.
+        if not handle.closed:
+            await asyncio.to_thread(handle.close)
     async with factory() as db:
         project, row = await locked_design(db, principal.user, identity)
         return await detail(db, project, row, principal.user)

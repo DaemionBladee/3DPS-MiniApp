@@ -43,7 +43,7 @@ class ProviderLogFilter(logging.Filter):
         return True
 
 
-def launch_keyboard(origin: str) -> InlineKeyboardMarkup:
+def launch_target(origin: str) -> MenuButtonWebApp:
     parsed = urlsplit(origin)
     if (
         parsed.scheme != "https"
@@ -55,20 +55,18 @@ def launch_keyboard(origin: str) -> InlineKeyboardMarkup:
         or parsed.path not in ("", "/")
     ):
         raise ValueError("Telegram launch requires the configured HTTPS Mini App origin")
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="Open 3DPS", web_app=WebAppInfo(url=f"{origin.rstrip('/')}/app"))]
-        ]
+    return MenuButtonWebApp(text="Open 3DPS", web_app=WebAppInfo(url=f"{origin.rstrip('/')}/app"))
+
+
+def launch_router(target: MenuButtonWebApp, settings: Settings) -> Router:
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=target.text, web_app=target.web_app)]]
     )
-
-
-def launch_router(origin: str, settings: Settings | None = None) -> Router:
-    keyboard = launch_keyboard(origin)
     router = Router(name="miniapp_launch")
 
     @router.message(CommandStart(), F.chat.type == "private")
     async def start(message: Message) -> None:
-        if settings and (not message.from_user or not settings.permits_tester(message.from_user.id)):
+        if not message.from_user or not settings.permits_tester(message.from_user.id):
             return
         await message.answer("Your private print and design workspace.", reply_markup=keyboard)
 
@@ -143,14 +141,11 @@ async def configure_test_bot(bot: Bot, commands: list[BotCommand], target: MenuB
 
 async def run() -> None:
     settings = Settings()
-    keyboard = launch_keyboard(settings.origin)
-    web_app = keyboard.inline_keyboard[0][0].web_app
-    assert web_app is not None
+    target = launch_target(settings.origin)
     dispatcher = Dispatcher()
-    dispatcher.include_router(launch_router(settings.origin, settings))
+    dispatcher.include_router(launch_router(target, settings))
     async with Bot(token=settings.bot_token.get_secret_value()) as bot:
         commands = [BotCommand(command="start", description="Open your 3DPS workspace")]
-        target = MenuButtonWebApp(text="Open 3DPS", web_app=web_app)
         if settings.simulation_testers:
             await configure_test_bot(bot, commands, target)
             print("simulation_menu_verified", flush=True)

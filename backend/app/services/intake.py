@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -55,6 +56,26 @@ def require_draft(row: ServiceRequest) -> None:
         raise AuthError(409, "draft_required", "Submitted specifications cannot be edited.")
 
 
+async def locked_item(db: AsyncSession, request_id: UUID, item_id: UUID | None) -> RequestItem:
+    item = await db.scalar(
+        select(RequestItem)
+        .where(RequestItem.id == item_id, RequestItem.request_id == request_id, RequestItem.active)
+        .with_for_update()
+    )
+    if item is None:
+        raise AuthError(404, "item_not_found", "This print item could not be found.")
+    return item
+
+
+async def request_tasks(db: AsyncSession, request_id: UUID) -> Sequence[ProcessingTask]:
+    return (await db.scalars(
+        select(ProcessingTask)
+        .where(ProcessingTask.request_id == request_id)
+        .order_by(ProcessingTask.created_at, ProcessingTask.id)
+        .limit(100)
+    )).all()
+
+
 async def detail(db: AsyncSession, row: ServiceRequest, user: User | None = None) -> IntakeDetail:
     rows = (
         await db.scalars(
@@ -88,14 +109,7 @@ async def detail(db: AsyncSession, row: ServiceRequest, user: User | None = None
                 latest_upload=latest_metadata,
             )
         )
-    tasks = (
-        await db.scalars(
-            select(ProcessingTask)
-            .where(ProcessingTask.request_id == row.id)
-            .order_by(ProcessingTask.created_at, ProcessingTask.id)
-            .limit(100)
-        )
-    ).all()
+    tasks = await request_tasks(db, row.id)
     customer = await db.get(User, row.customer_id)
     assert customer is not None
     return IntakeDetail(
@@ -173,13 +187,7 @@ async def update_item(
             db, user, request_id, own_write=True, version=body.expected_version
         )
         require_draft(row)
-        item = await db.scalar(
-            select(RequestItem)
-            .where(RequestItem.id == item_id, RequestItem.request_id == row.id, RequestItem.active)
-            .with_for_update()
-        )
-        if item is None:
-            raise AuthError(404, "item_not_found", "This print item could not be found.")
+        item = await locked_item(db, row.id, item_id)
         validate_spec(body.specification)
         if item_specification(item) == body.specification:
             return await detail(db, row)
@@ -219,13 +227,7 @@ async def remove_item(
             db, user, request_id, own_write=True, version=body.expected_version
         )
         require_draft(row)
-        item = await db.scalar(
-            select(RequestItem)
-            .where(RequestItem.id == item_id, RequestItem.request_id == row.id, RequestItem.active)
-            .with_for_update()
-        )
-        if item is None:
-            raise AuthError(404, "item_not_found", "This print item could not be found.")
+        item = await locked_item(db, row.id, item_id)
         files = (
             await db.scalars(
                 select(UploadedFile)

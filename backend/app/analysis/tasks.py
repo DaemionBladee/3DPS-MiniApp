@@ -152,9 +152,7 @@ async def settle_request(db: AsyncSession, row: ServiceRequest) -> None:
         )
     ).all()
     if tasks and all(t.state in {"succeeded", "failed", "superseded"} for t in tasks):
-        row.status = (
-            "manual_review"  # No quote eligibility or downstream business authorization in M06.
-        )
+        row.status = "manual_review"
         row.version += 1
         row.updated_at = datetime.now(UTC)
 

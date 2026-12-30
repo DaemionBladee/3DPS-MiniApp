@@ -28,7 +28,7 @@ from app.intake.storage import PrivateStorage, check_stream
 from app.intake.validation import InvalidModel, validate_file
 from app.services.auth import Principal
 from app.services.design_files import upload_request
-from app.services.intake import detail
+from app.services.intake import detail, locked_item
 from app.services.requests import record_event
 from app.services.specifications import refresh_spec
 from app.services.transactions import execute_command, lock_principal, unit_of_work
@@ -237,17 +237,7 @@ async def reserve_upload(
         if request.version != version:
             raise AuthError(409, "stale_version", "Refresh the draft before uploading.")
         if purpose == "model":
-            item = await db.scalar(
-                select(RequestItem)
-                .where(
-                    RequestItem.id == item_id,
-                    RequestItem.request_id == request_id,
-                    RequestItem.active,
-                )
-                .with_for_update()
-            )
-            if item is None:
-                raise AuthError(404, "item_not_found", "This print item could not be found.")
+            item = await locked_item(db, request_id, item_id)
             if item.model_file_id is not None:
                 raise AuthError(
                     409, "model_already_uploaded", "Remove the item before replacing its model."

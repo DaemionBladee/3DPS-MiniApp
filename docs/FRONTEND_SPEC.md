@@ -80,9 +80,9 @@ Tech: React, TypeScript strict, Vite, Tailwind CSS, accessible components (shadc
 | Path | Screen |
 |---|---|
 | `/app` | Home and current order summary |
-| `/app/requests/new` | Service selection |
-| `/app/requests/print` | Print wizard: upload -> item configuration -> review |
-| `/app/requests/design` | Design brief wizard |
+| `/app/requests/new` | Start a printing draft |
+| `/app/requests/print` | Alternate entry to the same printing draft form |
+| `/app/requests/design` | Start a design or combined design and printing draft |
 | `/app/requests/:id` | Draft/resume, request status and analysis |
 | `/app/quotations` | My quotations |
 | `/app/quotations/:id` | Quote details, expiry, accept/change/decline |
@@ -119,29 +119,13 @@ Tech: React, TypeScript strict, Vite, Tailwind CSS, accessible components (shadc
 - Do not present fabricated progress %. Real status milestones can be shown even when printer has no telemetry.
 - Explicitly label `test_estimate`, `simulation_offer`, and `binding_offer` differently. Simulated offers can be accepted only into mock orders for testing; never show a real pay button for them. Owner manual quote screens must also respect backend `BINDING_QUOTES_ENABLED` (not just `AUTO_QUOTE_ENABLED`). Separate payment instructions for physical vs digital categories and currency; owner-approved payment policy controls available options. For **printing-stage checkout**, display the server-returned hold/availability state, block payment if reservation is missing/expired, and explain any post-payment owner hold/refund. **Do not show printer/inventory prerequisites for design-only payment.** Backend enforces all gates. Show explicit `on_hold`/refund states and the real capacity-hold expiry separately from owner-approved printer assignment. Design quote and delivery screens must work with **zero print items**.
 
-## Shared components
-- Layout: `AppShell`, `MobileBottomNav`, `DesktopSidebar`, `PageHeader`, `TelegramBackButton`, `TelegramThemeProvider`, `SafeAreaContainer`.
-- Auth/status: `AuthGate`, `RoleGuard`, `PermissionGate`, `LoadingState`, `EmptyState`, `ErrorState`, `StatusBadge`, `ConfirmDialog`.
-- Request: `ServiceTypeCard`, `PrintRequestWizard`, `FileUploadDropzone`, `ModelFileCard`, `ModelDimensionsForm`, `MaterialSelector`, `ColorSelector`, `QualityPresetSelector`, `QuantityInput`, `SpecialRequirementsForm`, `RequestSummary`.
-- Commerce: `QuotationCard`, `QuoteExpiryTimer`, `OrderTimeline`, `ReceiptUpload`, `PaymentStatusPanel`.
-- Owner: `ApprovalPanel`, `FlagReasons`, `CostBreakdown`, `PrinterRecommendationCard`, `ProductionJobCard`, `FailureReportForm`, `SpoolStockCard`, `StockMovementTable`.
+## Shared components and feature ownership
 
-## Feature directory plan
-```
-miniapp/src/
-  app/ {router,providers,shell}
-  pages/ {customer,owner}
-  features/
-    auth/ requests/ design/ files/ models/ quotations/
-    payments/ orders/ reviews/ printers/ inventory/ production/
-  components/ {ui,shared,layout}
-  integrations/telegram/
-  lib/ {api,auth,errors,format,validation}
-  hooks/ stores/ styles/ tests/
-```
-- Each feature owns `api.ts`, `hooks.ts`, `schemas.ts`, components and tests where useful.
-- Server cache via TanStack Query; local UI state via React state. Add Zustand only if cross-page state becomes complex.
-- Generate TS types from FastAPI OpenAPI, not mirrored manual interfaces. All API calls through one client with credentials and error normalization.
+- [App.tsx](../miniapp/src/app/App.tsx) defines the customer and owner routes. [AppShell](../miniapp/src/components/layout/AppShell.tsx) keeps navigation available while the current screen loads.
+- [NewRequest](../miniapp/src/features/requests/NewRequest.tsx) creates printing, design and combined drafts. Retries reuse the original key and payload. Switching between printing and design starts a fresh form.
+- After creation, [printing](../miniapp/src/features/printing/) and [design](../miniapp/src/features/design/) own their editors, autosave queues and tests. Save only valid changes and pause autosave during recovery.
+- Keep shared controls in [components/ui](../miniapp/src/components/ui/) and both languages in [i18n](../miniapp/src/i18n/). Keep workflow-specific controls and tests with their [features](../miniapp/src/features/).
+- Use React state for local edits and TanStack Query for server data. Generate types from FastAPI OpenAPI. Use the [API client](../miniapp/src/lib/api/client.ts) for credentials and error handling.
 
 ## Telegram-specific integration
 - Bot menu button and Main Mini App open the same HTTPS app. Owner notifications link to review/payment/job paths through appropriate Telegram launch URL. Treat route IDs as untrusted navigation hints.

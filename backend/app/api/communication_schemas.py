@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, StringConstraints, model_validator
 
-from app.api.business_schemas import CreateRequest
+from app.api.business_schemas import validate_text
 from app.api.order_schemas import Version
 from app.database.models import Role
 from app.services.alerts import Category
@@ -63,7 +63,7 @@ class Reply(Version):
 
     @model_validator(mode="after")
     def content(self) -> "Reply":
-        CreateRequest.safe_notes(self.message)
+        validate_text(self.message)
         if bool(self.message) != (self.action == "reply"):
             raise ValueError("Write a message or resolve the thread.")
         return self

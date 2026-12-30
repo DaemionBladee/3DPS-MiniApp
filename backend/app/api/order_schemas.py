@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from app.api.business_schemas import BusinessInput, CreateRequest
+from app.api.business_schemas import BusinessInput, validate_text
 from app.api.pricing_schemas import ApiUUID
 from app.api.progress import Progress
 from app.api.quotation_schemas import PublicLine
@@ -25,7 +25,7 @@ Status = Literal[
 Reason = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=4, max_length=500),
-    AfterValidator(CreateRequest.safe_notes),
+    AfterValidator(validate_text),
 ]
 Reference = Annotated[
     str,

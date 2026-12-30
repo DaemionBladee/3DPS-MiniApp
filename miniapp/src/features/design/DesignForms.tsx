@@ -21,16 +21,15 @@ export function BriefEditor({
   const copy = useCopy()
 
   const [value, setValue] = useState(brief)
-  const signature = JSON.stringify(value),
-    saved = JSON.stringify(brief)
+  const changed = JSON.stringify(value) !== JSON.stringify(brief)
   useEffect(() => {
-    dirty(signature !== saved)
-    if (signature === saved || disabled || paused) return
+    dirty(changed)
+    if (!changed || disabled || paused) return
     const timer = setTimeout(() => {
-      void save(JSON.parse(signature) as DesignBrief).catch(() => undefined)
+      void save(value).catch(() => undefined)
     }, 650)
     return () => clearTimeout(timer)
-  }, [signature, saved, disabled, paused, save, dirty])
+  }, [value, changed, disabled, paused, save, dirty])
   const change = (fields: Partial<DesignBrief>) => {
     dirty(true)
     setValue((previous) => ({ ...previous, ...fields }))
@@ -132,9 +131,7 @@ export function BriefEditor({
           </>
         )}
       </select>
-      <p role="status">
-        {signature === saved ? copy('Design brief saved') : copy('Draft autosave pending…')}
-      </p>
+      <p role="status">{!changed ? copy('Design brief saved') : copy('Draft autosave pending…')}</p>
     </fieldset>
   )
 }
@@ -251,9 +248,7 @@ export function ScopeEditor({
           onChange={(event) => setReason(event.target.value)}
         />
         <Button type="submit">{copy('Propose scope')}</Button>
-        <p>
-          {copy('Unapproved proposal. Customer agreement is required; no binding contract is issued in M05.')}
-        </p>
+        <p>{copy('Customer approval is required. This proposal is nonbinding.')}</p>
       </fieldset>
     </form>
   )

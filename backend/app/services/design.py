@@ -259,7 +259,7 @@ async def design_command(
         if row.status == "cancelled":
             raise AuthError(409, "design_cancelled", "This design request is cancelled.")
         metadata: dict[str, Any] = {"design_project_id": str(project.id)}
-        reason = getattr(body, "reason", None)
+        reason = body.reason if isinstance(body, ScopeCommand) else None
         if action == "scope" and (await db.get(StageOrder, row.id)) is not None:
             raise AuthError(
                 409,
@@ -275,9 +275,10 @@ async def design_command(
             if row.status != "draft":
                 raise AuthError(409, "draft_required", "Submitted briefs are frozen.")
             validate_delivery(row, body.brief.delivery_kind)
-            if project.brief == body.brief.model_dump():
+            brief_data = body.brief.model_dump()
+            if project.brief == brief_data:
                 return await detail(db, project, row, user)
-            project.brief = body.brief.model_dump()
+            project.brief = brief_data
         elif action == "remove-reference":
             assert isinstance(body, RemoveReference)
             if row.status != "draft":

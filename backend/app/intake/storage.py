@@ -5,7 +5,7 @@ import hashlib
 import os
 import re
 import stat
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
@@ -23,6 +23,15 @@ class PrivateStorage(Protocol):
     async def delete(self, key: str) -> None: ...
     async def verify(self, key: str, size: int, checksum: str) -> None: ...
     async def open_verified(self, key: str, size: int, checksum: str) -> BinaryIO: ...
+
+
+async def read_chunks(handle: BinaryIO) -> AsyncGenerator[bytes, None]:
+    """Read the already verified descriptor without reopening its path."""
+    try:
+        while block := await asyncio.to_thread(handle.read, CHUNK_BYTES):
+            yield block
+    finally:
+        await asyncio.to_thread(handle.close)
 
 
 async def check_stream(

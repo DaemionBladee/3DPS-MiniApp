@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../auth/context'
 import { ApiError, apiDownload, apiRequest, apiUpload } from '../../lib/api/client'
 import { PrintRequestPage } from './PrintRequestPage'
-import { NewPrintRequest } from './NewPrintRequest'
+import { NewRequest } from '../requests/NewRequest'
 import { OwnerPrintingQueue } from './OwnerPrintingQueue'
 import { catalog, CUSTOMER_ID, FILE_ID, intakeData, REQUEST_ID } from './test-fixtures'
 import type { IntakeDetail, ItemSpecification } from './types'
@@ -285,12 +285,29 @@ describe('M04 saved private printing workflow', () => {
           ? { request: stored.request }
           : structuredClone(stored),
     )
-    mount(false, true, <NewPrintRequest />)
+    mount(false, true, <NewRequest />)
     fireEvent.click(screen.getByRole('button', { name: 'Create printing draft' }))
     await waitFor(() => expect(request.mock.calls.some((call) => call[0] === '/requests')).toBe(true))
     const command = request.mock.calls.find((call) => call[0] === '/requests')?.[1]
     expect(JSON.parse(command?.body as string)).toEqual({ service_type: 'printing', customer_notes: '' })
     expect(command?.csrfToken).toBe('test-session-csrf')
     expect(command?.idempotencyKey).toBeTruthy()
+  })
+
+  it('retries a draft with the original notes and idempotency key', async () => {
+    request.mockRejectedValue(new Error('Connection interrupted'))
+    mount(false, true, <NewRequest />)
+    const notes = screen.getByLabelText('Project notes (optional)')
+    fireEvent.change(notes, { target: { value: 'Sample part' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create printing draft' }))
+    const retry = await screen.findByRole('button', { name: 'Retry creating draft' })
+    expect(notes).toBeDisabled()
+    fireEvent.click(retry)
+    await screen.findByRole('button', { name: 'Retry creating draft' })
+    expect(request).toHaveBeenCalledTimes(2)
+    const first = request.mock.calls[0]![1]!
+    expect(first.idempotencyKey).toBeTruthy()
+    expect(JSON.parse(first.body as string).customer_notes).toBe('Sample part')
+    expect(request.mock.calls[1]).toEqual(request.mock.calls[0])
   })
 })

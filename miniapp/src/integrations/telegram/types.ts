@@ -9,7 +9,7 @@ interface SafeAreaInset {
 
 export type TelegramEvent = 'themeChanged' | 'viewportChanged' | 'safeAreaChanged' | 'contentSafeAreaChanged'
 
-/** Only the presentation API used by M01; this is not a verified identity. */
+/** Unverified WebView data for presentation. */
 export interface TelegramWebApp {
   initData: string
   colorScheme: ColorScheme

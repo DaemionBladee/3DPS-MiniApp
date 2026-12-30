@@ -46,12 +46,27 @@ def configured_role(telegram_id: int, settings: Settings) -> Role:
     return "owner" if telegram_id in settings.owner_ids else "customer"
 
 
+async def increment_rate_counter(
+    database: AsyncSession, key: str, now: datetime, window_seconds: int
+) -> int:
+    """Increment or reset a fixed-window counter atomically across workers."""
+    expired = AuthRateLimit.window_start <= now - timedelta(seconds=window_seconds)
+    statement = insert(AuthRateLimit).values(key_hash=key, window_start=now, attempts=1)
+    upsert = statement.on_conflict_do_update(
+        index_elements=[AuthRateLimit.key_hash],
+        set_={
+            "window_start": case((expired, now), else_=AuthRateLimit.window_start),
+            "attempts": case((expired, 1), else_=AuthRateLimit.attempts + 1),
+        },
+    ).returning(AuthRateLimit.attempts)
+    return (await database.execute(upsert)).scalar_one()
+
+
 async def consume_auth_rate_limit(
     factory: async_sessionmaker[AsyncSession], settings: Settings, peer: str, *, login: bool
 ) -> None:
     """Atomic PostgreSQL counter; rejected proofs count across all app workers."""
     now = datetime.now(UTC)
-    cutoff = now - timedelta(seconds=settings.auth_rate_window_seconds)
     scope = "login" if login else "session"
     key = hmac.new(
         settings.session_secret.get_secret_value().encode("utf-8"),
@@ -70,19 +85,7 @@ async def consume_auth_rate_limit(
             .with_for_update(skip_locked=True)
         )
         await database.execute(delete(AuthRateLimit).where(AuthRateLimit.key_hash.in_(stale)))
-        statement = insert(AuthRateLimit).values(key_hash=key, window_start=now, attempts=1)
-        upsert = statement.on_conflict_do_update(
-            index_elements=[AuthRateLimit.key_hash],
-            set_={
-                "window_start": case(
-                    (AuthRateLimit.window_start <= cutoff, now), else_=AuthRateLimit.window_start
-                ),
-                "attempts": case(
-                    (AuthRateLimit.window_start <= cutoff, 1), else_=AuthRateLimit.attempts + 1
-                ),
-            },
-        ).returning(AuthRateLimit.attempts)
-        attempts = (await database.execute(upsert)).scalar_one()
+        attempts = await increment_rate_counter(database, key, now, settings.auth_rate_window_seconds)
     if attempts > settings.auth_rate_limit * (1 if login else 6):
         raise AuthError(
             429, "rate_limited", "Too many authentication requests. Please try again shortly."

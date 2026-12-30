@@ -11,17 +11,18 @@ class BusinessInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+def validate_text(value: str) -> str:
+    value.encode("utf-8", errors="strict")
+    if "\x00" in value:
+        raise ValueError("Invalid note text")
+    return value
+
+
 class CreateRequest(BusinessInput):
     service_type: ServiceType
     customer_notes: str = Field(default="", max_length=2000)
 
-    @field_validator("customer_notes")
-    @classmethod
-    def safe_notes(cls, value: str) -> str:
-        value.encode("utf-8", errors="strict")
-        if "\x00" in value:
-            raise ValueError("Invalid note text")
-        return value
+    _check_notes = field_validator("customer_notes")(validate_text)
 
 
 class DraftPatch(BusinessInput):
@@ -33,7 +34,7 @@ class DraftPatch(BusinessInput):
     @field_validator("customer_notes", "fulfillment_notes")
     @classmethod
     def safe_notes(cls, value: str | None) -> str | None:
-        return CreateRequest.safe_notes(value) if value is not None else None
+        return validate_text(value) if value is not None else None
 
 
 class RequestTransition(BusinessInput):
@@ -44,7 +45,7 @@ class RequestTransition(BusinessInput):
     @field_validator("reason")
     @classmethod
     def safe_reason(cls, value: str) -> str:
-        value = CreateRequest.safe_notes(value).strip()
+        value = validate_text(value).strip()
         if len(value) < 3:
             raise ValueError("A reason is required")
         return value

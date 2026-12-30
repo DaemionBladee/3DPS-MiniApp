@@ -14,12 +14,25 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
-from app.intake.storage import LocalPrivateStorage
+from app.intake.storage import CHUNK_BYTES, LocalPrivateStorage, read_chunks
 from app.intake.validation import InvalidModel, inspect
 from tests.api_helpers import command, headers
 from tests.model_fixtures import MODEL_XML, RELS, TYPES, three_mf
 from tests.signing import ORIGIN, OWNER_ID
 from tests.test_model_validation import LIMITS
+
+
+async def test_verified_stream_closes_on_completion_or_early_stop():
+    data = b"a" * CHUNK_BYTES + b"end"
+    handle = io.BytesIO(data)
+    assert [part async for part in read_chunks(handle)] == [data[:-3], b"end"]
+    assert handle.closed
+
+    handle = io.BytesIO(data)
+    stream = read_chunks(handle)
+    await anext(stream)
+    await stream.aclose()
+    assert handle.closed
 
 
 async def test_authenticated_surface_and_csrf(client, app):

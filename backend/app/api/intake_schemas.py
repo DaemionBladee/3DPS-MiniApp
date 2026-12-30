@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.api.business_schemas import BusinessInput, CreateRequest, RequestResponse
+from app.api.business_schemas import BusinessInput, RequestResponse, validate_text
 
 MaterialKey = Literal["dev-pla", "dev-petg", "not-sure"]
 ColorKey = Literal["dev-white", "dev-black", "not-sure"]
@@ -48,10 +48,7 @@ class ItemSpecification(BusinessInput):
             raise ValueError("Confirm all three dimensions, or units alone")
         return self
 
-    @field_validator("description", "special_requirements")
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        return CreateRequest.safe_notes(value)
+    _check_text = field_validator("description", "special_requirements")(validate_text)
 
 
 class CreateItem(BusinessInput):

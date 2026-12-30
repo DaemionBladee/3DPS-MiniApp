@@ -4,10 +4,16 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.api.business_schemas import BusinessInput, CreateRequest, RequestResponse
+from app.api.business_schemas import BusinessInput, RequestResponse, validate_text
 from app.api.intake_schemas import FileMetadata, VersionCommand
 
 ApiUUID = Annotated[UUID, Field(strict=False)]
+
+
+def validate_description(value: str) -> str:
+    if len(value.strip()) < 3:
+        raise ValueError("Provide a description")
+    return validate_text(value)
 
 
 class DesignBrief(BusinessInput):
@@ -28,17 +34,14 @@ class DesignBrief(BusinessInput):
             raise ValueError("Use an ISO date")
         return value
 
-    @field_validator(
+    _check_text = field_validator(
         "description",
         "intended_use",
         "dimensions",
         "tolerances",
         "manufacturing_preferences",
         "special_requirements",
-    )
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        return CreateRequest.safe_notes(value)
+    )(validate_text)
 
 
 class BriefCommand(VersionCommand):
@@ -51,10 +54,7 @@ class DesignScope(BusinessInput):
     exclusions: str = Field(default="", max_length=2000)
     includes_digital_delivery: bool
 
-    @field_validator("deliverables", "exclusions")
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        return CreateRequest.safe_notes(value)
+    _check_text = field_validator("deliverables", "exclusions")(validate_text)
 
 
 class ScopeCommand(VersionCommand):
@@ -65,12 +65,7 @@ class ScopeCommand(VersionCommand):
             raise ValueError("Describe the deliverables")
         return value
 
-    @field_validator("reason")
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        if len(value.strip()) < 3:
-            raise ValueError("Provide a description")
-        return CreateRequest.safe_notes(value)
+    _check_description = field_validator("reason")(validate_description)
 
     scope: DesignScope
     reason: str = Field(min_length=3, max_length=500)
@@ -81,12 +76,7 @@ class ScopeAgreement(VersionCommand):
 
 
 class PublishProof(VersionCommand):
-    @field_validator("release_notes")
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        if len(value.strip()) < 3:
-            raise ValueError("Provide a description")
-        return CreateRequest.safe_notes(value)
+    _check_description = field_validator("release_notes")(validate_description)
 
     preview_file_id: ApiUUID
     manufacturing_file_id: ApiUUID | None = None
@@ -101,10 +91,7 @@ class PublishProof(VersionCommand):
 
 
 class ReviewProof(VersionCommand):
-    @field_validator("feedback")
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        return CreateRequest.safe_notes(value)
+    _check_text = field_validator("feedback")(validate_text)
 
     design_version_id: ApiUUID
     decision: Literal["approved", "changes_requested"]

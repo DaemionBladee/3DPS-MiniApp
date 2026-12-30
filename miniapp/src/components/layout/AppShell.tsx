@@ -13,7 +13,8 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { useRef } from 'react'
+import { Suspense, useRef } from 'react'
+import { LoadingState } from '../ui/States'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useTelegram } from '../../integrations/telegram/TelegramProvider'
 import { useAuth } from '../../features/auth/context'
@@ -147,7 +148,9 @@ export function AppShell({ owner }: { owner: boolean }) {
         </p>
       )}
       <main id="main-content" className="wrap" tabIndex={-1}>
-        <Outlet />
+        <Suspense fallback={<LoadingState />}>
+          <Outlet />
+        </Suspense>
       </main>
       <dialog className="sheet" ref={guide} aria-labelledby="guide-title">
         <div className="section-heading">

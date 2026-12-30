@@ -28,7 +28,6 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
     [dirty, setDirty] = useState(false),
     [downloadError, setDownloadError] = useState<string | null>(null)
   const { mutate } = design
-  const markDirty = useCallback((value: boolean) => setDirty(value), [])
   const saveBrief = useCallback((brief: DesignBrief) => mutate('brief', { brief }, false, 'PATCH'), [mutate])
   if (!session)
     return (
@@ -184,7 +183,7 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
             disabled={disabled}
             paused={!!design.error}
             save={saveBrief}
-            dirty={markDirty}
+            dirty={setDirty}
           />
         </Card>
       ) : (

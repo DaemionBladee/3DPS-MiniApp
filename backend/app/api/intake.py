@@ -1,5 +1,3 @@
-import asyncio
-from collections.abc import AsyncIterator
 from typing import Annotated, cast
 from urllib.parse import quote
 from uuid import UUID
@@ -23,7 +21,7 @@ from app.core.errors import AuthError
 from app.database.intake_models import UploadedFile
 from app.intake.catalog import options
 from app.intake.rate_limits import consume_rate
-from app.intake.storage import CHUNK_BYTES, PrivateStorage
+from app.intake.storage import PrivateStorage, read_chunks
 from app.services.design_files import file_access
 from app.services.intake import (
     authorized_request,
@@ -218,15 +216,8 @@ async def download(
             ) from None
         name, size = file.original_name, file.size_bytes
 
-    async def stream() -> AsyncIterator[bytes]:
-        try:
-            while block := await asyncio.to_thread(handle.read, CHUNK_BYTES):
-                yield block
-        finally:
-            await asyncio.to_thread(handle.close)
-
     return StreamingResponse(
-        stream(),
+        read_chunks(handle),
         media_type="application/octet-stream",
         headers={
             "Content-Disposition": f"attachment; filename=model; filename*=UTF-8''{quote(name, safe='')}",

@@ -35,7 +35,7 @@ const appearanceEvents: TelegramEvent[] = [
 
 function getTelegramApp(): TelegramWebApp | undefined {
   const app = window.Telegram?.WebApp
-  // Presence is presentation context only. M02 must verify raw initData server-side.
+  // The server verifies initData before granting access.
   return app && typeof app.initData === 'string' && app.initData.length > 0 ? app : undefined
 }
 

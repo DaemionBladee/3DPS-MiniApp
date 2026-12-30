@@ -6,18 +6,16 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.types import Chat, Message, Update, User
 
-from telegram_bot.__main__ import ProviderLogFilter, launch_keyboard, launch_router
+from telegram_bot.__main__ import ProviderLogFilter, launch_router, launch_target
 from tests.signing import BOT_TOKEN
 
 
-def test_launch_keyboard_contains_only_configured_https_app_link() -> None:
-    markup = launch_keyboard("https://miniapp.example/")
-    button = markup.inline_keyboard[0][0]
+def test_launch_target_contains_only_configured_https_app_link() -> None:
+    button = launch_target("https://miniapp.example/")
     assert button.text == "Open 3DPS"
     assert button.web_app is not None
     assert button.web_app.url == "https://miniapp.example/app"
-    assert button.callback_data is None
-    assert BOT_TOKEN not in markup.model_dump_json()
+    assert BOT_TOKEN not in button.model_dump_json()
 
 
 @pytest.mark.parametrize(
@@ -33,7 +31,7 @@ def test_launch_keyboard_contains_only_configured_https_app_link() -> None:
 )
 def test_launch_rejects_unsafe_or_credential_bearing_origins(origin: str) -> None:
     with pytest.raises(ValueError):
-        launch_keyboard(origin)
+        launch_target(origin)
 
 
 @pytest.mark.asyncio
@@ -54,7 +52,8 @@ async def test_start_launch_button_is_private_chat_only(
     session = AsyncMock()
     bot = Bot(BOT_TOKEN, session=session)
     dispatcher = Dispatcher()
-    dispatcher.include_router(launch_router("https://miniapp.example", settings))
+    target = launch_target("https://miniapp.example")
+    dispatcher.include_router(launch_router(target, settings))
     update = Update(
         update_id=1,
         message=Message(
@@ -70,7 +69,10 @@ async def test_start_launch_button_is_private_chat_only(
     if expected_replies:
         method = session.call_args.args[1]
         assert method.chat_id == 1001
-        assert method.reply_markup.inline_keyboard[0][0].web_app.url == "https://miniapp.example/app"
+        [[button]] = method.reply_markup.inline_keyboard
+        assert button.callback_data is None
+        assert button.text == target.text
+        assert button.web_app.url == target.web_app.url
 
 
 def test_provider_error_log_filter_drops_urls_arguments_and_tracebacks() -> None:

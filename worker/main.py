@@ -291,22 +291,20 @@ def main() -> None:
     except (TimeoutError, subprocess.TimeoutExpired):
         result = {"error": "worker_timeout", "retryable": True}
     except (
-        GeometryError,
-        InvalidModel,
         ValueError,
         KeyError,
         IndexError,
         AssertionError,
-        UnicodeError,
         OverflowError,
         ET.ParseError,
         zipfile.BadZipFile,
     ) as error:
-        code = (
-            str(error)
-            if isinstance(error, GeometryError)
-            else getattr(error, "code", "malformed_geometry")
-        )
+        if isinstance(error, GeometryError):
+            code = str(error)
+        elif isinstance(error, InvalidModel):
+            code = error.code
+        else:
+            code = "malformed_geometry"
         if not re.fullmatch(r"[a-z_]{3,80}", code):
             code = "malformed_geometry"
         result = {"error": code, "retryable": False}

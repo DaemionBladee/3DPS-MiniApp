@@ -1,14 +1,12 @@
 import { useCopy } from '../i18n/language'
 import { LanguagePicker } from '../i18n/LanguageProvider'
 import { DesignPage } from '../features/design/DesignPage'
-import { NewDesignRequest } from '../features/design/NewDesignRequest'
-import { NewPrintRequest } from '../features/printing/NewPrintRequest'
+import { NewRequest } from '../features/requests/NewRequest'
 import { PrintRequestPage } from '../features/printing/PrintRequestPage'
-import { Component, lazy, Suspense, useCallback, useEffect, type PropsWithChildren } from 'react'
+import { Component, lazy, useCallback, useEffect, type PropsWithChildren } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/layout/AppShell'
 import { useAuth } from '../features/auth/context'
-import { LoadingState } from '../components/ui/States'
 import NotFound from '../pages/NotFound'
 import { useTelegram, useTelegramBackButton } from '../integrations/telegram/TelegramProvider'
 import { PresentationGate } from './PresentationGate'
@@ -43,10 +41,6 @@ class AppErrorBoundary extends Component<PropsWithChildren, { failed: boolean }>
   override state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
-  }
-  // Do not log Telegram context, customer content or arbitrary error details.
-  override componentDidCatch() {
-    /* M01 has no telemetry sink. */
   }
   override render() {
     if (this.state.failed) return <AppFailure />
@@ -117,42 +111,12 @@ function RoutePresentation() {
       <Route index element={<Navigate to={home} replace />} />
       <Route path={owner ? 'app/*' : 'owner/*'} element={<Navigate to={home} replace />} />
       <Route element={<AppShell key={home} owner={owner} />}>
-        <Route
-          path={home}
-          element={
-            <Suspense fallback={<LoadingState />}>
-              <Dashboard owner={owner} />
-            </Suspense>
-          }
-        />
+        <Route path={home} element={<Dashboard owner={owner} />} />
         {session && (
           <>
-            <Route
-              path={home + '/notifications'}
-              element={
-                <Suspense fallback={<LoadingState />}>
-                  <Notifications owner={owner} />
-                </Suspense>
-              }
-            />
-            <Route
-              path={home + '/support/:requestId?'}
-              element={
-                <Suspense fallback={<LoadingState />}>
-                  <Support owner={owner} />
-                </Suspense>
-              }
-            />
-            {owner && (
-              <Route
-                path="/owner/reports"
-                element={
-                  <Suspense fallback={<LoadingState />}>
-                    <Reports />
-                  </Suspense>
-                }
-              />
-            )}
+            <Route path={home + '/notifications'} element={<Notifications owner={owner} />} />
+            <Route path={home + '/support/:requestId?'} element={<Support owner={owner} />} />
+            {owner && <Route path="/owner/reports" element={<Reports />} />}
           </>
         )}
         <Route path={home + '/orders/new'} element={<NotFound home={home} />} />
@@ -160,62 +124,25 @@ function RoutePresentation() {
           home + '/orders/:orderId?',
           owner ? '/owner/payments/:orderId?' : '/app/orders/:orderId/payment',
         ].map((path) => (
-          <Route
-            key={path}
-            path={path}
-            element={
-              <Suspense fallback={<LoadingState />}>
-                <Orders owner={owner} />
-              </Suspense>
-            }
-          />
+          <Route key={path} path={path} element={<Orders owner={owner} />} />
         ))}
-        <Route
-          path={home + '/quotations/:requestId?'}
-          element={
-            <Suspense fallback={<LoadingState />}>
-              <Quotations owner={owner} />
-            </Suspense>
-          }
-        />
+        <Route path={home + '/quotations/:requestId?'} element={<Quotations owner={owner} />} />
         {owner ? (
           <>
-            <Route
-              path="owner/work/:orderId?"
-              element={
-                <Suspense fallback={<LoadingState />}>
-                  <Production />
-                </Suspense>
-              }
-            />
+            <Route path="owner/work/:orderId?" element={<Production />} />
             {['owner/printers', 'owner/production', 'owner/jobs/:orderId'].map((path) => (
-              <Route
-                key={path}
-                path={path}
-                element={
-                  <Suspense fallback={<LoadingState />}>
-                    <Schedule />
-                  </Suspense>
-                }
-              />
+              <Route key={path} path={path} element={<Schedule />} />
             ))}
-            <Route
-              path="owner/inventory/:spoolId?"
-              element={
-                <Suspense fallback={<LoadingState />}>
-                  <Inventory />
-                </Suspense>
-              }
-            />
+            <Route path="owner/inventory/:spoolId?" element={<Inventory />} />
             <Route path="owner/designs/:designId" element={<DesignPage owner />} />
             <Route path="owner/design-requests/:requestId" element={<DesignPage owner />} />
             <Route path="owner/requests/:requestId" element={<PrintRequestPage owner />} />
           </>
         ) : (
           <>
-            <Route path="app/requests/new" element={<NewPrintRequest />} />
-            <Route path="app/requests/print" element={<NewPrintRequest />} />
-            <Route path="app/requests/design" element={<NewDesignRequest />} />
+            <Route path="app/requests/new" element={<NewRequest />} />
+            <Route path="app/requests/print" element={<NewRequest />} />
+            <Route path="app/requests/design" element={<NewRequest key="design" design />} />
             <Route path="app/design-projects/:designId" element={<DesignPage />} />
             <Route path="app/design-requests/:requestId" element={<DesignPage />} />
             <Route path="app/requests/:requestId" element={<PrintRequestPage />} />

@@ -8,7 +8,7 @@ import { designKey } from '../requests/project-cache'
 import { DesignPage } from './DesignPage'
 import { ProofViewer } from './ProofViewer'
 import { DesignQueue } from './DesignQueue'
-import { NewDesignRequest } from './NewDesignRequest'
+import { NewRequest } from '../requests/NewRequest'
 import { DESIGN_ID, designData, proofData, SCOPE_ID, VERSION_ID } from './test-fixtures'
 import type { DesignBrief, DesignDetail } from './types'
 import { CUSTOMER_ID } from '../printing/test-fixtures'
@@ -278,7 +278,7 @@ describe('M05 private design workflow', () => {
       }
       return stored
     })
-    mount(false, <NewDesignRequest />)
+    mount(false, <NewRequest design />)
     fireEvent.change(screen.getByLabelText('Design service'), { target: { value: 'design_and_print' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create design draft' }))
     await waitFor(() => expect(request.mock.calls.some(([path]) => path === '/requests')).toBe(true))
