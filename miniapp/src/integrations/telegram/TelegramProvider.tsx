@@ -111,6 +111,9 @@ export function TelegramProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     const root = document.documentElement
+    // Telegram Desktop can open a phone-sized window.
+    const desktop = ['tdesktop', 'macos', 'unigram', 'web', 'weba', 'webk'].includes(app?.platform ?? '')
+    root.toggleAttribute('data-telegram-desktop', desktop)
     const previousTheme = root.dataset.theme
     const previousColorScheme = root.style.colorScheme
     const properties = [
@@ -122,6 +125,7 @@ export function TelegramProvider({ children }: PropsWithChildren) {
     applyAppearance(app, colorScheme)
 
     return () => {
+      root.removeAttribute('data-telegram-desktop')
       if (previousTheme === undefined) delete root.dataset.theme
       else root.dataset.theme = previousTheme
       root.style.colorScheme = previousColorScheme

@@ -1,0 +1,225 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Studio · redesign: Telegram mobile
+ * nav: bottom tabs · signature: print samples in warm side light · states: loading, empty, error, ready
+ * axes: light/roman-serif/warm · posture: restrained · modes: light+dark · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E4 S4 R4 V4 · weakest: R, use native status selection in short panes */
+
+/* Hallmark · finish-review: in-thread · resolved owner copy contrast and grouped list contrast. */
+/* Hallmark · answered F7 · Grouped rows share a surface across tabs so customers recognize the same tap targets. */
+
+/* Match the bottom-navigation breakpoint. Native desktop clients can also be narrow. */
+@media (max-width: 880px) {
+  :root:not([data-telegram-desktop]) {
+    --radius-card: 18px;
+    --radius-input: 10px;
+    --app-bg: oklch(97.5% .005 235);
+    --app-panel: oklch(99.6% .005 235);
+    --app-panel-soft: oklch(95% .006 235);
+    --app-text: oklch(22% .024 255);
+    --app-line: oklch(88% .008 235);
+    --app-accent-soft: oklch(91% .008 235);
+    --btn: oklch(74% .162 47);
+    --btn-hover: oklch(79% .14 52);
+    --selected: oklch(93.5% .045 58);
+    --selected-ink: oklch(40% .112 43);
+    --control-line: oklch(62% .013 250);
+    --shadow: 0 2px 4px oklch(22% .024 255 / .035);
+    --sweep: linear-gradient(145deg, oklch(94% .022 81), oklch(90% .051 62) 53%, oklch(82% .065 48));
+    --proof: url('/studio/grain.svg'), var(--sweep);
+
+    &[data-theme="dark"] {
+      --app-bg: oklch(18% .017 255);
+      --app-panel: oklch(23.5% .019 255);
+      --app-panel-soft: oklch(28% .02 255);
+      --app-text: oklch(95% .007 215);
+      --app-line: oklch(36% .018 255);
+      --app-accent-soft: oklch(32% .02 240);
+      --selected: oklch(34% .053 49);
+      --selected-ink: oklch(84% .11 60);
+      --sweep: linear-gradient(145deg, oklch(27% .035 256), oklch(33% .044 265) 53%, oklch(43% .062 35));
+    }
+
+    /* Controls and the safe-area-aware tab bar */
+    .masthead { border: 0; }
+    .brand { min-height: 44px; }
+    .language-picker { border-radius: 24px; }
+    .top-row .icon-button { border-radius: 50%; }
+    .primary-nav > * { min-height: 52px; }
+    .primary-nav [aria-current] { color: var(--selected-ink); isolation: isolate; }
+    .primary-nav [aria-current]::before {
+      inset: 0 auto auto;
+      z-index: -1;
+      width: 48px;
+      height: 29px;
+      background: var(--selected);
+      border-radius: 16px;
+    }
+    @media (min-width: 371px) {
+      .top-row .language-picker svg:first-child { display: block; }
+      .top-row .language-picker { padding-inline: 8px; }
+      .primary-nav > *, .primary-nav .guide-label:lang(en) { font-size: 11px; }
+    }
+    .button--primary {
+      background-image: linear-gradient(180deg, color-mix(in oklab, var(--on-ink) 16%, transparent), transparent);
+      box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--button-label) 18%, transparent);
+      font-weight: 650;
+    }
+    .button--primary:disabled, .button--primary:active {
+      background-image: none;
+      box-shadow: none;
+    }
+    .button--secondary, .tab-list footer .button {
+      background: var(--app-panel);
+      color: var(--app-text);
+      font-weight: 550;
+      box-shadow: inset 0 0 0 1px var(--app-line);
+    }
+    .button:active:enabled, a.button:active { transform: translateY(1px); }
+    .print-steps .button { box-shadow: none; }
+    .print-steps .button--secondary { background: transparent; color: var(--app-muted); }
+    .app-frame :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"]) {
+      border-color: var(--control-line);
+    }
+    :is(.print-form, .request-workspace, .q-filters, .order-filter) :is(input, textarea, select) {
+      background-color: var(--app-panel);
+    }
+    .sheet { overscroll-behavior: contain; box-shadow: var(--sheet-shadow); }
+    .sheet:not(.workspace-sheet) { scroll-padding-block: 16px; }
+
+    /* Studio and project intake */
+    .catalog { gap: clamp(12px, 4cqh, 36px); }
+    .hero, .owner-intro, .entry-art, .start-page figure { background-size: 160px 160px, cover; }
+    .owner-intro p { color: var(--app-text); }
+    .hero, .owner-intro { margin: 0; border-radius: 22px; }
+    .hero::before, .owner-intro::before, .start-page > .card::before,
+    .sample-proof::before, .sample-proof::after { content: none; }
+    @container pane (height >= 580px) and (width < 760px) {
+      .hero { height: clamp(148px, 41cqh, 324px); padding: clamp(16px, 6cqw, 28px); }
+    }
+    @container pane (height >= 580px) and (width < 480px) {
+      .sample-proof { right: 1%; bottom: 2%; width: min(89%, 48cqh, 71cqh - 184px); }
+    }
+    .start-page > .card { margin: 0; border-radius: var(--radius-card); box-shadow: var(--shadow); }
+    .start-page figure { border-radius: var(--radius-input); }
+    .intake-guide { border: 0; }
+    .intake-guide span { border-radius: 50%; }
+    .intake-guide [aria-current] span { background: var(--app-text); color: var(--app-panel); }
+    @container pane (height >= 640px) {
+      .start-page .print-form { margin-top: 12px; gap: 8px; }
+      .start-page .print-form .button { margin-top: 8px; min-height: 48px; }
+    }
+
+    /* Group destinations into single, full-width tap rows. */
+    .service-grid, .desk-shortcuts, .project-grid, .queue-grid,
+    .tab-list :is(.q-panel, .stock-box, .stock-totals) {
+      color: var(--app-text);
+      background: var(--app-panel);
+      border-radius: var(--radius-card);
+      border: 1px solid var(--app-line);
+      box-shadow: var(--shadow);
+    }
+    .service, .schedule-shortcut, .workspace-tile { border: 0; }
+    .service, .schedule-shortcut, .workspace-tile button[aria-haspopup] {
+      position: relative;
+      padding-inline: 16px;
+    }
+    :is(.service, .schedule-shortcut):first-child, .workspace-tile:first-child button[aria-haspopup] {
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
+    }
+    :is(.service, .schedule-shortcut):last-child, .workspace-tile:last-child button[aria-haspopup] {
+      border-radius: 0 0 var(--radius-card) var(--radius-card);
+    }
+    .service + .service::before, .workspace-tile + .workspace-tile button[aria-haspopup]::before,
+    .schedule-shortcut + .schedule-shortcut::before {
+      content: "";
+      position: absolute;
+      inset: 0 16px auto;
+      height: 1px;
+      background: var(--app-line);
+    }
+    .service img { width: clamp(40px, min(17cqw, 10cqh), 96px); }
+    .service h3 { text-wrap: balance; font: 600 18px/1.35 var(--font-body); letter-spacing: -.01em; }
+    .service h3:lang(my) { font-size: 16px; letter-spacing: normal; line-height: 1.85; }
+    .service > svg, .schedule-shortcut > svg, .workspace-tile button > svg { color: var(--app-muted); }
+    .schedule-shortcut .tile, .workspace-tile .tile {
+      width: 40px;
+      height: 40px;
+      background: var(--app-panel-soft);
+    }
+    .stock-warning { box-shadow: none; }
+    @container pane (height < 580px) or (width < 340px) {
+      .service, .schedule-shortcut, .workspace-tile button[aria-haspopup] { padding-inline: 12px; }
+      .service h3 { font-size: 16px; }
+      .service h3:lang(my) { font-size: 15px; }
+    }
+
+    /* Order, quote and stock lists */
+    .tab-list .q-panel > footer { border-top: 1px solid var(--app-line); }
+    .tab-list .q-panel > footer .button { padding-inline: 12px; min-width: 44px; }
+    .tab-list .q-panel > footer .button:disabled { box-shadow: none; }
+    .tab-list :is(.q-row, .order-row) strong { font-weight: 600; }
+    .tab-list .q-icon { background: var(--app-panel-soft); }
+    .tab-list :is(.q-status, .order-status) { border-radius: 6px; }
+    .tab-list .stock-tools label { border-color: var(--control-line); background: var(--app-panel); }
+    .tab-list .stock-tools button[aria-pressed="true"] { background: var(--selected); color: var(--selected-ink); }
+    @container pane (width < 740px) {
+      .tab-list.quotes > header > p { display: none; }
+      .tab-list .stock-tools { gap: 8px; }
+      .tab-list .stock-tools :is(label, button) { padding-inline: 8px; }
+      .tab-list :is(.q-row, .order-row) { gap: 8px; padding: 12px; }
+    }
+    @container pane (height < 490px) {
+      .tab-list :is(.q-row, .order-row) { gap: 4px 8px; padding: 4px 8px; }
+    }
+
+    /* Keep the native status selector when the keyboard or Telegram reduces the pane. */
+    @container pane (height >= 640px) {
+      .tab-list .q-status-filter { display: none; }
+      .tab-list .q-filters { grid-template-columns: minmax(0, 1fr) auto auto; }
+      .tab-list .q-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 4px;
+        padding: 4px 12px 8px;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 12px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--control-line) transparent;
+        /* Local covers hide the edge shadows when the strip reaches either end. */
+        background:
+          linear-gradient(to right, var(--app-panel) 50%, transparent) left / 32px 100% local,
+          linear-gradient(to left, var(--app-panel) 50%, transparent) right / 32px 100% local,
+          linear-gradient(to right, var(--app-line), transparent) left / 12px 100% scroll,
+          linear-gradient(to left, var(--app-line), transparent) right / 12px 100% scroll;
+        background-repeat: no-repeat;
+      }
+      .tab-list .q-tabs button {
+        display: flex;
+        flex: none;
+        scroll-snap-align: start;
+        white-space: nowrap;
+        padding: 0 12px;
+        gap: 8px;
+        font-size: 14px;
+        min-height: 44px;
+      }
+      .q-tabs button:focus-visible { outline-offset: -2px; }
+      .q-tabs button:active { background: var(--app-accent-soft); }
+      .tab-list .q-tabs button[aria-pressed="true"] {
+        background: var(--selected);
+        color: var(--selected-ink);
+        box-shadow: none;
+      }
+      .tab-list .q-tabs b { background: transparent; padding: 0; font-weight: 600; }
+    }
+    @container pane (height >= 640px) and (width < 740px) {
+      .tab-list .q-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tab-list .q-search { grid-column: 1 / -1; }
+    }
+    @media (hover: hover) {
+      .language-picker:hover, .button--secondary:enabled:hover { background-color: var(--app-panel-soft); }
+      :is(.service, .schedule-shortcut, .workspace-tile button, .q-row, .order-row, .stock-row):hover { box-shadow: none; }
+    }
+  }
+}

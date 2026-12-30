@@ -3,7 +3,7 @@ import { useCopy } from '../../i18n/language'
 import { Status } from './Status'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Box, ChevronRight, PenTool, Search, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
 import { Button } from '../../components/ui/Button'
@@ -53,6 +53,20 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
   const copy = useCopy()
 
   const [status, filter] = useState('')
+  const activeStatus = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const button = activeStatus.current
+    const strip = button?.parentElement
+    if (!button || !strip || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (strip.scrollWidth > strip.clientWidth) {
+        button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    })
+    observer.observe(strip)
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [status, copy])
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
   const [stage, setStage] = useState('')
@@ -176,12 +190,13 @@ function Inbox({ owner, userId }: { owner: boolean; userId: string }) {
           </select>
         </div>
         <div className="q-tabs" role="group" aria-label={copy('Quotation status')}>
-          <button aria-pressed={!status} onClick={() => select('')}>
+          <button ref={!status ? activeStatus : undefined} aria-pressed={!status} onClick={() => select('')}>
             {copy('All')} <b>{data ? total : '–'}</b>
           </button>
           {tabs.map((k) => (
             <button
               key={k}
+              ref={k === status ? activeStatus : undefined}
               aria-pressed={k === status}
               className={counts[k] || status === k ? '' : 'q-quiet'}
               onClick={() => select(k)}

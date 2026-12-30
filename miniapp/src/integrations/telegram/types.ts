@@ -12,6 +12,7 @@ export type TelegramEvent = 'themeChanged' | 'viewportChanged' | 'safeAreaChange
 /** Unverified WebView data for presentation. */
 export interface TelegramWebApp {
   initData: string
+  platform?: string
   colorScheme: ColorScheme
   themeParams?: Record<string, string | undefined>
   safeAreaInset?: SafeAreaInset

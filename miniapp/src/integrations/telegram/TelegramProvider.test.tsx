@@ -52,6 +52,24 @@ afterEach(() => {
 })
 
 describe('Telegram presentation context', () => {
+  it.each(['tdesktop', 'macos', 'webk', 'android', 'ios'])(
+    'keeps the mobile layout separate from desktop clients (%s)',
+    (platform) => {
+      const { app } = makeApp()
+      window.Telegram = { WebApp: { ...app, platform } }
+      const { unmount } = render(
+        <TelegramProvider>
+          <PresentationProbe />
+        </TelegramProvider>,
+      )
+      expect(document.documentElement.hasAttribute('data-telegram-desktop')).toBe(
+        ['tdesktop', 'macos', 'webk'].includes(platform),
+      )
+      unmount()
+      expect(document.documentElement).not.toHaveAttribute('data-telegram-desktop')
+    },
+  )
+
   it('does not enable a browser role implicitly or accept a browser role hint', () => {
     window.history.replaceState(null, '', '/owner?role=owner&mock=true')
     render(

@@ -11,6 +11,7 @@ import { AuthProvider } from './features/auth/AuthProvider'
 import './styles.css'
 import './studio.css'
 import './tabs.css'
+import './mobile.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing application root')
