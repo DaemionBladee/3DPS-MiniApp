@@ -1,3 +1,6 @@
+import { Minus, Plus, UploadCloud } from 'lucide-react'
+import { ChoiceField } from '../../components/ui/ChoiceField'
+import { useTelegramMobile } from '../../integrations/telegram/context'
 import { useCopy } from '../../i18n/language'
 import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/Button'
@@ -22,6 +25,7 @@ export function ItemEditor({
 }) {
   const copy = useCopy()
 
+  const mobile = useTelegramMobile()
   const [spec, setSpec] = useState(item.specification)
   const changed = JSON.stringify(spec) !== JSON.stringify(item.specification)
   const dimensions = [spec.dimension_x_mm, spec.dimension_y_mm, spec.dimension_z_mm]
@@ -46,115 +50,8 @@ export function ItemEditor({
     clearError()
     setSpec((previous) => ({ ...previous, ...value }))
   }
-  const material = catalog.materials.find((option) => option.key === spec.material_key)
-  return (
-    <fieldset disabled={disabled} className="print-form">
-      <legend>{copy('Printing settings')}</legend>
-      <label htmlFor={`description-${item.id}`}>{copy('Item description')}</label>
-      <input
-        id={`description-${item.id}`}
-        maxLength={300}
-        value={spec.description ?? ''}
-        onChange={(event) => change({ description: event.target.value })}
-      />
-      <label htmlFor={`quantity-${item.id}`}>{copy('Quantity')}</label>
-      <input
-        id={`quantity-${item.id}`}
-        type="number"
-        min={1}
-        max={1000}
-        required
-        value={spec.quantity ?? 1}
-        onChange={(event) => change({ quantity: Number(event.target.value) })}
-      />
-      {(!Number.isInteger(spec.quantity) || spec.quantity < 1 || spec.quantity > 1000) && (
-        <p role="alert">{copy('Quantity must be between 1 and 1000.')}</p>
-      )}
-      <h3>{copy('Material and finish')}</h3>
-      <label htmlFor={`material-${item.id}`}>{copy('Material')}</label>
-      <select
-        id={`material-${item.id}`}
-        value={spec.material_key ?? ''}
-        onChange={(event) =>
-          change({
-            material_key: event.target.value
-              ? (event.target.value as NonNullable<ItemSpecification['material_key']>)
-              : null,
-            color_key: null,
-          })
-        }
-      >
-        <option value="">{copy('Choose a material')}</option>
-        {catalog.materials.map((option) => (
-          <option key={option.key} value={option.key}>
-            {copy(option.label)}
-          </option>
-        ))}
-      </select>
-      <label htmlFor={`color-${item.id}`}>{copy('Color')}</label>
-      <select
-        disabled={!material}
-        id={`color-${item.id}`}
-        value={spec.color_key ?? ''}
-        onChange={(event) =>
-          change({
-            color_key: event.target.value
-              ? (event.target.value as NonNullable<ItemSpecification['color_key']>)
-              : null,
-          })
-        }
-      >
-        <option value="">{material ? copy('Choose a color') : copy('Choose a material first')}</option>
-        {catalog.colors
-          .filter((option) => material?.color_keys.includes(option.key))
-          .map((option) => (
-            <option key={option.key} value={option.key}>
-              {copy(option.label)}
-            </option>
-          ))}
-      </select>
-      <label htmlFor={`quality-${item.id}`}>{copy('Quality')}</label>
-      <select
-        id={`quality-${item.id}`}
-        value={spec.quality_key ?? ''}
-        onChange={(event) =>
-          change({
-            quality_key: event.target.value
-              ? (event.target.value as NonNullable<ItemSpecification['quality_key']>)
-              : null,
-          })
-        }
-      >
-        <option value="">{copy('Choose print quality')}</option>
-        {catalog.qualities.map((option) => (
-          <option key={option.key} value={option.key}>
-            {copy(option.label)}
-          </option>
-        ))}
-      </select>
-      <h3>{copy('Size and scale')}</h3>
-      <label htmlFor={`units-${item.id}`}>{copy('Model units')}</label>
-      <select
-        id={`units-${item.id}`}
-        value={spec.unit_key ?? 'mm'}
-        onChange={(event) =>
-          change({ unit_key: event.target.value as ItemSpecification['unit_key'], unit_confirmed: false })
-        }
-      >
-        {catalog.units.map((option) => (
-          <option key={option.key} value={option.key}>
-            {copy(option.label)}
-          </option>
-        ))}
-      </select>
-      <label className="print-checkbox">
-        <input
-          type="checkbox"
-          checked={spec.unit_confirmed ?? false}
-          onChange={(event) => change({ unit_confirmed: event.target.checked })}
-        />
-        {copy('I confirm these are the model’s intended units')}
-      </label>
+  const dimensionsForm = (
+    <>
       <p>
         {copy(
           'Optional target dimensions in millimeters. Complete all three to check the calculated model scale.',
@@ -182,6 +79,120 @@ export function ItemEditor({
       ))}
       {!dimensionsValid && (
         <p role="alert">{copy('Enter three positive target dimensions, or leave all three blank.')}</p>
+      )}
+    </>
+  )
+  const quantityField = (
+    <input
+      id={`quantity-${item.id}`}
+      type="number"
+      inputMode={mobile ? 'numeric' : undefined}
+      min={1}
+      max={1000}
+      required
+      value={spec.quantity ?? 1}
+      onChange={(event) => change({ quantity: Number(event.target.value) })}
+    />
+  )
+  const material = catalog.materials.find((option) => option.key === spec.material_key)
+  return (
+    <fieldset disabled={disabled} className="print-form">
+      <legend>{copy('Printing settings')}</legend>
+      <label htmlFor={`description-${item.id}`}>{copy('Item description')}</label>
+      <input
+        id={`description-${item.id}`}
+        maxLength={300}
+        value={spec.description ?? ''}
+        onChange={(event) => change({ description: event.target.value })}
+      />
+      <label htmlFor={`quantity-${item.id}`}>{copy('Quantity')}</label>
+      {mobile ? (
+        <div className="quantity-stepper">
+          <button
+            type="button"
+            aria-label={copy('Decrease quantity')}
+            disabled={spec.quantity <= 1}
+            onClick={() => change({ quantity: spec.quantity - 1 })}
+          >
+            <Minus size={18} />
+          </button>
+          {quantityField}
+          <button
+            type="button"
+            aria-label={copy('Increase quantity')}
+            disabled={spec.quantity >= 1000}
+            onClick={() => change({ quantity: spec.quantity + 1 })}
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+      ) : (
+        quantityField
+      )}
+      {(!Number.isInteger(spec.quantity) || spec.quantity < 1 || spec.quantity > 1000) && (
+        <p role="alert">{copy('Quantity must be between 1 and 1000.')}</p>
+      )}
+      <h3>{copy('Material and finish')}</h3>
+      <ChoiceField
+        id={`material-${item.id}`}
+        label="Material"
+        disabled={disabled}
+        value={spec.material_key ?? ''}
+        options={catalog.materials}
+        placeholder="Choose a material"
+        onChoose={(key) =>
+          change({
+            material_key: key ? (key as NonNullable<ItemSpecification['material_key']>) : null,
+            color_key: null,
+          })
+        }
+      />
+      <ChoiceField
+        id={`color-${item.id}`}
+        label="Color"
+        disabled={disabled || !material}
+        value={spec.color_key ?? ''}
+        options={catalog.colors.filter((option) => material?.color_keys.includes(option.key))}
+        placeholder={material ? 'Choose a color' : 'Choose a material first'}
+        onChoose={(key) =>
+          change({ color_key: key ? (key as NonNullable<ItemSpecification['color_key']>) : null })
+        }
+      />
+      <ChoiceField
+        id={`quality-${item.id}`}
+        label="Quality"
+        disabled={disabled}
+        value={spec.quality_key ?? ''}
+        options={catalog.qualities}
+        placeholder="Choose print quality"
+        onChoose={(key) =>
+          change({ quality_key: key ? (key as NonNullable<ItemSpecification['quality_key']>) : null })
+        }
+      />
+      <h3>{copy('Size and scale')}</h3>
+      <ChoiceField
+        id={`units-${item.id}`}
+        label="Model units"
+        disabled={disabled}
+        value={spec.unit_key ?? 'mm'}
+        options={catalog.units}
+        onChoose={(key) => change({ unit_key: key as ItemSpecification['unit_key'], unit_confirmed: false })}
+      />
+      <label className="print-checkbox">
+        <input
+          type="checkbox"
+          checked={spec.unit_confirmed ?? false}
+          onChange={(event) => change({ unit_confirmed: event.target.checked })}
+        />
+        {copy('I confirm these are the model’s intended units')}
+      </label>
+      {mobile ? (
+        <details className="target-dimensions" open={dimensions.some((v) => v != null) || !dimensionsValid}>
+          <summary>{copy('Target size (optional)')}</summary>
+          {dimensionsForm}
+        </details>
+      ) : (
+        dimensionsForm
       )}
       <h3>{copy('Timing and requirements')}</h3>
       <label htmlFor={`deadline-${item.id}`}>{copy('Required by (optional)')}</label>
@@ -280,15 +291,17 @@ export function PreferencesEditor({
         value={values.notes}
         onChange={(event) => change({ notes: event.target.value })}
       />
-      <label htmlFor="print-fulfillment">{copy('Preferred handoff')}</label>
-      <select
+      <ChoiceField
         id="print-fulfillment"
+        label="Preferred handoff"
+        disabled={disabled}
         value={values.method}
-        onChange={(event) => change({ method: event.target.value as typeof method })}
-      >
-        <option value="pickup">{copy('Pickup preference')}</option>
-        <option value="delivery">{copy('Delivery preference')}</option>
-      </select>
+        options={[
+          { key: 'pickup', label: 'Pickup preference' },
+          { key: 'delivery', label: 'Delivery preference' },
+        ]}
+        onChoose={(key) => change({ method: key as typeof method })}
+      />
       <label htmlFor="print-fulfillment-notes">{copy('Fulfillment notes (optional)')}</label>
       <textarea
         id="print-fulfillment-notes"
@@ -316,8 +329,10 @@ export function FilePicker({
 }) {
   const copy = useCopy()
 
+  const mobile = useTelegramMobile()
   return (
     <label className="print-file-picker">
+      {mobile && <UploadCloud size={22} aria-hidden />}
       {copy(label)}
       <input
         type="file"

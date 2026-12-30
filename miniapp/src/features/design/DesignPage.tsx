@@ -1,3 +1,5 @@
+import { IntakeActions } from '../../components/ui/IntakeActions'
+import { useTelegramMobile } from '../../integrations/telegram/context'
 import { useCopy } from '../../i18n/language'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -22,6 +24,7 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
   const copy = useCopy()
 
   const { designId, requestId } = useParams()
+  const mobile = useTelegramMobile()
   const { session } = useAuth()
   const design = useDesign(designId, requestId)
   const [step, setStep] = useState(0),
@@ -95,7 +98,8 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
 
   function goToStep(index: number) {
     setStep(index)
-    document.querySelector('.print-steps')?.scrollIntoView?.()
+    if (mobile) document.getElementById('main-content')?.scrollTo({ top: 0 })
+    else document.querySelector('.print-steps')?.scrollIntoView?.()
   }
   return (
     <div className="dashboard printing-page design-page">
@@ -169,7 +173,13 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
               aria-current={step === index ? 'step' : undefined}
               onClick={() => goToStep(index)}
             >
-              {index + 1}. {copy(label)}
+              {mobile ? (
+                copy(label)
+              ) : (
+                <>
+                  {index + 1}. {copy(label)}
+                </>
+              )}
             </Button>
           ))}
         </nav>
@@ -306,7 +316,7 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
         </div>
       )}
       {editable && (
-        <div className="print-bottom-bar">
+        <IntakeActions>
           <p role="status">
             {design.busy
               ? copy('Saving securely…')
@@ -316,14 +326,14 @@ function DesignWorkspace({ owner }: { owner: boolean }) {
           </p>
           {step < 2 ? (
             <Button disabled={disabled || dirty} onClick={() => goToStep(step + 1)}>
-              {copy('Continue design intake')}
+              {copy(mobile ? (step === 0 ? 'References' : 'Review') : 'Continue design intake')}
             </Button>
           ) : (
             <Button disabled={disabled || dirty || missing.length > 0} onClick={() => run('submit')}>
               {copy('Submit design brief')}
             </Button>
           )}
-        </div>
+        </IntakeActions>
       )}
       {!editable && (
         <DesignReview

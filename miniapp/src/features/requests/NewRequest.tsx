@@ -1,3 +1,5 @@
+import { ChoiceField } from '../../components/ui/ChoiceField'
+import { useTelegramMobile } from '../../integrations/telegram/context'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -17,6 +19,7 @@ type Draft = components['schemas']['ProjectRequestResponse']
 
 export function NewRequest({ design = false }: { design?: boolean }) {
   const copy = useCopy()
+  const mobile = useTelegramMobile()
   const { session } = useAuth()
   const navigate = useNavigate()
   const cache = useQueryClient()
@@ -72,14 +75,34 @@ export function NewRequest({ design = false }: { design?: boolean }) {
           <img src={`/studio/${image}.webp`} alt="" width={420} height={420} />
           <figcaption>{copy(label)}</figcaption>
         </figure>
-        <h1>{copy(design ? 'Start a design request' : 'Start a printing request')}</h1>
-        <p>
+        <h1>
           {copy(
-            design
-              ? 'Start with a short brief. You can add sketches and reference photos after saving your draft.'
-              : 'Save a private draft first. Next, upload your STL, 3MF or OBJ files and choose print settings.',
+            mobile
+              ? design
+                ? 'Design request'
+                : 'Print request'
+              : design
+                ? 'Start a design request'
+                : 'Start a printing request',
           )}
-        </p>
+        </h1>
+        {mobile ? (
+          <p>
+            {copy(
+              design
+                ? 'Save a draft to add your brief and reference images.'
+                : 'Save a draft, then upload STL, 3MF or OBJ files.',
+            )}
+          </p>
+        ) : (
+          <p>
+            {copy(
+              design
+                ? 'Start with a short brief. You can add sketches and reference photos after saving your draft.'
+                : 'Save a private draft first. Next, upload your STL, 3MF or OBJ files and choose print settings.',
+            )}
+          </p>
+        )}
         <IntakeGuide design={design} />
         <form
           className="print-form"
@@ -90,16 +113,20 @@ export function NewRequest({ design = false }: { design?: boolean }) {
         >
           {design ? (
             <>
-              <label htmlFor="design-service">{copy('Design service')}</label>
-              <select
+              <ChoiceField
                 id="design-service"
+                label="Design service"
                 value={kind}
                 disabled={locked}
-                onChange={(event) => setCombined(event.target.value === 'design_and_print')}
-              >
-                <option value="custom_design">{copy('Custom design — digital files')}</option>
-                <option value="design_and_print">{copy('Design + printing — separate stages')}</option>
-              </select>
+                options={[
+                  { key: 'custom_design', label: mobile ? 'Custom design' : 'Custom design — digital files' },
+                  {
+                    key: 'design_and_print',
+                    label: mobile ? 'Design and Print' : 'Design + printing — separate stages',
+                  },
+                ]}
+                onChoose={(key) => setCombined(key === 'design_and_print')}
+              />
               <p>
                 {combined
                   ? copy('Approve the design first, then review a separate printing request.')
@@ -108,10 +135,16 @@ export function NewRequest({ design = false }: { design?: boolean }) {
             </>
           ) : (
             <>
-              <label htmlFor="print-start-notes">{copy('Project notes (optional)')}</label>
+              <label htmlFor="print-start-notes">
+                {copy(mobile ? 'Notes (optional)' : 'Project notes (optional)')}
+              </label>
               <textarea
                 id="print-start-notes"
-                placeholder={copy('What are you making? Include any special requirements.')}
+                placeholder={copy(
+                  mobile
+                    ? 'What would you like to print?'
+                    : 'What are you making? Include any special requirements.',
+                )}
                 maxLength={2000}
                 value={notes}
                 disabled={locked}
@@ -121,7 +154,14 @@ export function NewRequest({ design = false }: { design?: boolean }) {
           )}
           {!session && <p className="info">{copy('Sign in through Telegram to save your draft.')}</p>}
           <Button type="submit" disabled={!session || create.isPending}>
-            {copy(submitLabel)} <ArrowRight size={18} />
+            {copy(
+              mobile && !locked
+                ? design
+                  ? 'Save draft and add details'
+                  : 'Save draft and add files'
+                : submitLabel,
+            )}{' '}
+            <ArrowRight size={18} />
           </Button>
         </form>
         {create.isError && (

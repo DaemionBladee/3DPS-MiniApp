@@ -1,3 +1,5 @@
+import { IntakeActions } from '../../components/ui/IntakeActions'
+import { useTelegramMobile } from '../../integrations/telegram/context'
 import { useCopy } from '../../i18n/language'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -33,6 +35,7 @@ export function PrintRequestPage({ owner = false }: { owner?: boolean }) {
 function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolean }) {
   const copy = useCopy()
 
+  const mobile = useTelegramMobile()
   const { session } = useAuth()
   const intake = usePrintIntake(requestId)
   const [step, setStep] = useState(0)
@@ -82,9 +85,16 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
         setDownloadError('The private model could not be downloaded. Check your session and try again.'),
       )
   }
+  const fileLimits = (
+    <p>
+      {copy('STL, Core 3MF and OBJ · up to')} {Math.floor(catalog.max_file_bytes / 1024 / 1024)}{' '}
+      {copy('MiB each ·')} {catalog.max_request_files} {copy('models per request.')}
+    </p>
+  )
   function goToStep(index: number) {
     setStep(index)
-    document.querySelector('.print-steps')?.scrollIntoView?.()
+    if (mobile) document.getElementById('main-content')?.scrollTo({ top: 0 })
+    else document.querySelector('.print-steps')?.scrollIntoView?.()
   }
   return (
     <div className="dashboard printing-page">
@@ -131,19 +141,22 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
               disabled={intake.busy || hasDirty || intake.locked}
               onClick={() => goToStep(index)}
             >
-              {index + 1}. {copy(name)}
+              {mobile ? (
+                copy(['Files', 'Settings', 'Handoff', 'Review'][index] ?? name)
+              ) : (
+                <>
+                  {index + 1}. {copy(name)}
+                </>
+              )}
             </Button>
           ))}
         </nav>
       )}
       {editable && step === 0 && (
         <Card className="print-notice">
-          <details open>
+          <details open={!mobile}>
             <summary>{copy('File requirements')}</summary>
-            <p>
-              {copy('STL, Core 3MF and OBJ · up to')} {Math.floor(catalog.max_file_bytes / 1024 / 1024)}{' '}
-              {copy('MiB each ·')} {catalog.max_request_files} {copy('models per request.')}
-            </p>
+            {!mobile && fileLimits}
             <p>
               {copy(
                 'OBJ material/texture references and unsupported 3MF extensions must be removed before upload.',
@@ -183,8 +196,12 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
       {downloadError && <p role="alert">{copy(downloadError)}</p>}
       {editable && step === 0 && (
         <Card>
-          <h2>{copy('1. Model upload')}</h2>
-          <p>{copy('Choose one model for each print item. Uploads remain private.')}</p>
+          {!mobile && <h2>{copy('1. Model upload')}</h2>}
+          {mobile ? (
+            fileLimits
+          ) : (
+            <p>{copy('Choose one model for each print item. Uploads remain private.')}</p>
+          )}
           <FilePicker
             disabled={disabled || hasDirty || data.items.length >= catalog.max_request_files}
             onFiles={(files) => {
@@ -307,7 +324,7 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
       )}
       {editable && step === 2 && (
         <Card>
-          <h2>{copy('3. Fulfillment preferences')}</h2>
+          {!mobile && <h2>{copy('3. Fulfillment preferences')}</h2>}
           <PreferencesEditor
             key={intake.resetEpoch}
             notes={data.request.customer_notes}
@@ -323,7 +340,7 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
       )}
       {(!editable || step === 3) && <SavedSummary data={data} complete={complete} />}
       {editable && (
-        <div className="print-bottom-bar">
+        <IntakeActions>
           <p role="status">
             {intake.error
               ? copy('Check the save error above')
@@ -331,14 +348,14 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
                 ? copy('Saving securely…')
                 : hasDirty
                   ? copy('Waiting for draft autosave…')
-                  : copy('All displayed changes saved')}
+                  : copy(mobile ? 'Draft saved' : 'All displayed changes saved')}
           </p>
           {step < 3 ? (
             <Button
               disabled={disabled || hasDirty || (step < 2 && !data.items.length)}
               onClick={() => goToStep(step + 1)}
             >
-              {copy('Continue')}
+              {copy(mobile ? (['Print settings', 'Handoff', 'Review'][step] ?? 'Continue') : 'Continue')}
             </Button>
           ) : (
             <Button
@@ -350,7 +367,7 @@ function PrintWorkspace({ requestId, owner }: { requestId: string; owner: boolea
               {copy('Submit printing request')}
             </Button>
           )}
-        </div>
+        </IntakeActions>
       )}
     </div>
   )

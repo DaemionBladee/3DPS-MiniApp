@@ -499,6 +499,23 @@ export const burmese: Readonly<Record<string, string>> = {
   'Start a printing request': 'ပုံနှိပ်ရန် အပ်မည်',
   'Save a private draft first. Next, upload your STL, 3MF or OBJ files and choose print settings.':
     'သီးသန့်မူကြမ်းကို အရင်သိမ်းပါ။ ပြီးလျှင် STL၊ 3MF သို့မဟုတ် OBJ ဖိုင်တင်ပြီး ပုံနှိပ်ပုံ ရွေးပါ။',
+  'Save a draft to add your brief and reference images.':
+    'မူကြမ်းသိမ်းပြီးရင် ဒီဇိုင်းအကြောင်းနဲ့ နမူနာပုံတွေ ထည့်နိုင်ပါတယ်။',
+  'Save a draft, then upload STL, 3MF or OBJ files.':
+    'မူကြမ်းသိမ်းပြီးရင် STL၊ 3MF ဒါမှမဟုတ် OBJ ဖိုင်တွေ တင်နိုင်ပါတယ်။',
+  'Save draft and add details': 'မူကြမ်းသိမ်းပြီး အသေးစိတ်ဖြည့်မည်',
+  'Save draft and add files': 'မူကြမ်းသိမ်းပြီး ဖိုင်တင်မည်',
+  'Notes (optional)': 'မှတ်ချက် (မဖြည့်လည်းရပါသည်)',
+  'What would you like to print?': 'ဘာကို ပုံနှိပ်ချင်ပါသလဲ။',
+  Files: 'ဖိုင်များ',
+  Handoff: 'လက်ခံပုံ',
+  'Print settings': 'ပုံနှိပ်ပုံ ရွေးမည်',
+  'Design request': 'ဒီဇိုင်း အပ်မည်',
+  'Print request': '3D ပုံနှိပ်မည်',
+  'Clear selection': 'ရွေးထားတာကို ဖယ်မည်',
+  'Decrease quantity': 'အရေအတွက် လျှော့မည်',
+  'Increase quantity': 'အရေအတွက် တိုးမည်',
+  'Target size (optional)': 'လိုချင်တဲ့ အရွယ်အစား (မဖြည့်လည်းရပါသည်)',
   'Project notes (optional)': 'ပရောဂျက် မှတ်ချက် (မဖြည့်လည်း ရသည်)',
   'What are you making? Include any special requirements.': 'ဘာပြုလုပ်ချင်ပါသလဲ။ အထူးလိုအပ်ချက်များ ရေးပါ။',
   'Creating draft…': 'မူကြမ်း ဖန်တီးနေသည်…',

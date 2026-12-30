@@ -13,7 +13,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { Suspense, useRef } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { LoadingState } from '../ui/States'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useTelegram } from '../../integrations/telegram/TelegramProvider'
@@ -27,6 +27,19 @@ export function AppShell({ owner }: { owner: boolean }) {
   const location = useLocation()
   const home = owner ? '/owner' : '/app'
   const guide = useRef<HTMLDialogElement>(null)
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null)
+  const pane = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!telegram.mobile || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const entrance = pane.current?.animate?.(
+      [
+        { opacity: 0.6, transform: 'translateY(5px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 190, easing: 'cubic-bezier(.16, 1, .3, 1)' },
+    )
+    return () => entrance?.cancel()
+  }, [telegram.mobile, location.pathname, location.hash])
   const projects = location.pathname === home && location.hash === '#projects'
   return (
     <div className="app-frame">
@@ -147,11 +160,12 @@ export function AppShell({ owner }: { owner: boolean }) {
           {copy(auth.error)}
         </p>
       )}
-      <main id="main-content" className="wrap" tabIndex={-1}>
+      <main ref={pane} id="main-content" className="wrap" tabIndex={-1}>
         <Suspense fallback={<LoadingState />}>
-          <Outlet />
+          <Outlet context={telegram.mobile ? actionSlot : null} />
         </Suspense>
       </main>
+      {telegram.mobile && <div ref={setActionSlot} className="wrap intake-actions" />}
       <dialog className="sheet" ref={guide} aria-labelledby="guide-title">
         <div className="section-heading">
           <h2 id="guide-title">{copy('How it works')}</h2>

@@ -67,7 +67,7 @@ function RoutePresentation() {
   const location = useLocation()
   const navigate = useNavigate()
   const { session } = useAuth()
-  const { source } = useTelegram()
+  const { source, mobile } = useTelegram()
   // Only the disconnected development preview chooses a layout by path.
   const previewOwner =
     import.meta.env.DEV &&
@@ -79,6 +79,12 @@ function RoutePresentation() {
   const goBack = useCallback(() => {
     const sheet = document.querySelector<HTMLDialogElement>('dialog[open]')
     if (sheet) return sheet.close()
+    if (mobile) {
+      const step = document.querySelector<HTMLButtonElement>('.print-steps [aria-current="step"]')
+      if (step?.disabled) return
+      const previous = step?.previousElementSibling
+      if (previous instanceof HTMLButtonElement) return previous.click()
+    }
     if (location.pathname.startsWith('/owner/work/')) return void navigate('/owner/work')
     if (location.pathname.startsWith('/owner/jobs/')) return void navigate('/owner/production')
     const section = location.pathname.split('/')[2]
@@ -89,7 +95,7 @@ function RoutePresentation() {
         ? home + '/' + section
         : home,
     )
-  }, [navigate, home, location.pathname])
+  }, [navigate, home, location.pathname, mobile])
   useTelegramBackButton(!!location.hash || location.pathname !== home, goBack)
   const copy = useCopy()
   useEffect(() => {

@@ -1,22 +1,9 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type PropsWithChildren,
-} from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react'
+import { useMobilePresentation } from './mobile'
 import type { ColorScheme, TelegramEvent, TelegramWebApp } from './types'
 
-interface TelegramContextValue {
-  source: 'browser' | 'telegram' | 'mock'
-  colorScheme: ColorScheme
-  isInitializing: boolean
-  toggleMockTheme: () => void
-}
+import { TelegramContext, type TelegramContextValue } from './context'
 
-const TelegramContext = createContext<TelegramContextValue | null>(null)
 const colorKeys = [
   'bg_color',
   'text_color',
@@ -73,6 +60,7 @@ function applyAppearance(app: TelegramWebApp | undefined, scheme: ColorScheme): 
 
 export function TelegramProvider({ children }: PropsWithChildren) {
   const [app] = useState(getTelegramApp)
+  const mobile = useMobilePresentation(app)
   const [preview, setPreview] = useState(false)
   const [colorScheme, setColorScheme] = useState<ColorScheme>(() =>
     app?.colorScheme === 'dark' ? 'dark' : app ? 'light' : systemColorScheme(),
@@ -166,8 +154,8 @@ export function TelegramProvider({ children }: PropsWithChildren) {
   }, [source])
 
   const value = useMemo<TelegramContextValue>(
-    () => ({ source, colorScheme, isInitializing, toggleMockTheme }),
-    [source, colorScheme, isInitializing, toggleMockTheme],
+    () => ({ source, mobile, colorScheme, isInitializing, toggleMockTheme }),
+    [source, mobile, colorScheme, isInitializing, toggleMockTheme],
   )
   return <TelegramContext.Provider value={value}>{children}</TelegramContext.Provider>
 }

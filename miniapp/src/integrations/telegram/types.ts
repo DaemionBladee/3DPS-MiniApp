@@ -13,6 +13,7 @@ export type TelegramEvent = 'themeChanged' | 'viewportChanged' | 'safeAreaChange
 export interface TelegramWebApp {
   initData: string
   platform?: string
+  HapticFeedback?: { selectionChanged(): void }
   colorScheme: ColorScheme
   themeParams?: Record<string, string | undefined>
   safeAreaInset?: SafeAreaInset

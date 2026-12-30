@@ -1,3 +1,4 @@
+import { useTelegramMobile } from '../../integrations/telegram/context'
 import { useCopy } from '../../i18n/language'
 import { AlertCircle, Inbox, LoaderCircle, type LucideIcon } from 'lucide-react'
 import { Button } from './Button'
@@ -25,6 +26,15 @@ export function EmptyState({ title, description, icon: Icon = Inbox }: EmptyStat
 export function LoadingState({ label = 'Loading your workspace…' }: { label?: string }) {
   const copy = useCopy()
 
+  const mobile = useTelegramMobile()
+  if (mobile)
+    return (
+      <div className="mobile-loading" role="status">
+        <span className="sr-only">{copy(label)}</span>
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+      </div>
+    )
   return (
     <div className="feedback-state" role="status">
       <LoaderCircle className="loading-spinner" aria-hidden="true" size={24} />

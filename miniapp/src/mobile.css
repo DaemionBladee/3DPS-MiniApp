@@ -223,3 +223,192 @@
     }
   }
 }
+
+/* Native Telegram phones only. The provider tracks platform and viewport changes. */
+:root[data-telegram-mobile] {
+  .app-frame { height: min(100dvh, var(--tg-viewport-stable-height, 100dvh), var(--keyboard-height, 100dvh)); }
+  &[data-keyboard] .primary-nav { display: none; }
+  &[data-keyboard] .app-frame { padding-bottom: 0; }
+  &[data-keyboard] .masthead { display: none; }
+  &[data-keyboard] .app-frame { padding-top: var(--safe-top); }
+  .intake-actions { flex: none; }
+  .intake-actions:empty { display: none; }
+  #main-content:has(+ .intake-actions:not(:empty)) { padding-block: 4px 12px; }
+  .printing-page:has(.print-steps) .welcome-row p { display: none; }
+  .printing-page:has(.print-steps) .welcome-row h1 { font-size: 22px; }
+  .printing-page:has(.print-steps) .welcome-row h1:lang(my) { font-size: 18px; }
+  .printing-page:has(.print-steps) { gap: 12px; }
+  .printing-page .print-notice { background: transparent; border: none; padding: 0 4px; box-shadow: none; }
+  .print-notice summary { min-height: 44px; }
+  .printing-page .print-item .section-heading h2 { font: 600 16px/1.5 var(--font-body); }
+  .printing-page .print-file-picker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px 8px;
+    font-size: 15px;
+    border-color: var(--control-line);
+    background: var(--app-panel-soft);
+  }
+  .print-file-picker:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .print-file-picker:has(:disabled) { opacity: .55; }
+  .print-file-picker input { position: absolute; inset: 0; opacity: 0; height: 100%; min-width: 100%; }
+
+  :is(input, textarea, select, summary, .choice-trigger) { scroll-margin-block: 12px; }
+  :is(input, textarea)::placeholder { color: var(--app-muted); opacity: 1; }
+  :is(.choice-trigger, .choice-list button, .quantity-stepper button, .primary-nav > *, .icon-button):enabled:active,
+  .primary-nav a:active { background-color: var(--app-accent-soft); }
+  .button--primary:enabled:active { background-color: var(--btn-hover); }
+  .button--primary { min-height: 48px; }
+  .primary-nav :focus-visible, .choice-list :focus-visible { outline-offset: -3px; }
+  .printing-page .welcome-row .eyebrow { display: none; }
+  .printing-page .welcome-row h1 { font-size: 26px; text-wrap: balance; }
+  .printing-page .welcome-row h1:lang(my) { font-size: 20px; }
+  .printing-page .page-description { font-size: 14px; margin-top: 4px; }
+  .printing-page .card { border-radius: var(--radius-card); }
+  .printing-page .print-back { padding-block: 8px; min-height: 44px; }
+  .start-page .card h1 { font-size: 28px; line-height: 1.13; }
+  .start-page .card h1:lang(my) { font-size: 21px; line-height: 1.65; }
+  .start-page .card > p { font-size: 14px; }
+  .start-page figure { width: 24%; background: none; padding: 0; }
+  .start-page figure img { width: 100%; max-width: 76px; }
+  .start-page figcaption { display: none; }
+  .start-page .card { padding: 20px; }
+  .start-page .intake-guide { margin-top: 16px; padding-block: 0; }
+  .start-page .intake-guide::before { top: 15px; }
+  .start-page .print-form { margin-top: 20px; padding-top: 0; gap: 8px; }
+  .start-page .print-form .button { margin-top: 12px; }
+  .start-page .print-form p { margin: 0; color: var(--app-muted); }
+  .start-page textarea { min-height: 96px; }
+  .printing-page .print-steps {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scroll-padding-inline: 4px;
+    background: var(--app-panel);
+    border-radius: var(--radius-card);
+  }
+  .printing-page .print-steps .button {
+    white-space: normal;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 0;
+    min-height: 44px;
+    outline-offset: -2px;
+    font-size: 13px;
+  }
+  .print-steps [aria-current] { background: var(--selected); color: var(--selected-ink); }
+  .printing-page .print-form h3 { font: 600 16px/1.7 var(--font-body); letter-spacing: normal; padding-top: 16px; }
+  .printing-page .print-form legend { font-size: 16px; font-weight: 600; }
+  .printing-page .print-item .section-heading h2 { margin: 0; }
+  .intake-actions .print-bottom-bar { position: static; padding: 8px 0 12px; gap: 8px; background: var(--app-bg); border: 0; box-shadow: none; }
+  .print-bottom-bar p { flex: 1 1 96px; font-size: 13px; }
+  .print-bottom-bar .button { min-width: 36%; }
+  .print-form .quantity-stepper {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 52px 1fr 52px;
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius-input);
+    background: var(--app-panel);
+  }
+  .quantity-stepper button { display: grid; place-items: center; min-height: 48px; border-radius: var(--radius-input); }
+  .print-form .quantity-stepper input {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    border: 0;
+    border-inline: 1px solid var(--app-line);
+    border-radius: 0;
+    padding: 4px;
+    appearance: textfield;
+  }
+  .quantity-stepper input::-webkit-inner-spin-button { appearance: none; }
+  .target-dimensions summary { font-size: 14px; font-weight: 550; padding-block: 12px; min-height: 48px; }
+  .target-dimensions label { display: block; margin-bottom: 4px; }
+  .choice-trigger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    text-align: start;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 12px;
+    min-height: 52px;
+    border: 1px solid var(--app-line);
+    background: var(--app-panel);
+    border-radius: var(--radius-input);
+    width: 100%;
+  }
+  .choice-trigger > span { font-size: 13px; color: var(--app-muted); }
+  .choice-trigger strong { grid-column: 1; display: flex; gap: 8px; font-size: 16px; font-weight: 600; align-items: center; }
+  .choice-trigger > svg { grid-area: 1 / 2 / span 2; color: var(--app-muted); }
+  .choice-trigger:disabled { opacity: 1; color: var(--app-muted); background: var(--app-panel-soft); }
+  .choice-trigger strong :is(img,svg,.filament-swatch) { flex: none; width: 24px; height: 24px; margin: 0; }
+  .choice-sheet {
+    width: min(100%, 540px);
+    max-width: 100%;
+    max-height: min(78dvh, var(--tg-viewport-stable-height, 100dvh) - var(--safe-top) - 16px);
+    padding: 0 max(16px, var(--safe-side)) calc(20px + var(--safe-bottom));
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+    overflow-y: auto;
+    scroll-padding-block: 76px 16px;
+  }
+  .choice-sheet header {
+    position: sticky;
+    top: 0;
+    background: var(--app-panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 0 8px 8px;
+    z-index: 1;
+  }
+  .choice-sheet h2 { font-size: 24px; }
+  .choice-sheet h2:lang(my) { font-size: 18px; }
+  .choice-sheet header button { background: var(--app-panel-soft); border: none; flex: none; }
+  .choice-list { display: grid; gap: 4px; }
+  .choice-list button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    min-height: 56px;
+    font-size: 16px;
+    text-align: start;
+    border-radius: var(--radius-input);
+  }
+  .choice-list button > span:not(.filament-swatch) { flex: 1; }
+  .choice-list button[aria-pressed=true] { background: var(--selected); color: var(--selected-ink); font-weight: 600; }
+  .choice-list :is(img,.filament-reel,.filament-swatch) { width: 40px; height: 40px; flex: none; }
+  .choice-sheet > .button { margin-top: 12px; width: 100%; }
+  .filament-swatch { border: 1px solid var(--control-line); border-radius: 50%; }
+  .dev-white { background: var(--spool-light); }
+  .dev-black { background: var(--spool-dark); }
+  .mobile-loading { padding: 16px; display: grid; gap: 20px; }
+  .mobile-loading span[aria-hidden] {
+    display: block;
+    height: 16px;
+    border-radius: 4px;
+    background: var(--app-accent-soft);
+    width: 70%;
+  }
+  .mobile-loading span:last-child { width: 44%; height: 12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .choice-sheet[open] { animation: choice-rise 210ms var(--ease-out); }
+    .mobile-loading { animation: loading-pulse 1.2s ease-in-out infinite alternate; }
+  }
+  @container pane (height < 580px) {
+    .start-page .card { padding: 12px; }
+    .start-page .print-form { margin-top: 12px; }
+    .start-page .card h1 { font-size: 21px; }
+    .start-page .card h1:lang(my) { font-size: 18px; }
+    .start-page textarea { min-height: 68px; }
+  }
+}
+@keyframes choice-rise { from { transform: translateY(24px); opacity: .5; } }
+@keyframes loading-pulse { to { opacity: .5; } }
