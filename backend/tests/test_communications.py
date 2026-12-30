@@ -8,10 +8,10 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
-from telegram_bot.quotations import MAX_FAILURES, deliver_one
 
 from app.database.business_models import AuditLog
 from app.database.business_models import NotificationOutbox as Event
+from telegram_bot.quotations import MAX_FAILURES, deliver_one
 from tests.api_helpers import command, headers
 from tests.design_helpers import scoped
 from tests.order_helpers import act_on_order, screenshot, view

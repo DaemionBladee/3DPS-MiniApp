@@ -2,8 +2,8 @@
 
 ## M14 release status
 
-Read the [trust boundaries and recovery runbook](STAGING_AUDIT.md) and
-[observed results](M14_RELEASE_CHECKS.md). The release check blocks
+Read the [trust boundaries and recovery runbook](operations/STAGING_AUDIT.md) and
+[observed results](reports/M14_RELEASE_CHECKS.md). The release check blocks
 promotion for high or critical findings on any image or missing cgroup evidence.
 The simulation environment never opts into real transactions or device control.
 
@@ -53,13 +53,13 @@ hardening and actual Telegram device gates remain outstanding.
 
 
 Implemented security includes M02 verified Telegram sessions, M03 resource
-permissions and M04 private uploads. See [AUTHENTICATION.md](AUTHENTICATION.md),
-[PRINTING_INTAKE.md](PRINTING_INTAKE.md) and ADRs 0002–0004. Uploads are not
+permissions and M04 private uploads. See [AUTHENTICATION.md](guides/AUTHENTICATION.md),
+[PRINTING_INTAKE.md](guides/PRINTING_INTAKE.md) and ADRs 0002–0004. Uploads are not
 public/static assets. Structural validation runs with cleared environment,
 closed inherited descriptors, resource limits and the same syscall restrictions
 as receipt parsing. The API validates the child response against the requested
 format family, exact MIME, fixed diagnostics and bounded metadata. See the
-[M14 audit](M14_IMPLEMENTATION_REPORT.md) for release blockers and test coverage.
+[M14 audit](reports/M14_IMPLEMENTATION_REPORT.md) for release blockers and test coverage.
 
 ## Primary risks
 - Forged Telegram identity; stolen Telegram session; owner impersonation.
@@ -166,12 +166,12 @@ in depth. Current authorization also guards idempotency replays.
 Cloud verifies actual network/credential/filesystem isolation and hard process
 limits but **does not establish aggregate cgroup CPU/RAM/PID enforcement** on its
 rootless daemon. Target-host verification and a dedicated VM/microVM assessment
-remain public-worker release prerequisites. See [WORKER_OPERATIONS.md](WORKER_OPERATIONS.md).
+remain public-worker release prerequisites. See [WORKER_OPERATIONS.md](operations/WORKER_OPERATIONS.md).
 M02 sessions/CSRF/Owner provisioning and all disabled live gates are preserved.
 
 ## M07 implementation boundary
 
-M07 estimate evaluation requires current session/resource authorization, CSRF/Origin and idempotency. Owner configuration and private cost projections are server-authorized. Immutable SQL simulation/test_estimate constraints prevent promotion; no acceptance/payment action exists. Customer DTOs omit internal rates/margins. See [PRICING_POLICIES.md](PRICING_POLICIES.md).
+M07 estimate evaluation requires current session/resource authorization, CSRF/Origin and idempotency. Owner configuration and private cost projections are server-authorized. Immutable SQL simulation/test_estimate constraints prevent promotion; no acceptance/payment action exists. Customer DTOs omit internal rates/margins. See [PRICING_POLICIES.md](guides/PRICING_POLICIES.md).
 
 ## Telegram iOS opaque-Origin compatibility
 
@@ -184,4 +184,4 @@ valid credentials and is rejected. When embedded clients omit those headers,
 cryptographic proof/CSRF plus browser same-origin/preflight protections remain the
 independent controls. Missing Origin on writes is still rejected, and no CORS
 permission is granted to null or foreign origins. Cookie, role, replay and live
-feature gates are unchanged. See [the complete policy](IOS_AUTH_ORIGIN_FIX.md).
+feature gates are unchanged. See [the complete policy](reports/IOS_AUTH_ORIGIN_FIX.md).

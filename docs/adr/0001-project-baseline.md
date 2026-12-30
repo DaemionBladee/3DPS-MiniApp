@@ -3,7 +3,7 @@
 - Date: 2026-11-11 (Asia/Rangoon)
 - Status: **Accepted as the M00 architecture baseline** — owner approval recorded in the M01 start instruction, 2026-11-11 (client date)
 - Scope: Architecture/migration direction. The owner separately authorized M01; no live operation or M02 authorization is implied.
-- Evidence: [Implementation baseline](../IMPLEMENTATION_BASELINE.md)
+- Evidence: [Implementation baseline](../reports/IMPLEMENTATION_BASELINE.md)
 
 ## Context
 
@@ -22,7 +22,7 @@ The normative state/integrity/dependency documents constrain implementation.
 
 1. **One incremental monorepo/modular monolith.** Use `miniapp/` for the React
    TypeScript Vite app, `backend/app/` for shared domain/application/data services
-   with thin FastAPI adapters, `telegram_bot/` for thin Aiogram 3 handlers, and
+   with thin FastAPI adapters, `backend/telegram_bot/` for thin Aiogram 3 handlers, and
    `backend/alembic/` for the single migration chain. Add paths when their
    milestone introduces working code; no empty service scaffold in M00.
    The bot does not duplicate business logic; PostgreSQL is authoritative.

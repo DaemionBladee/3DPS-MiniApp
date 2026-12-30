@@ -2,8 +2,7 @@ name: 3dps-development
 services:
   db:
     build:
-      context: staging
-      dockerfile: Dockerfile.postgres
+      context: deploy/postgres
     command: ["development"]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

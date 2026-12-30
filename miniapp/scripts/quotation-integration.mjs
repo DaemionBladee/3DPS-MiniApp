@@ -107,7 +107,7 @@ export async function runQuotationIntegration({ page, ownerPage, customer, origi
   await button(page, 'Refresh quotation').click()
   await expect(page.locator('summary').filter({ hasText: 'Version 1' })).toContainText('superseded')
   await button(page, 'Accept quotation').click()
-  await expect(page.getByRole('dialog')).toContainText('Version 2')
+  await expect(page.getByRole('dialog')).toContainText('Test offer, version 2')
   await expect(page.getByRole('dialog')).toContainText('110 MMK')
   await fits(page)
   await capture(page, 'accept', 375, 667)

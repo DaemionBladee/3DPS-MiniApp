@@ -1,25 +1,18 @@
 # Development, testing and deployment runbook
 
-For isolated simulation tests start with the [M14 staging runbook](STAGING_AUDIT.md).
+For isolated simulation tests start with the [M14 staging runbook](operations/STAGING_AUDIT.md).
 It covers CI, image review, recovery, private storage and operational signals.
-[The audit record](M14_RELEASE_CHECKS.md) distinguishes local checks from
+[The audit record](reports/M14_RELEASE_CHECKS.md) distinguishes local checks from
 hosting and device gates. Do not use the development Compose database or a real
 bot for recovery tests.
 
-M05 migration, Pillow validation, simulation fixtures and external device testing
-are documented in [DESIGN_INTAKE.md](DESIGN_INTAKE.md).
-
-M04 private storage, cleanup and Cloud checks are documented in
-[PRINTING_INTAKE.md](PRINTING_INTAKE.md).
-M03 business API/migrations and Cloud test instructions are maintained in
-[BUSINESS_FOUNDATION.md](BUSINESS_FOUNDATION.md).
-M02 runnable authentication setup, Docker/Cloud tests, schema generation and
-real Telegram device steps are maintained in [AUTHENTICATION.md](AUTHENTICATION.md).
-M01 frontend commands remain in the root README. Planned broader services and
-deployment targets below are not claims that later milestones have been implemented.
+Start with the [launcher](operations/TERMINAL_SETUP.md) for local setup or the
+[backend guide](../backend/README.md) for Python checks and API generation.
+The [documentation index](README.md) separates current operating procedures and
+workflow guides from historical implementation reports.
 
 ## Primary workflow: Codex Cloud website + private GitHub
-- This project is developed with **Codex on the website**, not necessarily with Codex CLI. Upload the **contents of the package** so `AGENTS.md` is at GitHub repo root, alongside `docs/` and `prompts/`; do not nest the entire instruction directory.
+- This project is developed with **Codex on the website**, not necessarily with Codex CLI. Upload the **contents of the package** so `AGENTS.md` is at GitHub repo root, alongside `docs/`, which contains the task briefs; do not nest the entire instruction directory.
 - Prepare and publish a Codex Cloud environment attached to the repository. Configure only test dependencies, scoped environment variables and allowed network destinations; never use production bot tokens, customer data, live wallet details or production DB secrets.
 - Check which facilities the particular environment offers. **Do not assume Docker/Compose, host networking, full Telegram interactive preview, or long-lived bot processes work in cloud tasks.** Run supported tests and record unsupported end-to-end checks as pending; use optional CachyOS or staging VPS for the rest.
 - Each cloud task has its own isolated workspace; review and save/merge code through the GitHub workflow before subsequent milestones. No direct production deployment by Codex without explicit owner permission.

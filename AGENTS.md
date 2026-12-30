@@ -47,7 +47,7 @@ Read only what is relevant to each task, but always consult this file and the mi
 - `docs/PAYMENTS_COMPLIANCE.md` — payment policy for physical prints, digital design and combined services.
 - `docs/OPEN_DECISIONS.md` — tracked unresolved decisions and precisely which live release gates they block.
 - `docs/MASTER_ROADMAP.md` — milestones M00–M16 and release gates.
-- `prompts/` — ready-to-run Codex task instructions and task template.
+- `docs/tasks/` — ready-to-run Codex task instructions and task template.
 
 ## Code organization and quality
 - Inspect existing source and tests **before** editing. Reconcile old starter/demo files; do not overwrite working code or move whole directories without a migration plan.
@@ -97,4 +97,4 @@ Read only what is relevant to each task, but always consult this file and the mi
 - New feature is properly feature-gated where real payment/quote/production effects may occur.
 
 ## Start now
-**First Codex task is M00** in `prompts/M00_REPOSITORY_AUDIT.md`. The user may have earlier prototype repositories or a Mini App bootstrap. Audit actual files before deciding what to reuse. Do not assume the current repository already implements anything described here.
+**First Codex task is M00** in `docs/tasks/M00_REPOSITORY_AUDIT.md`. The user may have earlier prototype repositories or a Mini App bootstrap. Audit actual files before deciding what to reuse. Do not assume the current repository already implements anything described here.

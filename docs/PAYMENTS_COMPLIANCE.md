@@ -4,7 +4,7 @@
 
 ## Current product decision
 
-M09 uses [manual bank transfer simulations](STAGE_PAYMENTS.md) with mandatory
+M09 uses [manual bank transfer simulations](guides/STAGE_PAYMENTS.md) with mandatory
 screenshots and owner verification. Stars and automatic payments are disabled.
 The table below describes launch restrictions. No bank details from the
 simulator may be used to collect money for digital sales inside Telegram.

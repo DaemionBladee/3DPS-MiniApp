@@ -17,7 +17,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-task_image="$(docker_local build --quiet -f "$task_repository/staging/Dockerfile.postgres" "$task_repository/staging")"
+task_image="$(docker_local build --quiet "$task_repository/deploy/postgres")"
 task_container_id="$(docker_local run --detach \
   --cap-drop=ALL --security-opt=no-new-privileges \
   --tmpfs /run/postgresql:uid=70,gid=70,mode=0700,size=8m \

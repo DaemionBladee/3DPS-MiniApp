@@ -2,7 +2,7 @@
 
 ## M13 notifications, support and reporting
 
-The bell opens the current role's notifications with All, Unread and Settings. Owners also get Delivery issues with confirmation before requeue. The routes `/app/support/:requestId?` and `/owner/support/:requestId?` open a queue or an authorized request conversation. Order and quotation links preserve context. Only the owner workspace exposes `/owner/reports`. Reports separate modes and currencies, show the date range and label waste as part of consumption. See [workflow and examples](COMMUNICATIONS.md).
+The bell opens the current role's notifications with All, Unread and Settings. Owners also get Delivery issues with confirmation before requeue. The routes `/app/support/:requestId?` and `/owner/support/:requestId?` open a queue or an authorized request conversation. Order and quotation links preserve context. Only the owner workspace exposes `/owner/reports`. Reports separate modes and currencies, show the date range and label waste as part of consumption. See [workflow and examples](guides/COMMUNICATIONS.md).
 
 ## Mini App language and navigation
 
@@ -35,11 +35,11 @@ and the app clears cached private data when it rechecks the session.
 
 - At `/app`, tap **3D printing**, **Custom design** or **Design and Print** to open the form directly. Printing starts at `/app/requests/new`. Design starts at `/app/requests/design`, with `?service=combined` preselecting design and print. Customers can still change the service before saving.
 - **My projects** opens a separate tab at `/app#projects`. Choose Project drafts or Your design projects to retrieve that list in a sheet. Expand **Quick draft** for a short note, or use **Edit notes** on a saved draft. Cancellation requires a separate action and a reason.
-- **Production & delivery** opens `/owner/work` and `/owner/work/:orderId`. Customers see [progress, pickup or shipping instructions and authorized files](PRODUCTION.md) in their own order details.
-- **Print schedule** opens the owner queue at `/owner/production`. Use `?view=calendar` for reserved time, `/owner/printers` for shifts and `/owner/jobs/:orderId` for review and history. Customers see only their own scheduling progress and planned time in Orders. See [scheduling](SCHEDULING.md).
+- **Production & delivery** opens `/owner/work` and `/owner/work/:orderId`. Customers see [progress, pickup or shipping instructions and authorized files](guides/PRODUCTION.md) in their own order details.
+- **Print schedule** opens the owner queue at `/owner/production`. Use `?view=calendar` for reserved time, `/owner/printers` for shifts and `/owner/jobs/:orderId` for review and history. Customers see only their own scheduling progress and planned time in Orders. See [scheduling](guides/SCHEDULING.md).
 - At `/owner`, **Queues** opens a separate tab at `/owner#projects` with individual sheets for submitted prints, design reviews, processing, customer drafts and simulation pricing. **How it works** gives role-specific guidance. Future operational modules stay off the dashboard until available.
-- **Stock** opens [owner inventory](INVENTORY.md) with low-stock filters, reviewed receipts, counts, reservations and usage. The customer shell has no inventory route.
-- **Orders** opens the [stage workflow](STAGE_PAYMENTS.md) at `/app/orders` or `/owner/orders`. Each detail page links back to its exact quotation. Only customers initiate checkout. Only owners verify or refund.
+- **Stock** opens [owner inventory](guides/INVENTORY.md) with low-stock filters, reviewed receipts, counts, reservations and usage. The customer shell has no inventory route.
+- **Orders** opens the [stage workflow](guides/STAGE_PAYMENTS.md) at `/app/orders` or `/owner/orders`. Each detail page links back to its exact quotation. Only customers initiate checkout. Only owners verify or refund.
 - The header moves navigation to a bottom bar on narrow screens. Each primary tab starts at the top of its own view. Quotes, Orders and Stock request smaller pages on short screens and keep Previous and Next beside the results. Compact quote filters include a status selector with counts. Long forms, records and oversized content can still scroll within the available space. Closing a project sheet preserves unsaved input in memory while the dashboard is mounted. Printing and design forms keep save status and the next action above it. Design review links jump to scope, proofs and the linked print stage when applicable.
 - In development preview, the service links and first-step forms are available without a session. Saving, private data and owner tools require authentication. The production browser gate still requires Telegram or a verified session.
 - Studio artwork, Manrope and Noto Sans Myanmar are served locally from `miniapp/public/studio` with font licenses.
@@ -54,7 +54,7 @@ publishes immutable previews and converts an approved manufacturing version once
 The derived draft reuses M04 specs/submission, with source downloads denied and
 independent progress. Proof viewer renders only authenticated images or escaped
 plain text. No localStorage data, digital release or live action is introduced.
-See [DESIGN_INTAKE.md](DESIGN_INTAKE.md).
+See [DESIGN_INTAKE.md](guides/DESIGN_INTAKE.md).
 
 
 ## Implemented M04 printing workflow
@@ -68,7 +68,7 @@ never written to localStorage. Interrupted in-memory transfers require reselecti
 `/owner/requests/:requestId` is read-only inspection with private downloads and
 pending-analysis status. Owner authorization is enforced by FastAPI. Development
 catalog choices are visibly labeled; no pricing/checkout actions exist. See
-[PRINTING_INTAKE.md](PRINTING_INTAKE.md) for test/run instructions.
+[PRINTING_INTAKE.md](guides/PRINTING_INTAKE.md) for test/run instructions.
 
 ## Structure
 One React SPA, two workspaces (`customer`, `owner`). Do not implement an operator role or separate operator dashboard for MVP. Owner handles production and admin functions. Use route guards for navigation, but authorize every API call on FastAPI.
@@ -177,4 +177,4 @@ Implemented M07 detail panels show backend-calculated test estimates, independen
 
 ## M08 · Quotation workspaces
 
-The Quotes tab opens `/owner/quotations` or `/app/quotations` under the authenticated route tree. The request UUID opens a review. Only the owner receives draft and cost information. Customer confirmations show the simulation amount and exact version. See the [M08 implementation contract](QUOTATIONS.md).
+The Quotes tab opens `/owner/quotations` or `/app/quotations` under the authenticated route tree. The request UUID opens a review. Only the owner receives draft and cost information. Customer confirmations show the simulation amount and exact version. See the [M08 implementation contract](guides/QUOTATIONS.md).

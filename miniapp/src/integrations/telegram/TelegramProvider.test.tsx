@@ -113,7 +113,7 @@ describe('Telegram presentation context', () => {
     expect(root.style.getPropertyValue('--tg-viewport-stable-height')).toBe('700px')
     act(() => {
       app.colorScheme = 'dark'
-      app.themeParams.bg_color = '#112233'
+      app.themeParams = { ...app.themeParams, bg_color: '#112233' }
       listeners.get('themeChanged')?.()
     })
     expect(screen.getByLabelText('theme')).toHaveTextContent('dark')
@@ -130,6 +130,24 @@ describe('Telegram presentation context', () => {
     expect(listeners.size).toBe(0)
     expect(root.dataset.theme).toBeUndefined()
     expect(root.style.getPropertyValue('--tg-safe-area-inset-top')).toBe('')
+  })
+
+  it('signals readiness even if Telegram supplies theme colors late', () => {
+    const { app, listeners } = makeApp()
+    delete app.themeParams
+    window.Telegram = { WebApp: app }
+    render(
+      <TelegramProvider>
+        <PresentationProbe />
+      </TelegramProvider>,
+    )
+    expect(app.ready).toHaveBeenCalledOnce()
+    expect(document.documentElement.style.getPropertyValue('--tg-theme-bg-color')).toBe('')
+    act(() => {
+      app.themeParams = { bg_color: '#112233' }
+      listeners.get('themeChanged')?.()
+    })
+    expect(document.documentElement.style.getPropertyValue('--tg-theme-bg-color')).toBe('#112233')
   })
 
   it('does not treat merely loading the SDK in a browser as a Telegram launch', () => {

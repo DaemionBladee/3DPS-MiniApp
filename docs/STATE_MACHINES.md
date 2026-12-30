@@ -12,7 +12,7 @@ Approved manufacturing designs may create a separate printing draft.
 Printing evidence enters review with no credit. Rejection reopens checkout.
 An exact owner-verified transfer confirms the order only with valid resources.
 If the reservation cannot be promoted the paid order enters `on_hold`.
-See the [M09 transition table](STAGE_PAYMENTS.md#decisions-and-recovery)
+See the [M09 transition table](guides/STAGE_PAYMENTS.md#decisions-and-recovery)
 for revalidation, cancellation, refund pending and terminal states.
 
 **Status:** normative business contract. Implement transitions in backend domain services, not as arbitrary ORM/UI status changes. This file documents allowed *business paths*, not automatically complete code. Add a transition-table test for each entity when its milestone is implemented. Every transition has actor, expected version, idempotency key (for side effects), timestamp, reason when needed, and audit record.
@@ -86,4 +86,4 @@ Core: `awaiting_payment -> payment_under_review -> confirmed`, with `payment_und
 
 ## M08 · Simulation review
 
-Review state is journaled independently of immutable intake and worker state. Customer questions retire the issued version. An informational reply advances review sequence only. A revised specification requires new intake. See the [M08 implementation contract](QUOTATIONS.md).
+Review state is journaled independently of immutable intake and worker state. Customer questions retire the issued version. An informational reply advances review sequence only. A revised specification requires new intake. See the [M08 implementation contract](guides/QUOTATIONS.md).

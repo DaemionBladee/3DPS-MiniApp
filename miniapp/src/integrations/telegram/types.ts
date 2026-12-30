@@ -13,7 +13,7 @@ export type TelegramEvent = 'themeChanged' | 'viewportChanged' | 'safeAreaChange
 export interface TelegramWebApp {
   initData: string
   colorScheme: ColorScheme
-  themeParams: Record<string, string | undefined>
+  themeParams?: Record<string, string | undefined>
   safeAreaInset?: SafeAreaInset
   contentSafeAreaInset?: SafeAreaInset
   viewportStableHeight?: number
@@ -33,5 +33,6 @@ export interface TelegramWebApp {
 declare global {
   interface Window {
     Telegram?: { WebApp?: TelegramWebApp }
+    TelegramWebviewProxy?: { postEvent(event: 'web_app_ready', data: '{}'): void }
   }
 }

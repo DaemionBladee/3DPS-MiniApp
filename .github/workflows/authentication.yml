@@ -13,14 +13,15 @@ jobs:
   postgres-auth:
     runs-on: ubuntu-latest
     env:
+      M14_TEST_PORT: "55467"
       M14_TEST_PASSWORD: ci-disposable-test-only
       TEST_DATABASE_URL: postgresql+asyncpg://3dps_test:ci-disposable-test-only@127.0.0.1:55467/3dps_test_m14
     steps:
       - uses: actions/checkout@v4
       - name: Start the disposable database on loopback
         run: |
-          docker compose -f compose.m14.yaml up --build -d --wait --wait-timeout 90
-          id=$(docker compose -f compose.m14.yaml ps -q postgres)
+          docker compose -f deploy/staging/compose.yaml up --build -d --wait --wait-timeout 90
+          id=$(docker compose -f deploy/staging/compose.yaml ps -q postgres)
           echo "M14_POSTGRES_CONTAINER=$id" >> "$GITHUB_ENV"
           echo "M14_DB_IMAGE=$(docker inspect --format '{{.Image}}' "$id")" >> "$GITHUB_ENV"
       - name: Verify development database persistence and restore on tmpfs
@@ -60,9 +61,9 @@ jobs:
       - name: Scan all available images even if tests fail
         if: always() && env.M14_DB_IMAGE != ''
         run: scripts/scan-images.sh 3dps-api:m07-ci 3dps-slicer:m06-ci "$M14_DB_IMAGE"
-      - run: uv run --frozen ruff check app alembic tests scripts ../telegram_bot ../worker ../scripts/runtime_root.py
+      - run: uv run --frozen ruff check app alembic tests scripts telegram_bot ../worker ../scripts/runtime_root.py
         working-directory: backend
-      - run: uv run --frozen mypy app scripts ../telegram_bot ../worker ../scripts/runtime_root.py
+      - run: uv run --frozen mypy app scripts telegram_bot ../worker ../scripts/runtime_root.py
         working-directory: backend
       - run: uv run --frozen pytest -q
         working-directory: backend
@@ -74,9 +75,9 @@ jobs:
       - run: PYTHONPATH=.:.. uv run --frozen python scripts/export_openapi.py
         working-directory: backend
       - run: npm ci
-        working-directory: tools/api-types
+        working-directory: scripts/api-types
       - run: npm run generate
-        working-directory: tools/api-types
+        working-directory: scripts/api-types
       - run: git diff --exit-code -- backend/openapi.json miniapp/src/lib/api/schema.d.ts
       - name: Create isolated browser-test database
         working-directory: backend
@@ -171,8 +172,8 @@ jobs:
         run: |
           (cd backend && uv export --locked --no-emit-project --no-hashes -o "$RUNNER_TEMP/python-lock.txt" >/dev/null)
           uvx pip-audit==2.10.1 --disable-pip --no-deps -r "$RUNNER_TEMP/python-lock.txt"
-          (cd tools/api-types && npm audit)
+          (cd scripts/api-types && npm audit)
           (cd miniapp && npm audit)
       - name: Stop the disposable test database
         if: always()
-        run: docker compose -f compose.m14.yaml down --volumes
+        run: docker compose -f deploy/staging/compose.yaml down --volumes

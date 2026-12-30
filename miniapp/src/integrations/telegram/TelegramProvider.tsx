@@ -53,7 +53,7 @@ function applyAppearance(app: TelegramWebApp | undefined, scheme: ColorScheme): 
   root.style.colorScheme = scheme
   for (const key of colorKeys) {
     const name = `--tg-theme-${key.replaceAll('_', '-')}`
-    const value = app?.themeParams[key]
+    const value = app?.themeParams?.[key]
     // Telegram theme colors are hex values. Never interpolate arbitrary CSS.
     if (typeof value === 'string' && /^#[\da-f]{6}$/i.test(value)) root.style.setProperty(name, value)
     else root.style.removeProperty(name)

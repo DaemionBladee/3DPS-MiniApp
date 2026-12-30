@@ -12,6 +12,19 @@ describe('Burmese vocabulary', () => {
       }
     }
   })
+  it('renders the launch prompt in WebViews without Object.hasOwn', () => {
+    const original = Object.getOwnPropertyDescriptor(Object, 'hasOwn')
+    let label: string
+    try {
+      Object.defineProperty(Object, 'hasOwn', { configurable: true, value: undefined })
+      label = translate('Open in Telegram')
+    } finally {
+      if (original) Object.defineProperty(Object, 'hasOwn', original)
+      else Reflect.deleteProperty(Object, 'hasOwn')
+    }
+    expect(label).toBe('Telegram မှ ဖွင့်ပါ')
+  })
+
   it('leaves unknown labels intact without inheriting object members', () => {
     for (const label of ['prototype', '__proto__', 'constructor', 'toString', '<b>new flag</b>'])
       expect(translate(label)).toBe(label)

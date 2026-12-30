@@ -37,5 +37,5 @@ bounded tmpfs remain explicit evidence with that limitation. Target-host cgroup
 verification and preferably a VM/microVM boundary are release prerequisites for
 public hostile workloads. No production isolation claim or deployment is made.
 
-Operations/recovery: [WORKER_OPERATIONS.md](../WORKER_OPERATIONS.md).
-Profile assumptions and precision: [SLICER_PROFILES.md](../SLICER_PROFILES.md).
+Operations/recovery: [WORKER_OPERATIONS.md](../operations/WORKER_OPERATIONS.md).
+Profile assumptions and precision: [SLICER_PROFILES.md](../operations/SLICER_PROFILES.md).

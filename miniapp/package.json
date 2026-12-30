@@ -22,7 +22,7 @@
     "test:e2e": "playwright test",
     "check": "npm run format:check && npm run lint && npm run build && npm run test && npm run check:production",
     "pretest:e2e": "npm run check:production",
-    "generate:api": "npm --prefix ../tools/api-types run generate",
+    "generate:api": "npm --prefix ../scripts/api-types run generate",
     "test:auth-integration": "npm run build && node scripts/test-auth-integration.mjs"
   },
   "dependencies": {

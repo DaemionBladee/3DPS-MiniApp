@@ -738,7 +738,7 @@ def security(c):
         flush=True,
     )
     run(
-        ["bash", "staging/release-check.sh"],
+        ["bash", "deploy/staging/release-check.sh"],
         env={
             "HOME": os.environ["HOME"],
             "PATH": os.environ["PATH"],

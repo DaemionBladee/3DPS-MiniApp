@@ -11,9 +11,9 @@ import pytest
 @pytest.mark.parametrize("blocked", ["", "api", "db", "worker", "scanner", "limits"])
 def test_release_requires_all_scans_and_worker_limits(tmp_path, blocked):
     root = Path(__file__).resolve().parents[2]
-    gate = tmp_path / "staging" / "release-check.sh"
-    gate.parent.mkdir()
-    shutil.copy2(root / "staging" / gate.name, gate)
+    gate = tmp_path / "deploy" / "staging" / "release-check.sh"
+    gate.parent.mkdir(parents=True)
+    shutil.copy2(root / "deploy" / "staging" / gate.name, gate)
     images = {
         name: "sha256:" + char * 64
         for name, char in zip(("api", "db", "worker"), "abc", strict=True)

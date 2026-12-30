@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock
 import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.types import Chat, Message, Update, User
-from telegram_bot.__main__ import ProviderLogFilter, launch_keyboard, launch_router
 
+from telegram_bot.__main__ import ProviderLogFilter, launch_keyboard, launch_router
 from tests.signing import BOT_TOKEN
 
 
@@ -94,7 +94,8 @@ def test_application_event_logs_keep_sanitized_event_codes() -> None:
 async def test_funnel_menu_requires_exact_telegram_readback(
     confirmed: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from aiogram.types import MenuButtonWebApp, WebAppInfo
+    from aiogram.types import MenuButtonDefault, MenuButtonWebApp, WebAppInfo
+
     from telegram_bot import __main__ as launcher
 
     origin = "https://printer.example.ts.net"
@@ -109,9 +110,11 @@ async def test_funnel_menu_requires_exact_telegram_readback(
     bot.__aenter__.return_value = bot
     bot.get_webhook_info.return_value.url = ""
     url = origin + "/app" if confirmed else "https://old.example.ts.net/app"
-    bot.get_chat_menu_button.return_value = MenuButtonWebApp(
-        text="Open 3DPS", web_app=WebAppInfo(url=url)
-    )
+    bot.get_my_commands.return_value = []
+    bot.get_chat_menu_button.side_effect = [
+        MenuButtonDefault(),
+        MenuButtonWebApp(text="Open 3DPS", web_app=WebAppInfo(url=url)),
+    ]
     monkeypatch.setattr(launcher, "Bot", lambda **kwargs: bot)
 
     def stop_before_polling(*args: object) -> None:
@@ -123,3 +126,61 @@ async def test_funnel_menu_requires_exact_telegram_readback(
     menu = bot.set_chat_menu_button.await_args.kwargs["menu_button"]
     assert menu.web_app.url == origin + "/app"
     assert ("simulation_menu_verified" in capsys.readouterr().out) == confirmed
+
+    bot.set_my_commands.assert_awaited_once()
+    assert bot.get_chat_menu_button.await_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["match", "webhook", "timeout", "offline", "limited", "write_timeout"])
+async def test_simulation_bot_reconciliation(
+    case: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from types import SimpleNamespace
+
+    from aiogram.exceptions import TelegramNetworkError, TelegramRetryAfter
+    from aiogram.methods import GetWebhookInfo
+    from aiogram.types import BotCommand, MenuButtonDefault, MenuButtonWebApp, WebAppInfo
+
+    from telegram_bot import __main__ as launcher
+
+    bot = AsyncMock()
+    delay = AsyncMock()
+    monkeypatch.setattr(launcher.asyncio, "sleep", delay)
+    clear = SimpleNamespace(url="")
+    bot.get_webhook_info.return_value = clear
+    commands = [BotCommand(command="start", description="Open your 3DPS workspace")]
+    target = MenuButtonWebApp(text="Open 3DPS", web_app=WebAppInfo(url="https://test.example/app"))
+    bot.get_my_commands.return_value = commands
+    bot.get_chat_menu_button.return_value = target
+    if case == "webhook":
+        bot.get_webhook_info.return_value = SimpleNamespace(url=BOT_TOKEN)
+        with pytest.raises(launcher.SetupRejected):
+            await launcher.configure_test_bot(bot, commands, target)
+        bot.get_my_commands.assert_not_awaited()
+        assert "stage=webhook code=webhook_active" in caplog.text
+    elif case == "limited":
+        bot.get_my_commands.side_effect = TelegramRetryAfter(
+            method=GetWebhookInfo(), message=BOT_TOKEN, retry_after=60
+        )
+        with pytest.raises(TelegramRetryAfter):
+            await launcher.configure_test_bot(bot, commands, target)
+        assert "stage=read_commands code=rate_limit" in caplog.text
+    elif case == "offline":
+        bot.get_webhook_info.side_effect = TelegramNetworkError(method=GetWebhookInfo(), message=BOT_TOKEN)
+        with pytest.raises(TelegramNetworkError):
+            await launcher.configure_test_bot(bot, commands, target)
+        assert bot.get_webhook_info.await_count == 2
+        assert "telegram_startup_failed stage=webhook code=network_or_server" in caplog.text
+    else:
+        if case == "timeout":
+            bot.get_webhook_info.side_effect = [TimeoutError(BOT_TOKEN), clear]
+        elif case == "write_timeout":
+            bot.get_chat_menu_button.side_effect = [MenuButtonDefault(), target]
+            bot.set_chat_menu_button.side_effect = TimeoutError(BOT_TOKEN)
+        await launcher.configure_test_bot(bot, commands, target)
+        bot.get_chat_menu_button.assert_awaited()
+    bot.set_my_commands.assert_not_awaited()
+    assert bot.set_chat_menu_button.await_count == int(case == "write_timeout")
+    assert delay.await_count == int(case in {"timeout", "offline", "write_timeout"})
+    assert BOT_TOKEN not in caplog.text

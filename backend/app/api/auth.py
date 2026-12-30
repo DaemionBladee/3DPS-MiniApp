@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import re
 from typing import Annotated, cast
 from uuid import UUID
 
@@ -25,6 +26,44 @@ from app.services.auth import (
 
 router = APIRouter(prefix="/api/v1")
 logger = logging.getLogger("app.auth")
+
+_LAX_PROBE = "__Host-3dps_lax_probe"
+_PARTITION_PROBE = "__Host-3dps_partition_probe"
+
+
+def _embedded_check(request: Request, settings: Settings) -> bool:
+    return (
+        settings.app_env == "staging"
+        and settings.simulation_mode
+        and request.headers.get("sec-fetch-site") == "same-origin"
+    )
+
+
+def _partitioned_cookie(response: Response, key: str, value: str, lifetime: int) -> None:
+    # Python 3.12's cookie serializer predates Partitioned. Append only the
+    # fixed flag to a single, separately serialized Set-Cookie field.
+    cookie = Response()
+    cookie.set_cookie(
+        key, value, max_age=lifetime, secure=True, httponly=True, samesite="none", path="/"
+    )
+    response.headers.append("set-cookie", cookie.headers["set-cookie"] + "; Partitioned")
+
+
+def probe_session_storage(request: Request, settings: Settings, response: Response) -> None:
+    # The UI already checks /me before submitting a one-use proof. Neither
+    # marker is a credential. No launch data or identity goes into a probe.
+    if (
+        request.method != "GET"
+        or request.url.path != "/api/v1/auth/me"
+        or not _embedded_check(request, settings)
+        or len(request.headers.getlist("x-launch-fingerprint")) != 1
+        or not re.fullmatch(r"[0-9a-f]{64}", request.headers["x-launch-fingerprint"])
+    ):
+        return
+    response.set_cookie(
+        _LAX_PROBE, "1", max_age=30, secure=True, httponly=True, samesite="lax", path="/"
+    )
+    _partitioned_cookie(response, _PARTITION_PROBE, "1", 30)
 
 
 def get_settings(request: Request) -> Settings:
@@ -108,15 +147,29 @@ async def telegram_login(
     if previous and (len(previous) != 43 or not previous.isascii()):
         previous = None
     user, token = await establish_session(factory, settings, verified, previous)
-    response.set_cookie(
-        key=settings.cookie_name,
-        value=token,
-        max_age=settings.session_ttl_seconds,
-        secure=True,
-        httponly=True,
-        samesite="lax",
-        path="/",
+    partitioned = (
+        _embedded_check(request, settings)
+        and request.cookies.get(_PARTITION_PROBE) == "1"
+        and _LAX_PROBE not in request.cookies
     )
+    if partitioned:
+        _partitioned_cookie(response, settings.cookie_name, token, settings.session_ttl_seconds)
+    else:
+        response.set_cookie(
+            key=settings.cookie_name,
+            value=token,
+            max_age=settings.session_ttl_seconds,
+            secure=True,
+            httponly=True,
+            samesite="lax",
+            path="/",
+        )
+    if settings.app_env == "staging":
+        logger.info(
+            "auth.cookie_mode mode=%s probe_returned=%s",
+            "partitioned" if partitioned else "lax",
+            _LAX_PROBE in request.cookies or _PARTITION_PROBE in request.cookies,
+        )
     logger.info("auth.login_succeeded correlation=%s role=%s", correlation_id(), user.role)
     return auth_response(user, token, settings)
 
@@ -153,6 +206,8 @@ async def logout(
     response.delete_cookie(
         settings.cookie_name, path="/", secure=True, httponly=True, samesite="lax"
     )
+    if settings.app_env == "staging":
+        _partitioned_cookie(response, settings.cookie_name, "", 0)
     logger.info("auth.logout_succeeded correlation=%s", correlation_id())
 
 

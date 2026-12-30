@@ -32,6 +32,7 @@ const cookieName = '__Host-3dps_session'
 // Test harness only: a caller-owned image may replace the local Python child.
 // The API address remains fixed to loopback; never select a remote/live API.
 const useContainerApi = process.env.TEST_CONTAINER_API === 'true'
+const stagingEmbedding = process.env.TEST_STAGING_EMBED === 'true'
 // Only boolean/count evidence is retained; never record header values or bodies.
 const opaqueRequests = { login: 0, csrfMutations: 0 }
 
@@ -75,7 +76,7 @@ async function installTelegramPresentation(context, initData) {
   // Every /api request uses the actual FastAPI server and PostgreSQL database.
   await context.route('https://telegram.org/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }))
   await context.addInitScript(raw => {
-    localStorage.setItem("3dps.language", "en")
+    try { localStorage.setItem("3dps.language", "en") } catch { /* restricted third-party storage */ }
     window.Telegram = { WebApp: {
       initData: raw,
       colorScheme: 'light',
@@ -113,6 +114,11 @@ async function createGateway(directory) {
   ], { stdio: 'ignore', timeout: 10_000 })
   assert(!generated.error && generated.status === 0, 'OpenSSL must generate the ephemeral loopback TLS certificate.')
   const server = https.createServer({ key: await readFile(keyFile), cert: await readFile(certificateFile) }, (request, response) => {
+    if (stagingEmbedding && request.url === '/embed-test') {
+      response.writeHead(200, { 'Content-Type': 'text/html' })
+      response.end(`<iframe width="375" height="800" src="${origin}/app"></iframe>`)
+      return
+    }
     if (request.url?.startsWith('/api/')) {
       if (request.headers.origin === 'null') {
         if (request.method === 'POST' && request.url === '/api/v1/auth/telegram') opaqueRequests.login += 1
@@ -193,7 +199,7 @@ try {
       env: {
         ...process.env,
         PYTHONPATH: `${backendDirectory}:${path.dirname(backendDirectory)}`,
-        APP_ENV: 'test', DATABASE_URL: databaseUrl, BOT_TOKEN: syntheticBotToken,
+        APP_ENV: stagingEmbedding ? 'staging' : 'test', DATABASE_URL: databaseUrl, BOT_TOKEN: syntheticBotToken,
         SESSION_SECRET: randomBytes(32).toString('base64url'), OWNER_TELEGRAM_IDS: '111',
         STORAGE_ROOT: path.join(directory, 'private-models'),
         PUBLIC_BASE_URL: origin, SIMULATION_MODE: 'true', DEVELOPMENT_AUTH_ENABLED: 'false',
@@ -215,6 +221,36 @@ try {
 
   // The single self-signed test certificate is accepted only by these ephemeral
   // browser contexts. Package installation and other TLS verification stay on.
+  if (stagingEmbedding) {
+    assert(!useContainerApi, 'The embedding test requires the local staging fixture.')
+    // localhost and 127.0.0.1 reach our TLS gateway but are different cookie sites.
+    for (const [id, title, isMobile] of [[111, '#owner-title', true], [227, '#customer-title', false]]) {
+      const context = await browser.newContext({ ignoreHTTPSErrors: true, isMobile })
+      await installTelegramPresentation(context, signedLaunch(id))
+      const tab = await context.newPage()
+      let logins = 0
+      tab.on('request', req => { if (req.url().endsWith('/auth/telegram')) logins++ })
+      await tab.goto(`https://localhost:${gatewayPort}/embed-test`)
+      const frame = tab.frameLocator('iframe')
+      await expect(frame.locator(title)).toBeVisible()
+      const session = (await context.cookies()).find(c => c.name === cookieName)
+      assert(session?.secure && session.httpOnly && session.sameSite === 'None' && session.partitionKey)
+      assert(!(await frame.locator('body').evaluate(() => document.cookie.includes('__Host-3dps_session'))))
+      await tab.reload()
+      await expect(frame.locator(title)).toBeVisible()
+      assert.equal(logins, 1)
+      const statuses = await frame.locator('body').evaluate(async () => {
+        const owner = await fetch('/api/v1/owner/auth-check')
+        const csrf = await (await fetch('/api/v1/auth/csrf')).json()
+        const logout = await fetch('/api/v1/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrf.csrf_token } })
+        return [owner.status, logout.status, (await fetch('/api/v1/auth/me')).status]
+      })
+      assert.deepEqual(statuses, [id === 111 ? 200 : 403, 204, 401])
+      assert(!(await context.cookies()).some(c => c.name === cookieName))
+      await context.close()
+    }
+    console.log('PASS embedded staging login, partition isolation, reload, roles and logout.')
+  }
   const customer = await browser.newContext({ ignoreHTTPSErrors: true })
   const customerProof = signedLaunch(222)
   // The HTTPS gateway must preserve Origin enforcement, including for an
@@ -257,7 +293,7 @@ try {
   const businessNotes = `M03 browser draft ${randomUUID()}`
   await page.getByLabel('Project notes (optional)').fill(businessNotes)
   const creation = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/api/v1/requests'))
-  await page.getByRole('button', { name: 'Save simulation draft' }).click()
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click()
   const createdResponse = await creation
   assert(createdResponse.status() === 201, 'React must create a real simulation project and draft.')
   const businessDraft = await createdResponse.json()

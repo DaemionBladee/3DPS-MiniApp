@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "code-review-skill": {
+      "commit": "4850184dfd7765ea7b3c5c4e9b6cf8e0815ee7cb",
+      "computedHash": "f2725b0f6247a5cfc876198c64c9b14a06edc733f57d1007cbfe37c6bcca5d93",
+      "skillPath": "SKILL.md",
+      "source": "awesome-skills/code-review-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,21 +1,9 @@
 # System architecture and implementation boundaries
 
-## Implemented M05 design slice
-
-M05 extends the same modular monolith and M04 storage services. New design briefs,
-immutable scope/proof histories, exact-version reviews and combined-stage lineage
-are documented in [ADR 0005](adr/0005-design-intake-and-lineage.md) and
-[DESIGN_INTAKE.md](DESIGN_INTAKE.md). Preview/reference validation adds pinned
-Pillow; credentials/descriptors are cleared in the bounded parser subprocess.
-No worker execution, real quote/payment or digital release is introduced.
-
-
-M04 extends the modular monolith with private printing intake. See
-[ADR 0004](adr/0004-private-printing-intake.md), [PRINTING_INTAKE.md](PRINTING_INTAKE.md)
-and [the implementation report](M04_IMPLEMENTATION_REPORT.md). M02 authentication
-and M03 transaction primitives remain in use. A bounded validation subprocess
-checks structure; durable model-analysis tasks stay pending. No queue consumer,
-slicer, notification delivery or commercial service is introduced.
+The [repository map](../README.md#repository-layout) lists the maintained components.
+The bot and FastAPI share the backend package environment and business services.
+The analysis controller runs outside the API container and delegates untrusted
+model processing to an isolated worker. See the [worker guide](operations/WORKER_OPERATIONS.md).
 
 ## Target runtime (single monorepo; modular monolith)
 ```
@@ -40,43 +28,6 @@ Future: owner-approved production plan -> secured workshop agent -> physical pri
 ```
 
 The bot **must not** duplicate quotation, stock, approval or payment business logic; shared Python services own it. For Stars digital checkout, the bot receives and validates Telegram payment updates through a dedicated shared payment adapter; do not reuse manual receipt-verification handling. Bot may notify users through Telegram and open Mini App deep links. No remote/unattended physical printing in MVP.
-
-## Recommended monorepo target (adapt existing code, do not blindly replace)
-```
-3DPS-MiniApp/
-  AGENTS.md
-  docs/                 # product, rules, architecture, data, API, security, operations
-  miniapp/
-    src/
-      app/              # providers, router, shell
-      pages/            # route-level composition
-      features/         # requests, quotes, approvals, payments, orders, inventory, printers
-      components/       # ui primitives/shared cards/dialogs
-      integrations/telegram/
-      lib/api/          # generated types, clients, errors, query cache
-      lib/auth/
-      hooks/ stores/ styles/
-    tests/
-  backend/
-    app/
-      api/v1/           # request/response adapters; deps
-      core/             # configuration, auth, logging
-      domain/           # entities/types/status transitions
-      services/         # application use cases
-      repositories/     # data access
-      database/         # SQLAlchemy models/sessions
-      workers/          # model/slicer tasks
-      integrations/     # Telegram/slicer/storage adapters
-    alembic/
-    tests/
-  telegram_bot/          # Aiogram bot handler adapters (Python-importable package name)
-  deploy/               # Caddy, Compose, deployment configs
-  tests/e2e/
-  compose.yaml
-  .env.example
-```
-
-Do not expose an unsupported empty tree as a working service. Add packages incrementally; favor a shared Python library inside backend for bot and API use cases.
 
 ## Layer responsibilities
 - React: forms, validated user input, file upload progress, drafts, accessibility, Telegram theme/back button, authorized display. No authoritative pricing/business decisions.
@@ -129,8 +80,8 @@ credentials. It returns bounded typed JSON; publication validates provenance and
 lease fencing before atomically saving immutable analysis/run, state, audit and
 outbox records. G-code stays in ephemeral scratch. See
 [ADR 0006](adr/0006-isolated-simulation-analysis.md),
-[operations](WORKER_OPERATIONS.md) and [profiles](SLICER_PROFILES.md).
+[operations](operations/WORKER_OPERATIONS.md) and [profiles](operations/SLICER_PROFILES.md).
 
 ## M07 implementation boundary
 
-M07 adds simulation pricing and fail-closed candidate eligibility inside the existing backend. Immutable policy/availability/estimate/line records and private Owner projections are described in [PRICING_POLICIES.md](PRICING_POLICIES.md) and [ADR 0007](adr/0007-simulation-pricing-and-eligibility.md). No quote acceptance or payment service is introduced.
+M07 adds simulation pricing and fail-closed candidate eligibility inside the existing backend. Immutable policy/availability/estimate/line records and private Owner projections are described in [PRICING_POLICIES.md](guides/PRICING_POLICIES.md) and [ADR 0007](adr/0007-simulation-pricing-and-eligibility.md). No quote acceptance or payment service is introduced.

@@ -216,3 +216,58 @@ test('a blocked SDK shows recovery help before any session request', async ({ pa
   await expect(page.locator('#startup-reload')).toBeVisible()
   expect(requests).toBe(0)
 })
+
+test('Android can show the local recovery screen when the SDK is unreachable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'TelegramWebviewProxy', {
+      value: {
+        postEvent(name: string, data: string) {
+          if (name === 'web_app_ready' && data === '{}') document.documentElement.dataset.androidReady = 'yes'
+        },
+      },
+    })
+  })
+  let requests = 0
+  page.on('request', request => { if (request.url().includes('/api/')) requests++ })
+  await page.route('https://telegram.org/**', route => route.abort())
+  await page.goto('http://127.0.0.1:4173/app')
+  await expect(page.locator('html')).toHaveAttribute('data-android-ready', 'yes')
+  await expect(page.locator('#startup-reload')).toBeVisible()
+  expect(requests).toBe(0)
+})
+
+for (const delayed of [false, true]) {
+  test(`Android waits for launch data before checking a cookie (late data: ${delayed})`, async ({page}) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'TelegramWebviewProxy', {
+        value: { postEvent(name: string, data: string) {
+          if (name === 'web_app_ready' && data === '{}') document.documentElement.dataset.androidReady = 'yes'
+        } },
+      })
+    })
+    await page.route('https://telegram.org/**', route => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.Telegram = { WebApp: { initData: "", ready(){}, expand(){}, onEvent(){}, offEvent(){} } }',
+    }))
+    const calls: string[] = []
+    await page.route('**/api/v1/auth/**', route => {
+      calls.push(new URL(route.request().url()).pathname)
+      return route.fulfill({status: 401, json: {code: 'authentication_required'}})
+    })
+    await page.goto('http://127.0.0.1:4173/app')
+    await expect(page.locator('html')).toHaveAttribute('data-android-ready', 'yes')
+    expect(calls).toEqual([])
+    if (delayed) {
+      await page.evaluate(() => {
+        const sdk = (window as unknown as { Telegram: { WebApp: { initData: string } } }).Telegram
+        sdk.WebApp.initData = 'fixture'
+      })
+      await expect(page.getByRole('heading', {name: 'Sign-in required'})).toBeVisible()
+      expect(calls).toEqual(['/api/v1/auth/me', '/api/v1/auth/telegram'])
+    } else {
+      await expect(page.locator('#launch-unavailable')).toBeVisible({timeout: 8000})
+      await expect(page.locator('#startup-reload')).toBeVisible()
+      expect(calls).toEqual([])
+    }
+  })
+}

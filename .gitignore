@@ -22,3 +22,12 @@ __pycache__/
 .coverage
 htmlcov/
 .local/
+
+# Installed project skills are reproducible from skills-lock.json.
+.agents/skills/
+
+# File manager and editor temporary files.
+.DS_Store
+Thumbs.db
+*.swp
+*~

@@ -465,6 +465,11 @@ class ConsoleTests(unittest.TestCase):
     def test_real_compose_model(self):
         config = json.loads(cli.compose(self.c, "config", "--format", "json"))
         services = config["services"]
+        self.assertEqual(
+            Path(services["db"]["build"]["context"]), cli.ROOT / "deploy/postgres"
+        )
+        self.assertEqual(services["bot"]["image"], services["api"]["image"])
+        self.assertEqual(services["bot"]["command"], ["python", "-m", "telegram_bot"])
         for name in ("api", "bot"):
             s = services[name]
             self.assertFalse(s.get("ports"))
@@ -487,6 +492,49 @@ class ConsoleTests(unittest.TestCase):
                 self.c["project"] + "_"
             )
         )
+
+    @unittest.skipUnless(shutil.which("docker"), "Docker Compose needed")
+    def test_disposable_postgres_is_loopback_only_and_ephemeral(self):
+        for port, database in (("", "3dps_test_staging"), ("55467", "3dps_test_m14")):
+            with self.subTest(port=port):
+                output = subprocess.check_output(
+                    [
+                        *cli.DOCKER,
+                        "compose",
+                        "--env-file",
+                        "/dev/null",
+                        "-f",
+                        "deploy/staging/compose.yaml",
+                        "config",
+                        "--format",
+                        "json",
+                    ],
+                    cwd=cli.ROOT,
+                    env={
+                        **os.environ,
+                        "M14_TEST_PASSWORD": "test-only",
+                        "M14_TEST_PORT": port,
+                        "M14_TEST_DATABASE": database,
+                    },
+                    text=True,
+                )
+                services = json.loads(output)["services"]
+                self.assertEqual(set(services), {"postgres"})
+                db = services["postgres"]
+                self.assertEqual(
+                    Path(db["build"]["context"]), cli.ROOT / "deploy/postgres"
+                )
+                self.assertEqual(db["environment"]["POSTGRES_DB"], database)
+                self.assertFalse(db.get("volumes"))
+                self.assertTrue(
+                    any(
+                        mount.startswith("/var/lib/postgresql/data:")
+                        for mount in db["tmpfs"]
+                    )
+                )
+                (endpoint,) = db["ports"]
+                self.assertEqual(endpoint["host_ip"], "127.0.0.1")
+                self.assertEqual(endpoint.get("published", ""), port)
 
     def test_no_publication_when_preflight_fails(self):
         with (
@@ -531,7 +579,7 @@ class ConsoleTests(unittest.TestCase):
             [project + "-" + name for name in ("worker", "api", "db", "gateway")],
         )
         release, gateway = run.call_args_list
-        self.assertEqual(release.args[0], ["bash", "staging/release-check.sh"])
+        self.assertEqual(release.args[0], ["bash", "deploy/staging/release-check.sh"])
         for variable, name in (
             ("M06_TEST_WORKER_IMAGE", "worker"),
             ("M14_API_IMAGE", "api"),

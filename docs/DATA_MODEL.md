@@ -2,17 +2,17 @@
 
 ## Implemented communications schema
 
-Revision `0013_communications` adds `notification_preferences` by user and role, `support_threads` by submitted request, immutable `support_messages` by request and sequence, and immutable `notification_delivery_log` by delivery record. It adds `audit_logs.correlation_id` and extends `notification_outbox` with `read_at`, `delivered_at`, `failures`, `last_error`, a pending index and a trigger protecting event identity. Reports read the existing financial and inventory ledgers. See [communications](COMMUNICATIONS.md).
+Revision `0013_communications` adds `notification_preferences` by user and role, `support_threads` by submitted request, immutable `support_messages` by request and sequence, and immutable `notification_delivery_log` by delivery record. It adds `audit_logs.correlation_id` and extends `notification_outbox` with `read_at`, `delivered_at`, `failures`, `last_error`, a pending index and a trigger protecting event identity. Reports read the existing financial and inventory ledgers. See [communications](guides/COMMUNICATIONS.md).
 
 ## Implemented production schema
 
-Revision `0012_production` adds `production_runs` (one independently versioned progress record per stage), `production_jobs` (one attempt per assignment, unique parent for reprints), `production_events` (owner decisions by run version), `job_usage` (unique link from consumption to attempt with cost), `quality_inspections` (one per attempt), `deliveries` (pickup or shipping details) and `design_deliveries` (paid version, file and SHA-256). [Production](PRODUCTION.md) describes the transitions. The original order remains the authority for payment.
+Revision `0012_production` adds `production_runs` (one independently versioned progress record per stage), `production_jobs` (one attempt per assignment, unique parent for reprints), `production_events` (owner decisions by run version), `job_usage` (unique link from consumption to attempt with cost), `quality_inspections` (one per attempt), `deliveries` (pickup or shipping details) and `design_deliveries` (paid version, file and SHA-256). [Production](guides/PRODUCTION.md) describes the transitions. The original order remains the authority for payment.
 
 ## Implemented scheduling schema
 
 Revision `0011_scheduling` adds `virtual_printers`, `physical_printers`,
 `capacity_holds`, `job_assignments` and `schedule_events`. See the
-[scheduling guide](SCHEDULING.md) for operational details. Each virtual
+[scheduling guide](guides/SCHEDULING.md) for operational details. Each virtual
 printer is a distinct time resource shared by the model's profiles. Holds
 bind order, customer, item, quantity, profile and model to a provisional
 calendar window. Approval records a new decision for every window of a
@@ -29,7 +29,7 @@ M09 order version are independent. Job-level production events belong to M12.
 
 Revision `0010_inventory` adds materials, material_variants, suppliers, filament_spools,
 material_reservations, inventory_events, inventory_movements and material_consumptions.
-The [ledger guide](INVENTORY.md) covers balances, shared usage identity and recovery.
+The [ledger guide](guides/INVENTORY.md) covers balances, shared usage identity and recovery.
 Spool availability is derived. Production job references remain future work.
 
 ## Implemented stage payment schema
@@ -41,7 +41,7 @@ New simulation orders use MMK. Historical XTR balances remain unchanged.
 
 Revision `0008_stage_payments` adds `stage_orders`, `payment_obligations`,
 `payment_attempts`, `sandbox_stars_events`, `payment_credits`, `payment_refunds`,
-`simulation_holds` and `order_events`. The [M09 implementation](STAGE_PAYMENTS.md)
+`simulation_holds` and `order_events`. The [M09 implementation](guides/STAGE_PAYMENTS.md)
 uses immutable references to accepted quotation lines and a private, size-limited
 receipt column on attempts. The broader logical schema below includes future work.
 
@@ -226,8 +226,8 @@ profiles, results, attempts, dimension confirmations or system audits block remo
 
 ## M07 implementation boundary
 
-Migration 0006 adds pricing_policies, pricing_availability_fixtures, pricing_estimates and pricing_estimate_lines only. Design-service cost lines require no print item. Computed money is NUMERIC(28,8); policy decimal parameters use immutable JSON strings. See [pricing integrity](PRICING_POLICIES.md).
+Migration 0006 adds pricing_policies, pricing_availability_fixtures, pricing_estimates and pricing_estimate_lines only. Design-service cost lines require no print item. Computed money is NUMERIC(28,8); policy decimal parameters use immutable JSON strings. See [pricing integrity](guides/PRICING_POLICIES.md).
 
 ## M08 · Quotation storage
 
-Migration `0007_quotations` adds versioned `quotations` and append-only `quotation_reviews`. The immutable estimate foreign key supplies stage, category, policy and specification lineage. M08 extends the existing notification outbox and audit actor constraints. See the [M08 implementation contract](QUOTATIONS.md).
+Migration `0007_quotations` adds versioned `quotations` and append-only `quotation_reviews`. The immutable estimate foreign key supplies stage, category, policy and specification lineage. M08 extends the existing notification outbox and audit actor constraints. See the [M08 implementation contract](guides/QUOTATIONS.md).

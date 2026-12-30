@@ -16,3 +16,8 @@ attachments
 
 **/.local
 **/private_models
+.agents
+skills-lock.json
+.github
+docs
+**/coverage

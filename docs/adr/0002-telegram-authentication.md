@@ -44,7 +44,7 @@ Consequences: replayed launch data needs a fresh Telegram launch, including afte
 logout. Rate buckets intentionally trust the transport peer only; proxy
 aggregation and real-client cookie behavior need external evidence. Retention
 and broader deployment hardening remain explicit later work. See the tested
-[auth runbook](../AUTHENTICATION.md) and [M02 report](../M02_IMPLEMENTATION_REPORT.md).
+[auth runbook](../guides/AUTHENTICATION.md) and [M02 report](../reports/M02_IMPLEMENTATION_REPORT.md).
 
 ## 2026-11-12 compatibility addendum
 
@@ -56,4 +56,13 @@ Untrusted non-null origins, hostile Fetch Metadata, foreign Referer, absent writ
 Origin and permissive/null CORS remain forbidden. This does not alter HMAC,
 replay/session SQL, cookie attributes, Owner provisioning or migration history.
 Rationale, fallback assumptions and device-test limitations:
-[IOS_AUTH_ORIGIN_FIX.md](../IOS_AUTH_ORIGIN_FIX.md).
+[IOS_AUTH_ORIGIN_FIX.md](../reports/IOS_AUTH_ORIGIN_FIX.md).
+
+## Staging exception for embedded cookie storage
+
+An embedded browser can accept a signed launch, then discard the Lax cookie
+and return 401 on both session checks. In staging only, use a Secure, HttpOnly,
+host-only partitioned session with SameSite=None when the browser returns the
+partitioned probe alone on same-origin login. See the [auth runbook](../guides/AUTHENTICATION.md#embedded-sessions-in-staging).
+Production retains decision 4 unchanged. No client-side session tokens, replay
+exceptions, new CORS permissions or changes to CSRF validation are allowed.

@@ -9,7 +9,7 @@ export const LanguageContext = createContext<{ language: Language; change: (valu
 })
 
 export function translate(label: string) {
-  return Object.hasOwn(burmese, label) ? (burmese[label] ?? label) : label
+  return Object.prototype.hasOwnProperty.call(burmese, label) ? (burmese[label] ?? label) : label
 }
 
 const english = (label: string) => label

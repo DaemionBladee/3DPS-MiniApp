@@ -88,7 +88,7 @@ All milestones are scoped to be small enough for Codex to complete in reviewed P
 
 ### M08 — Owner exception review and quotation UX
 
-**Simulation implementation verified on MiniApp, pending owner review.** See [workflow and contracts](QUOTATIONS.md) and [test evidence](M08_IMPLEMENTATION_REPORT.md). M08 stops at simulation acceptance. Live delivery and commercial activation remain gated.
+**Simulation implementation verified on MiniApp, pending owner review.** See [workflow and contracts](guides/QUOTATIONS.md) and [test evidence](reports/M08_IMPLEMENTATION_REPORT.md). M08 stops at simulation acceptance. Live delivery and commercial activation remain gated.
 
 **Dependencies:** M07, M02  
 **Deliverables:** Owner queue in Mini App for flagged requests; approve/ask clarification/revise/reject; detailed model/estimate/specification views; quotation detail/accept/decline/expiry customer screens (**record acceptance; stage order + obligation creation belongs to M09**); **first transactional-outbox-based Telegram notification (on M03 outbox foundation)** with authorized deep link; audit history.  
@@ -107,25 +107,25 @@ Only the owner can credit the exact amount against a unique transaction.
 Screenshots alone never release work. Rejected proof can be corrected.
 Expired reservations after settlement lead to a hold or refund. Design
 requires no print resources. Real payment, production and digital sales
-remain disabled. See [the operating guide](STAGE_PAYMENTS.md).
+remain disabled. See [the operating guide](guides/STAGE_PAYMENTS.md).
 
 ### M10 — Filament inventory and transactional reservations
 **Dependencies:** M03, M07, M09  
 **Deliverables:** Materials/variants/spools, stock movement ledger, procurement, corrections, reservations, release and waste/actual use; minimum stock alerts; stock reconciliation.  
 **Acceptance:** Concurrent reservations never oversell stock; provisional checkout holds expire/release or are atomically promoted to firm on verified printing-stage payment; paid but unassignable jobs remain on owner hold rather than silently consuming stock; waste, retries and remaining weight reconcile; all adjustments audited.
 
-See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPORT.md).
+See the [inventory guide](guides/INVENTORY.md) and [M10 report](reports/M10_IMPLEMENTATION_REPORT.md).
 
 ### M11 — Hybrid printer scheduling and owner assignment
 
-[Scheduling guide](SCHEDULING.md) · [Implementation report](M11_IMPLEMENTATION_REPORT.md)
+[Scheduling guide](guides/SCHEDULING.md) · [Implementation report](reports/M11_IMPLEMENTATION_REPORT.md)
 **Dependencies:** M06, M09, M10  
 **Deliverables:** Printer profile vs physical asset distinction, **time-bounded printer-class capacity holds and expiry/reconciliation**, compatibility/fit/workload recommendations, proposed split by quantity, owner approval/reassignment history, **conflict-free specific-printer assignment windows**, simulation queue.  
 **Acceptance:** Incompatible/maintenance printers never recommended; overlapping approved printer slots rejected; allocation changes audited; no job released before fully verified payment and approved assignment; simulator supports zero physical machines.
 
 ### M12 — Production lifecycle, failures, QC and fulfillment
 
-[Production guide](PRODUCTION.md) · [Implementation report](M12_IMPLEMENTATION_REPORT.md)
+[Production guide](guides/PRODUCTION.md) · [Implementation report](reports/M12_IMPLEMENTATION_REPORT.md)
 
 **Dependencies:** M11  
 **Deliverables:** Owner production board; manual start/pause/complete logging; actual material capture; print failure and owner decision; **linked reprint attempts with partial quantity-level QC reconciliation**; pickup/shipping details and handover confirmation; **scope-conditional secure digital design-deliverable release** after design payment and exact-version approval; combined design+print does not necessarily transfer downloadable files.  
@@ -133,7 +133,7 @@ See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPO
 
 ### M13 — Notifications, support and reports
 
-[Communications guide](COMMUNICATIONS.md) · [Implementation report](M13_IMPLEMENTATION_REPORT.md)
+[Communications guide](guides/COMMUNICATIONS.md) · [Implementation report](reports/M13_IMPLEMENTATION_REPORT.md)
 
 **Dependencies:** M08–M12  
 **Deliverables:** Expand the M03 transactional outbox and M08 initial owner alerts into robust notification delivery: retries, dead-letter handling, preferences, customer milestones, support/thread linkage, and revenue/cost/inventory summaries. Do not replace the earlier outbox with a parallel messaging implementation.  
@@ -141,7 +141,7 @@ See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPO
 
 ### M14 — Security, reliability and end-to-end staging audit
 
-[Audit and recovery guide](STAGING_AUDIT.md) · [Initial audit](M14_IMPLEMENTATION_REPORT.md) · [Remediation and outstanding checks](M14_RELEASE_CHECKS.md)
+[Audit and recovery guide](operations/STAGING_AUDIT.md) · [Initial audit](reports/M14_IMPLEMENTATION_REPORT.md) · [Remediation and outstanding checks](reports/M14_RELEASE_CHECKS.md)
 
 **Dependencies:** M02–M13  
 **Deliverables:** Threat model; upload and parser hardening; disposable CI/Compose integration-staging setup for restoration and E2E tests; RBAC/IDOR/CSRF/session tests; dependency scans; rate limiting; audit log coverage; backup/restore drills; load tests; migrations from prior versions; log/metrics/alerting; Telegram client regression testing.  
@@ -183,37 +183,10 @@ See the [inventory guide](INVENTORY.md) and [M10 report](M10_IMPLEMENTATION_REPO
 11. Bot alerts use opaque references in deep links to Mini App pages, not public sensitive details. A signed link is still **not authorization**; require Telegram session and server-side access checks.
 12. Development/staging/production feature flags isolated; mock Telegram authentication cannot function in production.
 
-## 5. Suggested monorepo
+## 5. Repository structure
 
-```
-3DPS-MiniApp/
-├── AGENTS.md
-├── docs/
-│   ├── PRODUCT_SPEC.md
-│   ├── BUSINESS_RULES.md
-│   ├── STATE_MACHINES.md
-│   ├── INTEGRITY_RULES.md
-│   ├── DEPENDENCY_MATRIX.md
-│   ├── ARCHITECTURE.md
-│   ├── DATA_MODEL.md
-│   ├── API_CONTRACTS.md
-│   ├── FRONTEND_SPEC.md
-│   ├── SECURITY.md
-│   ├── PAYMENTS_COMPLIANCE.md
-│   ├── OPEN_DECISIONS.md
-│   ├── DEVOPS.md
-│   ├── MASTER_ROADMAP.md
-│   └── adr/              # created during M00
-├── miniapp/                 # React/TypeScript/Vite
-│   └── src/{app,features,components,integrations,lib,pages}
-├── backend/                 # FastAPI modular monolith, workers, tests
-├── telegram_bot/             # Aiogram handlers, notifications (valid Python module name)
-├── migrations/              # Alembic (location can follow backend)
-├── deploy/{caddy,compose}/
-├── tests/e2e/
-├── compose.yaml
-└── .env.example
-```
+Use the [repository map](../README.md#repository-layout) for source and build paths.
+The [documentation index](README.md) separates current guides from historical milestone evidence.
 
 ## 6. Codex development process
 

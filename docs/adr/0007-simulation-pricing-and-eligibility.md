@@ -33,5 +33,5 @@ self-intersections remains a review condition. Hardware calibration, tax/shippin
 approval, real availability holds, payment classification and target-host worker
 isolation remain explicit release prerequisites.
 
-Details and API: [PRICING_POLICIES.md](../PRICING_POLICIES.md).
-Environment: [CODEX_CLOUD_M07.md](../CODEX_CLOUD_M07.md).
+Details and API: [PRICING_POLICIES.md](../guides/PRICING_POLICIES.md).
+Environment: [CODEX_CLOUD_M07.md](../operations/CODEX_CLOUD_M07.md).

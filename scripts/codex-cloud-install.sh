@@ -6,7 +6,7 @@ cd "$task_repository"
 test -f AGENTS.md
 test -f backend/uv.lock
 test -f miniapp/package-lock.json
-test -f tools/api-types/package-lock.json
+test -f scripts/api-types/package-lock.json
 
 task_status_before="$(git status --porcelain)"
 command -v uv >/dev/null
@@ -27,7 +27,7 @@ export PLAYWRIGHT_BROWSERS_PATH="$task_repository/.local/playwright-browsers"
 
 (cd backend && uv sync --frozen)
 (cd miniapp && npm ci)
-(cd tools/api-types && npm ci)
+(cd scripts/api-types && npm ci)
 
 if [[ ! -x /usr/bin/chromium ]]; then
   (cd miniapp && npx --no-install playwright install chromium)

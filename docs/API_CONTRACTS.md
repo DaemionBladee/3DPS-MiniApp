@@ -16,33 +16,33 @@ All paths below use `/api/v1` and the authenticated session. POST requires the e
 | POST /support/{rid} | Supply thread version (initially zero), action reply with 1–1500 characters or resolve without text |
 | GET /owner/reports/summary | Owner-only. Mode live (default) or simulation. Days 1–366, default 30, zero for all time |
 
-Another customer's request or notification returns 404. Customer access to owner operations returns 403. Stale writes return 409. Invalid filters or messages return 422. See [accounting and recovery](COMMUNICATIONS.md).
+Another customer's request or notification returns 404. Customer access to owner operations returns 403. Stale writes return 409. Invalid filters or messages return 422. See [accounting and recovery](guides/COMMUNICATIONS.md).
 
 ## Implemented M12 production and delivery
 
-See [production API and safeguards](PRODUCTION.md#api-and-safeguards). Order details add the optional customer-safe progress projection. Design details distinguish a completed handoff from a downloadable release. Calendar bookings identify orders already in production.
+See [production API and safeguards](guides/PRODUCTION.md#api-and-safeguards). Order details add the optional customer-safe progress projection. Design details distinguish a completed handoff from a downloadable release. Calendar bookings identify orders already in production.
 
 ## Implemented M11 owner scheduling
 
-See the [scheduling API](SCHEDULING.md#owner-api) for shifts, capacity, queue and assignment decisions. Customer order details add nullable `schedule_state`, `planned_start` and `planned_end`.
+See the [scheduling API](guides/SCHEDULING.md#owner-api) for shifts, capacity, queue and assignment decisions. Customer order details add nullable `schedule_state`, `planned_start` and `planned_end`.
 
 ## Implemented M10 owner inventory
 
-See the [inventory API](INVENTORY.md#owner-api) for owner-only spool receipts, adjustments,
+See the [inventory API](guides/INVENTORY.md#owner-api) for owner-only spool receipts, adjustments,
 usage, reorder thresholds and paginated history. The printing checkout command coordinates
 ledger stock and simulated printer time. No live checkout is enabled.
 
 ## Implemented M05 design contract
 
 Actual design endpoints, payloads, private-file purposes and simulation guards
-are specified in [DESIGN_INTAKE.md](DESIGN_INTAKE.md) and exported OpenAPI/types.
+are specified in [DESIGN_INTAKE.md](guides/DESIGN_INTAKE.md) and exported OpenAPI/types.
 Design projects are created with design-stage requests; legacy drafts initialize
 explicitly. Brief/scope/proof/review/conversion commands reuse existing session,
 CSRF, Origin, expected-version and idempotency conventions. Owner publishes proofs
 and derives one linked printing draft; customer reviews exact current versions.
 ## Implemented quotation and payment contracts
 
-Use [M08 quotations](QUOTATIONS.md) and the [M09 API table](STAGE_PAYMENTS.md#api-and-integrity)
+Use [M08 quotations](guides/QUOTATIONS.md) and the [M09 API table](guides/STAGE_PAYMENTS.md#api-and-integrity)
 for current routes. The OpenAPI export defines exact request bodies. Simulated
 bank transfer screenshots use the checkout command. Owner verification is mandatory.
 Separate provider callbacks, live payment and delivery APIs below are proposals.
@@ -51,7 +51,7 @@ Separate provider callbacks, live payment and delivery APIs below are proposals.
 M02 authentication, M03 project/request APIs and M04 private printing intake
 are implemented. The actual OpenAPI export is `backend/openapi.json`; generated
 React types are `miniapp/src/lib/api/schema.d.ts`. The exact M04 wire contract,
-including raw binary upload headers, is in [PRINTING_INTAKE.md](PRINTING_INTAKE.md).
+including raw binary upload headers, is in [PRINTING_INTAKE.md](guides/PRINTING_INTAKE.md).
 The future design, quotation, payment and production routes below remain plans.
 
 ## Command validation
@@ -85,7 +85,7 @@ the decoded JSON strings directly as text. See [output handling](SECURITY.md#inp
 | Method | Endpoint | Purpose | Access |
 |---|---|---|---|
 | POST | `/api/v1/auth/telegram` | Verify raw initData, create session | Telegram context |
-| GET | `/api/v1/auth/me` | Current user role, permissions, runtime mode. Optional [launch fingerprint](AUTHENTICATION.md) must match the session when supplied. | Authenticated |
+| GET | `/api/v1/auth/me` | Current user role, permissions, runtime mode. Optional [launch fingerprint](guides/AUTHENTICATION.md) must match the session when supplied. | Authenticated |
 | GET | `/api/v1/auth/csrf` | Obtain/refresh CSRF token for current cookie session if using synchronizer token approach | Authenticated |
 | POST | `/api/v1/auth/logout` | Revoke session | Authenticated |
 | GET | `/api/v1/catalog/materials` | Available materials/colors/quality presets | Authenticated |
@@ -221,9 +221,9 @@ OpenAPI and TypeScript declarations are generated from actual FastAPI schemas.
 
 ## M07 implementation boundary
 
-Implemented M07 endpoints, payload rules, Customer/Owner projections and freshness semantics are documented in [PRICING_POLICIES.md](PRICING_POLICIES.md). The generated OpenAPI uses currency_code and decimal strings. M08 uses the request-scoped operations below in place of the earlier proposed per-action URLs.
+Implemented M07 endpoints, payload rules, Customer/Owner projections and freshness semantics are documented in [PRICING_POLICIES.md](guides/PRICING_POLICIES.md). The generated OpenAPI uses currency_code and decimal strings. M08 uses the request-scoped operations below in place of the earlier proposed per-action URLs.
 
 
 ## M08 implemented API
 
-GET collections at `/api/v1/quotations` and `/api/v1/owner/quotations`. GET and POST a specific thread by appending `/{request_id}`. Commands are strict discriminated request bodies with separate customer and owner schemas. See [workflow, request fields and error semantics](QUOTATIONS.md#http-contracts) and the generated OpenAPI contract.
+GET collections at `/api/v1/quotations` and `/api/v1/owner/quotations`. GET and POST a specific thread by appending `/{request_id}`. Commands are strict discriminated request bodies with separate customer and owner schemas. See [workflow, request fields and error semantics](guides/QUOTATIONS.md#http-contracts) and the generated OpenAPI contract.

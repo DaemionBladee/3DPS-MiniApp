@@ -44,7 +44,7 @@ Actual test-account provisioning and G1 device evidence remain pending. The init
 checkout contained only a title README. The v1.4 contracts were recovered from
 the instruction archive at development commit
 `d758653d940124760e5cd7e9b02071a9ba3ce805`; they describe requirements, not
-implemented capabilities. See [the baseline](IMPLEMENTATION_BASELINE.md) and
+implemented capabilities. See [the baseline](reports/IMPLEMENTATION_BASELINE.md) and
 [proposed ADR 0001](adr/0001-project-baseline.md) for provenance and evidence.
 Existing launch-blocking rows above remain unresolved and unchanged.
 

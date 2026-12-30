@@ -20,7 +20,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.analysis import router as analysis_router
-from app.api.auth import require_csrf_session, require_session, router
+from app.api.auth import probe_session_storage, require_csrf_session, require_session, router
 from app.api.business import router as business_router
 from app.api.communications import router as communications_router
 from app.api.design import router as design_router
@@ -280,14 +280,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.storage = storage
 
     @app.exception_handler(AuthError)
-    async def handle_auth_error(_request: Request, error: AuthError) -> JSONResponse:
+    async def handle_auth_error(request: Request, error: AuthError) -> JSONResponse:
         logger.info(
             "auth.request_rejected code=%s status=%s correlation=%s",
             error.code,
             error.status,
             correlation_id(),
         )
-        return error_response(error.status, error.code, error.message)
+        response = error_response(error.status, error.code, error.message)
+        if error.status == 401:
+            probe_session_storage(request, settings, response)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(

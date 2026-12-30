@@ -8,6 +8,9 @@ on:
       - scripts/console.py
       - scripts/test_console.py
       - deploy/console/**
+      - deploy/postgres/**
+      - deploy/staging/**
+      - compose.yaml
       - compose.console.yaml
       - .github/workflows/console.yml
 
